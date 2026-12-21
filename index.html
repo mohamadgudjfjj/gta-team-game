@@ -960,6 +960,7 @@ buildFarm();
 buildCableCar();
 buildEnvDetail();
 buildEnvDetail2();
+buildEnvDetail3();
 buildCastle();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
@@ -1214,6 +1215,156 @@ function buildEnvDetail2(){
   instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}),moss,false);
   instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.6}),shells,false);
   instanced(cBox,new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.55}),foam,false);
+}
+
+// ✨ جزئیات ریزتر محیط موجود (بدون هیچ چیز جدید): فلش جهت خیابان، قرنیز بام
+//    ساختمان‌های موجود، سنگ و نی کنار دریاچه و رود، بندکشی میدان و پل،
+//    سنگریزه دامنه کوه و جدول مسیرهای پارک موجود
+function buildEnvDetail3(){
+  const std=(c,r=0.9)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const arrows=[],cornices=[],bankStones=[],reeds=[],reedTips=[],
+        plazaJoints=[],rimTiles=[],bridgeJoints=[],slopeRocks=[],
+        snowDots=[],pathStones=[];
+  const inSea=(x,y)=>x>1900&&y>2230;
+  // فلش جهت حرکت روی آسفالت خیابان‌های موجود (بدنه + سر فلش)
+  for(let i=0;i<=WORLD/BLOCK;i++)for(let b=0;b<WORLD/BLOCK;b++){
+    const mid=b*BLOCK+BLOCK/2;
+    [-1,1].forEach(sd=>{
+      const lane=sd*22, dir=sd; // جهت حرکت هر سمت خیابان
+      if(!inSea(i*BLOCK+lane,mid)){
+        arrows.push({x:px(i*BLOCK+lane),y:0.055,z:pz(mid-dir*14),
+          sx:0.55,sy:0.025,sz:3.4});
+        arrows.push({x:px(i*BLOCK+lane)-0.75,y:0.055,z:pz(mid+dir*14),
+          ry:dir*0.7,sx:0.5,sy:0.025,sz:2.1});
+        arrows.push({x:px(i*BLOCK+lane)+0.75,y:0.055,z:pz(mid+dir*14),
+          ry:-dir*0.7,sx:0.5,sy:0.025,sz:2.1});
+      }
+      if(!inSea(mid,i*BLOCK+lane)){
+        arrows.push({x:px(mid-dir*14),y:0.055,z:pz(i*BLOCK+lane),
+          sx:3.4,sy:0.025,sz:0.55});
+        arrows.push({x:px(mid+dir*14),y:0.055,z:pz(i*BLOCK+lane)-0.75,
+          ry:-dir*0.7,sx:2.1,sy:0.025,sz:0.5});
+        arrows.push({x:px(mid+dir*14),y:0.055,z:pz(i*BLOCK+lane)+0.75,
+          ry:dir*0.7,sx:2.1,sy:0.025,sz:0.5});
+      }
+    });
+  }
+  // قرنیز و لبه بام ساختمان‌های موجود (همان قطعه‌های شهر)
+  for(let bx=0;bx<WORLD/BLOCK;bx++)for(let by=0;by<WORLD/BLOCK;by++){
+    const cx=bx*BLOCK+BLOCK/2, cy=by*BLOCK+BLOCK/2;
+    if((cx<700&&cy<700)||(cx<800&&cy>1850)||(cx>1900&&cy>1900))continue;
+    for(let lx=0;lx<2;lx++)for(let ly=0;ly<2;ly++){
+      const seed=bx*131+by*57+lx*17+ly*7;
+      const inDowntown=cx>1850&&cy<800;
+      if(inDowntown&&(lx+ly)%2===1)continue;
+      if(rnd(seed*3.1)<0.06)continue;
+      const bw=(88+rnd(seed)*18)*S, bh=(88+rnd(seed*1.7)*18)*S;
+      const x=bx*BLOCK+105+lx*115+(rnd(seed*2.3)-0.5)*8;
+      const y=by*BLOCK+105+ly*115+(rnd(seed*2.9)-0.5)*8;
+      const nearCenter=Math.hypot(cx-1300,cy-1300)<520;
+      const h=inDowntown?20+rnd(seed*4.1)*24
+             :nearCenter?13+rnd(seed*4.1)*17:7+rnd(seed*4.1)*11;
+      const col=['#e8e2d4','#d8dce2','#cbb9a0','#b8c4cc'][Math.floor(rnd(seed*31)*4)];
+      cornices.push({x:px(x),y:h+0.14,z:pz(y)-bh/2-0.1,sx:bw+0.35,sy:0.3,sz:0.34,color:col});
+      cornices.push({x:px(x),y:h+0.14,z:pz(y)+bh/2+0.1,sx:bw+0.35,sy:0.3,sz:0.34,color:col});
+      cornices.push({x:px(x)-bw/2-0.1,y:h+0.14,z:pz(y),sx:0.34,sy:0.3,sz:bh+0.35,color:col});
+      cornices.push({x:px(x)+bw/2+0.1,y:h+0.14,z:pz(y),sx:0.34,sy:0.3,sz:bh+0.35,color:col});
+      // نوار طبقه همکف (ازاره) دور ساختمان موجود
+      cornices.push({x:px(x),y:0.55,z:pz(y)-bh/2-0.06,sx:bw+0.2,sy:1.1,sz:0.2,color:'#6a7078'});
+      cornices.push({x:px(x),y:0.55,z:pz(y)+bh/2+0.06,sx:bw+0.2,sy:1.1,sz:0.2,color:'#6a7078'});
+    }
+  }
+  // سنگ و نی کنار دریاچه پارک و رود موجود
+  for(let n=0;n<150;n++){
+    const a=rnd(n*3.7)*Math.PI*2;
+    const x=350+Math.cos(a)*192, y=2250+Math.sin(a)*132;
+    if(x%BLOCK<58||x%BLOCK>BLOCK-58)continue;
+    bankStones.push({x:px(x),y:0.22,z:pz(y),ry:rnd(n)*3,
+      sx:0.5+rnd(n*2)*0.8,sy:0.35+rnd(n*3)*0.4,sz:0.5+rnd(n*4)*0.8,
+      color:['#9aa0a8','#7e858e','#b8ac96'][n%3]});
+    if(n%2===0){
+      const rh=1.1+rnd(n*5)*0.9;
+      reeds.push({x:px(x)+0.4,y:rh/2,z:pz(y)+0.3,rz:(rnd(n*6)-0.5)*0.25,
+        sx:1,sy:rh,sz:1,color:['#4a8a4e','#5da85a','#3f7d46'][n%3]});
+      reedTips.push({x:px(x)+0.4,y:rh+0.22,z:pz(y)+0.3,sx:1,sy:1,sz:1});
+    }
+  }
+  for(let n=0;n<130;n++){
+    const t=rnd(n*4.3), y=t*2240, xc=1787+Math.sin(t*Math.PI*2.2)*55;
+    const sd=n%2?1:-1, x=xc+sd*(36+rnd(n*2)*10);
+    if(y%BLOCK<62||y%BLOCK>BLOCK-62)continue;
+    bankStones.push({x:px(x),y:0.2,z:pz(y),ry:rnd(n)*3,
+      sx:0.45+rnd(n*2)*0.7,sy:0.3+rnd(n*3)*0.35,sz:0.45+rnd(n*4)*0.7,
+      color:['#9aa0a8','#7e858e','#b8ac96'][n%3]});
+    if(n%3===0){
+      const rh=1+rnd(n*5)*0.8;
+      reeds.push({x:px(x),y:rh/2,z:pz(y),rz:(rnd(n*6)-0.5)*0.25,
+        sx:1,sy:rh,sz:1,color:['#4a8a4e','#5da85a','#3f7d46'][n%3]});
+      reedTips.push({x:px(x),y:rh+0.2,z:pz(y),sx:1,sy:1,sz:1});
+    }
+  }
+  // بندکشی شعاعی میدان مرکزی و کاشی لبه حوض فواره موجود
+  for(let i=0;i<24;i++){
+    const a=i/24*Math.PI*2;
+    plazaJoints.push({x:px(1300)+Math.cos(a)*9.2,y:0.38,z:pz(1300)+Math.sin(a)*9.2,
+      ry:-a,sx:6.2,sy:0.04,sz:0.16});
+  }
+  for(let i=0;i<36;i++){
+    const a=i/36*Math.PI*2;
+    rimTiles.push({x:px(1300)+Math.cos(a)*5.85,y:1.1,z:pz(1300)+Math.sin(a)*5.85,
+      ry:-a,sx:0.95,sy:0.14,sz:0.6,
+      color:i%2?'#7fb8d8':'#e8f2f8'});
+  }
+  // درز انبساط و خط لبه عرشه پل‌های موجود روی رود
+  [325,975,1625].forEach(by=>{
+    for(let i=-4;i<=4;i++)
+      bridgeJoints.push({x:px(1787)+i*2.4,y:1.13,z:pz(by),sx:0.16,sy:0.04,sz:10.2});
+    [-4.4,4.4].forEach(z=>
+      bridgeJoints.push({x:px(1787),y:1.13,z:pz(by)+z,sx:20.6,sy:0.04,sz:0.3}));
+  });
+  // سنگریزه دامنه و برق برف کوه‌های موجود شمال
+  for(let m=0;m<8;m++){
+    const mx=80+m*350, h=17+(m%3)*6, r=17+(m%2)*5;
+    for(let n=0;n<26;n++){
+      const a=rnd(m*91+n*3.3)*Math.PI*2, f=0.25+rnd(m*7+n*5.1)*0.7;
+      const rr=r*(1-f)*0.92;
+      slopeRocks.push({x:px(mx)+Math.cos(a)*rr,y:h*f-0.3,
+        z:pz(55)+Math.sin(a)*rr,ry:rnd(n+m)*3,
+        sx:0.5+rnd(n*2)*0.9,sy:0.4+rnd(n*3)*0.6,sz:0.5+rnd(n*4)*0.9,
+        color:['#7a7f88','#8b9096','#6a7078'][n%3]});
+      if(n%2===0)snowDots.push({x:px(mx)+Math.cos(a)*rr*0.32,
+        y:h*(0.72+f*0.24),z:pz(55)+Math.sin(a)*rr*0.32,sx:1,sy:1,sz:1});
+    }
+  }
+  // سنگ جدول دو طرف مسیرهای موجود پارک و جنگل
+  for(let t=75;t<755;t+=24){
+    pathStones.push({x:px(t),y:0.18,z:pz(2232),sx:1,sy:1,sz:1});
+    pathStones.push({x:px(t),y:0.18,z:pz(2268),sx:1,sy:1,sz:1});
+    if(t<655){
+      pathStones.push({x:px(58),y:0.18,z:pz(t),sx:1,sy:1,sz:1});
+      pathStones.push({x:px(94),y:0.18,z:pz(t),sx:1,sy:1,sz:1});
+    }
+  }
+  for(let t=1915;t<2555;t+=24){
+    pathStones.push({x:px(332),y:0.18,z:pz(t),sx:1,sy:1,sz:1});
+    pathStones.push({x:px(368),y:0.18,z:pz(t),sx:1,sy:1,sz:1});
+  }
+  instanced(cBox,std(0xf2f2f2,0.8),arrows,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.9}),cornices,false);
+  instanced(new THREE.DodecahedronGeometry(0.55,0),
+    new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,flatShading:true}),bankStones,false);
+  instanced(new THREE.CylinderGeometry(0.035,0.06,1,5),
+    new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}),reeds,false);
+  instanced(new THREE.CapsuleGeometry(0.09,0.3,3,6),std(0x7a4a26,1),reedTips,false);
+  instanced(cBox,std(0x8b9096,0.95),plazaJoints,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.35}),rimTiles,false);
+  instanced(cBox,std(0x3a3f47,0.9),bridgeJoints,false);
+  instanced(new THREE.DodecahedronGeometry(0.55,0),
+    new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,flatShading:true}),slopeRocks,false);
+  instanced(new THREE.SphereGeometry(0.16,7,5),
+    new THREE.MeshBasicMaterial({color:0xffffff}),snowDots,false);
+  instanced(new THREE.DodecahedronGeometry(0.42,0),std(0xa8aeb6,1),pathStones,false);
 }
 
 // ================= 🚠 تله‌کابین کوهستان + 🌾 مزرعه (محیط) =================
