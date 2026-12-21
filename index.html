@@ -963,6 +963,7 @@ buildEnvDetail2();
 buildEnvDetail3();
 buildEnvDetail4();
 buildEnvDetail5();
+buildEnvDetail6();
 buildCastle();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
@@ -1508,6 +1509,51 @@ function buildEnvDetail5(){
     new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,flatShading:true}),leaves,false);
   instanced(new THREE.IcosahedronGeometry(1,0),
     new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.8,flatShading:true}),blooms,false);
+}
+
+// ✨ جزئیات ریزتر محیط موجود (بدون هیچ چیز جدید): نوار سنگی بین طبقه‌ها و
+//    ستون‌نمای گوشه با سرستون و پایه، روی نمای همان ساختمان‌های موجود شهر
+function buildEnvDetail6(){
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const bands=[],pilasters=[],caps=[];
+  const stone=['#e6ddcb','#d8dce2','#cbb9a0','#b9c6cf','#e0d0b8'];
+  for(let bx=0;bx<WORLD/BLOCK;bx++)for(let by=0;by<WORLD/BLOCK;by++){
+    const cx=bx*BLOCK+BLOCK/2, cy=by*BLOCK+BLOCK/2;
+    const inForest=cx<700&&cy<700, inPark=cx<800&&cy>1850,
+          inBeach=cx>1900&&cy>1900, inDowntown=cx>1850&&cy<800;
+    if(inForest||inPark||inBeach)continue;
+    for(let lx=0;lx<2;lx++)for(let ly=0;ly<2;ly++){
+      const seed=bx*131+by*57+lx*17+ly*7;
+      if(inDowntown&&(lx+ly)%2===1)continue;
+      if(rnd(seed*3.1)<0.06)continue;
+      const bw=(88+rnd(seed)*18)*S, bh=(88+rnd(seed*1.7)*18)*S;
+      const x=bx*BLOCK+105+lx*115+(rnd(seed*2.3)-0.5)*8;
+      const y=by*BLOCK+105+ly*115+(rnd(seed*2.9)-0.5)*8;
+      const nearCenter=Math.hypot(cx-1300,cy-1300)<520;
+      const h=inDowntown?20+rnd(seed*4.1)*24
+             :nearCenter?13+rnd(seed*4.1)*17:7+rnd(seed*4.1)*11;
+      const col=stone[Math.floor(rnd(seed*41)*stone.length)];
+      const gx=px(x), gz=pz(y);
+      // نوار افقی لبه هر طبقه، دور هر چهار نمای ساختمان موجود
+      for(let f=1;f*3.4<h-0.7;f++){
+        const wy=f*3.4;
+        bands.push({x:gx,y:wy,z:gz-bh/2-0.05,sx:bw+0.24,sy:0.24,sz:0.22,color:col});
+        bands.push({x:gx,y:wy,z:gz+bh/2+0.05,sx:bw+0.24,sy:0.24,sz:0.22,color:col});
+        bands.push({x:gx-bw/2-0.05,y:wy,z:gz,sx:0.22,sy:0.24,sz:bh+0.24,color:col});
+        bands.push({x:gx+bw/2+0.05,y:wy,z:gz,sx:0.22,sy:0.24,sz:bh+0.24,color:col});
+      }
+      // ستون‌نمای چهار گوشه + سرستون زیر قرنیز و پایه روی ازاره موجود
+      [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx,sz])=>{
+        const px2=gx+sx*bw/2, pz2=gz+sz*bh/2;
+        pilasters.push({x:px2,y:h/2,z:pz2,sx:0.58,sy:h,sz:0.58,color:col});
+        caps.push({x:px2,y:h-0.42,z:pz2,sx:0.86,sy:0.34,sz:0.86,color:col});
+        caps.push({x:px2,y:1.28,z:pz2,sx:0.86,sy:0.34,sz:0.86,color:col});
+      });
+    }
+  }
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.9}),bands,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.9}),pilasters,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.85}),caps,false);
 }
 
 // ================= 🚠 تله‌کابین کوهستان + 🌾 مزرعه (محیط) =================
