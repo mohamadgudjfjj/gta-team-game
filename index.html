@@ -965,6 +965,7 @@ buildEnvDetail4();
 buildEnvDetail5();
 buildEnvDetail6();
 buildEnvDetail7();
+buildEnvDetail8();
 buildCastle();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
@@ -1604,6 +1605,61 @@ function buildEnvDetail7(){
   instanced(cBox,new THREE.MeshStandardMaterial({color:0x1e242e,roughness:1}),seams,false);
   instanced(new THREE.CylinderGeometry(0.22,0.22,0.24,9),
     new THREE.MeshStandardMaterial({color:0x39404a,roughness:0.55,metalness:0.55}),drains,false);
+}
+
+// ✨ جزئیات ویترین مغازه‌های موجود (بدون هیچ چیز جدید): قاب و تقسیم‌بندی
+//    عمودی/افقی شیشه، پاخور فلزی پایین ویترین، دستگیره در شیشه‌ای و
+//    قاب روشن دور تابلو، روی همان نمای خیابانی ساختمان‌های موجود
+function buildEnvDetail8(){
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const mullions=[],transoms=[],kickPlates=[],handles=[],signTrims=[];
+  for(let bx=0;bx<WORLD/BLOCK;bx++)for(let by=0;by<WORLD/BLOCK;by++){
+    const cx=bx*BLOCK+BLOCK/2, cy=by*BLOCK+BLOCK/2;
+    const inForest=cx<700&&cy<700, inPark=cx<800&&cy>1850,
+          inBeach=cx>1900&&cy>1900, inDowntown=cx>1850&&cy<800;
+    if(inForest||inPark||inBeach)continue;
+    for(let lx=0;lx<2;lx++)for(let ly=0;ly<2;ly++){
+      const seed=bx*131+by*57+lx*17+ly*7;
+      if(inDowntown&&(lx+ly)%2===1)continue;
+      if(rnd(seed*3.1)<0.06)continue;
+      const bw=88+rnd(seed)*18, bh=88+rnd(seed*1.7)*18;
+      const x=bx*BLOCK+105+lx*115+(rnd(seed*2.3)-0.5)*8;
+      const y=by*BLOCK+105+ly*115+(rnd(seed*2.9)-0.5)*8;
+      [[lx?1:-1,0],[0,ly?1:-1]].forEach(([fx,fz])=>{
+        const ry=fx?Math.PI/2:0;
+        const gx=px(x)+fx*(bw*S/2+0.14), gz=pz(y)+fz*(bh*S/2+0.14);
+        const tx=fz?1:0, tz=fx?1:0; // جهت مماس نما
+        const W=bw*S*0.82;          // پهنای ویترین موجود
+        // تقسیم‌بندی عمودی شیشه ویترین موجود
+        for(let i=-3;i<=3;i++){
+          const t=i*W/7;
+          mullions.push({x:gx+tx*t,y:1.35,z:gz+tz*t,ry,
+            sx:0.13,sy:2.7,sz:0.1});
+        }
+        // قاب بالا/پایین و نوار افقی میانی ویترین
+        [0.08,1.95,2.62].forEach(wy=>transoms.push({
+          x:gx,y:wy,z:gz,ry,sx:W+0.16,sy:0.15,sz:0.1}));
+        // پاخور فلزی پایین ویترین
+        kickPlates.push({x:gx+fx*0.03,y:0.3,z:gz+fz*0.03,ry,
+          sx:W,sy:0.44,sz:0.08});
+        // دستگیره عمودی در شیشه‌ای وسط ویترین
+        [-0.32,0.32].forEach(t=>handles.push({
+          x:gx+fx*0.14+tx*t,y:1.18,z:gz+fz*0.14+tz*t,sx:1,sy:1,sz:1}));
+        // قاب روشن بالا و پایین تابلو موجود
+        const sx2=px(x)+fx*(bw*S/2+0.4), sz2=pz(y)+fz*(bh*S/2+0.4);
+        [3.42,4.28].forEach(wy=>signTrims.push({
+          x:sx2,y:wy,z:sz2,ry,sx:bw*S*0.7+0.24,sy:0.11,sz:0.12}));
+      });
+    }
+  }
+  const frame=new THREE.MeshStandardMaterial({color:0x2c343e,roughness:0.45,metalness:0.6});
+  instanced(cBox,frame,mullions,false);
+  instanced(cBox,frame,transoms,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0x8b949e,roughness:0.35,metalness:0.75}),kickPlates,false);
+  instanced(new THREE.CylinderGeometry(0.045,0.045,0.95,7),
+    new THREE.MeshStandardMaterial({color:0xd8dee6,roughness:0.25,metalness:0.85}),handles,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xf4f6f8,roughness:0.5,
+    emissive:0xffffff,emissiveIntensity:0.22}),signTrims,false);
 }
 
 // ================= 🚠 تله‌کابین کوهستان + 🌾 مزرعه (محیط) =================
