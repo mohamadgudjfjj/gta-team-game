@@ -982,6 +982,7 @@ buildEnvDetail20();
 buildEnvDetail21();
 buildEnvDetail22();
 buildEnvDetail23();
+buildEnvDetail24();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -2809,6 +2810,84 @@ function buildEnvDetail23(){
     patches,false);
   instanced(cBox,new THREE.MeshStandardMaterial({color:0xc4a165,roughness:1}),
     prints,false);
+}
+
+// ✨ جزئیات سطح آب رود و دریاچه موجود (بدون هیچ چیز جدید، همان آب قبلی):
+//    خط‌های جریان هم‌جهت پیچ رود، کف کنار پایه پل‌های موجود، موج‌های
+//    حلقه‌ای و برق روی دریاچه پارک، لکه عمق و نوار خیس ساحل دریاچه
+function buildEnvDetail24(){
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const flow=[],foam=[],ripples=[],sparkles=[],depth=[],wet=[];
+  // خط‌های جریان روی همان مسیر پیچ‌دار رود موجود
+  for(let n=0;n<240;n++){
+    const t=(n+0.5)/240, y=t*2240;
+    const xc=1787+Math.sin(t*Math.PI*2.2)*55;
+    const dxdy=Math.cos(t*Math.PI*2.2)*55*Math.PI*2.2/2240;
+    const off=(rnd(n*3.7)-0.5)*44;
+    flow.push({x:px(xc+off),y:0.17,z:pz(y+(rnd(n*5.1)-0.5)*8),
+      ry:Math.atan2(dxdy,1)+(rnd(n*7.3)-0.5)*0.15,
+      sx:0.16+rnd(n*2)*0.14,sy:0.03,sz:1.5+rnd(n*4)*2.1,
+      color:n%3?'#cfeeff':'#9fd4ee'});
+  }
+  // کف و گرداب ریز دور پایه‌های همان سه پل موجود روی رود
+  [325,975,1625].forEach((by,bi)=>{
+    [-7,7].forEach(pxo=>{
+      for(let k=0;k<14;k++){
+        const a=k/14*Math.PI*2+bi;
+        foam.push({x:px(1787)+pxo+Math.cos(a)*(1.3+rnd(k+bi*9)*0.9),y:0.18,
+          z:pz(by)+Math.sin(a)*(4.2+rnd(k*2+bi)*1.6),ry:-a,
+          sx:0.7+rnd(k*3)*0.8,sy:0.035,sz:0.22});
+      }
+    });
+    for(let k=0;k<10;k++)
+      foam.push({x:px(1787)+(rnd(k*7+bi)-0.5)*9,y:0.18,
+        z:pz(by)+5.5+k*0.85,ry:(rnd(k+bi)-0.5)*0.4,
+        sx:0.9+rnd(k*3)*1.1,sy:0.035,sz:0.2});
+  });
+  // حلقه‌های موج هم‌مرکز روی دریاچه پارک موجود (بیضی، هم‌شکل خودش)
+  for(let ring=0;ring<4;ring++){
+    const rx=5+ring*3.6, rz=rx*0.68, seg=30+ring*8;
+    for(let k=0;k<seg;k++){
+      if((k+ring)%5===4)continue; // گسست طبیعی موج
+      const a=k/seg*Math.PI*2;
+      ripples.push({x:px(350)+Math.cos(a)*rx,y:0.18,
+        z:pz(2250)+Math.sin(a)*rz,ry:-a,
+        sx:0.85+ring*0.22,sy:0.03,sz:0.16});
+    }
+  }
+  // برق‌های ریز و لکه‌های عمق تیره‌تر روی همان دریاچه
+  for(let n=0;n<110;n++){
+    const a=rnd(n*3.3)*Math.PI*2, r=Math.sqrt(rnd(n*5.7));
+    sparkles.push({x:px(350)+Math.cos(a)*r*16.5,y:0.19,
+      z:pz(2250)+Math.sin(a)*r*11.2,ry:rnd(n*7)*0.8,
+      sx:0.45+rnd(n*2)*0.8,sy:0.03,sz:0.13});
+  }
+  for(let n=0;n<26;n++){
+    const a=rnd(n*4.9+2)*Math.PI*2, r=Math.sqrt(rnd(n*6.1+1))*0.82;
+    depth.push({x:px(350)+Math.cos(a)*r*16,y:0.155,
+      z:pz(2250)+Math.sin(a)*r*10.8,ry:rnd(n*8)*3,
+      sx:2.4+rnd(n*3)*3.4,sy:0.025,sz:1.5+rnd(n*5)*2,
+      color:n%2?'#1d6f9e':'#256f96'});
+  }
+  // نوار ماسه/خاک خیس چسبیده به لبه موجود دریاچه
+  for(let k=0;k<64;k++){
+    const a=k/64*Math.PI*2;
+    wet.push({x:px(350)+Math.cos(a)*19.1,y:0.06,
+      z:pz(2250)+Math.sin(a)*13.1,ry:-a,
+      sx:1.7,sy:0.03,sz:0.85,color:k%2?'#8a7a58':'#7d6f4f'});
+  }
+  instanced(cBox,new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.55}),
+    flow,false);
+  instanced(cBox,new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.7}),
+    foam,false);
+  instanced(cBox,new THREE.MeshBasicMaterial({color:0xdff4ff,transparent:true,opacity:0.5}),
+    ripples,false);
+  instanced(cBox,new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.75}),
+    sparkles,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.35,
+    transparent:true,opacity:0.55}),depth,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}),
+    wet,false);
 }
 
 // ================= 🚠 تله‌کابین کوهستان + 🌾 مزرعه (محیط) =================
