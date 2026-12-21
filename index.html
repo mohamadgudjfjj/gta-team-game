@@ -255,14 +255,6 @@ const MODEL_URLS={
   trafficLight:'models/roads/traffic-light.glb',
   cone:'models/roads/cone.glb', stopSign:'models/roads/stop-sign.glb',
   barn:'models/barn.glb', grainSilo:'models/grain-silo.glb', farmGate:'models/farm-gate.glb',
-  raceCarRed:'models/racing/raceCarRed.glb', raceCarGreen:'models/racing/raceCarGreen.glb',
-  raceCarOrange:'models/racing/raceCarOrange.glb',
-  barrierRed:'models/racing/barrierRed.glb', barrierWhite:'models/racing/barrierWhite.glb',
-  raceBillboard:'models/racing/billboard.glb',
-  bannerTowerRed:'models/racing/bannerTowerRed.glb', bannerTowerGreen:'models/racing/bannerTowerGreen.glb',
-  flagCheckers:'models/racing/flagCheckers.glb', pitsGarage:'models/racing/pitsGarage.glb',
-  racePylon:'models/racing/pylon.glb', raceTent:'models/racing/tent.glb',
-  grandStandAwning:'models/racing/grandStandAwning.glb',
 };
 const models={}; let modelsReady=false;
 const loader=new GLTFLoader();
@@ -663,7 +655,6 @@ function buildCityBlocks(){
     const inForest=cx<700&&cy<700, inPark=cx<800&&cy>1850,
           inBeach=cx>1900&&cy>1900, inDowntown=cx>1850&&cy<800;
     if(inForest||inPark||inBeach)continue;
-    if(bx===2&&by===1)continue; // 🏎 racetrack block
     for(let lx=0;lx<2;lx++)for(let ly=0;ly<2;ly++){
       const seed=bx*131+by*57+lx*17+ly*7;
       if(inDowntown&&(lx+ly)%2===1)continue; // room for GLB skyscrapers
@@ -936,7 +927,6 @@ function scatterTrees(){
     const x=60+rnd(i*4.3+50)*2480, y=60+rnd(i*9.1+50)*2480;
     if(x%BLOCK<64||x%BLOCK>BLOCK-64||y%BLOCK<64||y%BLOCK>BLOCK-64)continue;
     if(x>1900&&y>1900)continue;
-    if(((x-812)/140)**2+((y-487)/118)**2<1)continue; // racetrack clearing
     const t=procTree(3.8+rnd(i+9)*2.6,i%3===0);
     t.position.set(px(x),0,pz(y));envGroup.add(t);
   }
@@ -969,8 +959,8 @@ scatterTrees();
 buildFarm();
 buildCableCar();
 buildEnvDetail();
+buildEnvDetail2();
 buildCastle();
-buildRacetrack();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -1145,6 +1135,85 @@ function buildEnvDetail(){
   instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}),leaves,false);
   instanced(new THREE.DodecahedronGeometry(0.5,0),
     new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,flatShading:true}),pebbles,false);
+}
+
+// ✨ جزئیات ریزتر محیط موجود (بدون هیچ چیز جدید): چشم‌گربه‌ای و خط لبه جاده،
+//    قاب و سایه‌بان پنجره نمای ساختمان‌های موجود، بافت ریز طبیعت و ساحل موجود
+function buildEnvDetail2(){
+  const std=(c,r=0.9)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const studs=[],edgeLines=[],sills=[],canopies=[],moss=[],shells=[],foam=[];
+  // چشم‌گربه‌ای بازتابی روی خط وسط خیابان‌های موجود + خط لبه آسفالت
+  for(let i=0;i<=WORLD/BLOCK;i++)for(let t=70;t<WORLD;t+=46){
+    const m=t%BLOCK; if(m<64||m>BLOCK-64)continue;
+    studs.push({x:px(i*BLOCK),y:0.07,z:pz(t),sx:0.34,sy:0.1,sz:0.34,
+      color:(Math.floor(t/46)%2)?'#ffd23f':'#f4f4f4'});
+    studs.push({x:px(t),y:0.07,z:pz(i*BLOCK),sx:0.34,sy:0.1,sz:0.34,
+      color:(Math.floor(t/46)%2)?'#f4f4f4':'#ffd23f'});
+  }
+  for(let i=0;i<=WORLD/BLOCK;i++)for(let seg=0;seg<WORLD/BLOCK;seg++){
+    const c=seg*BLOCK+BLOCK/2, len=(BLOCK-ROAD)*S;
+    [-1,1].forEach(sd=>{
+      edgeLines.push({x:px(i*BLOCK+sd*(ROAD/2-6)),y:0.045,z:pz(c),sx:0.22,sy:0.03,sz:len});
+      edgeLines.push({x:px(c),y:0.045,z:pz(i*BLOCK+sd*(ROAD/2-6)),sx:len,sy:0.03,sz:0.22});
+    });
+  }
+  // قاب زیر پنجره و سایه‌بان کوچک نمای ساختمان‌های موجود (همان قطعه‌های شهر)
+  for(let bx=0;bx<WORLD/BLOCK;bx++)for(let by=0;by<WORLD/BLOCK;by++){
+    const cx=bx*BLOCK+BLOCK/2, cy=by*BLOCK+BLOCK/2;
+    if((cx<700&&cy<700)||(cx<800&&cy>1850)||(cx>1900&&cy>1900))continue;
+    for(let lx=0;lx<2;lx++)for(let ly=0;ly<2;ly++){
+      const seed=bx*131+by*57+lx*17+ly*7;
+      if(rnd(seed*3.1)<0.06)continue;
+      const bw=88+rnd(seed)*18, bh=88+rnd(seed*1.7)*18;
+      const x=bx*BLOCK+105+lx*115+(rnd(seed*2.3)-0.5)*8;
+      const y=by*BLOCK+105+ly*115+(rnd(seed*2.9)-0.5)*8;
+      const inDowntown=cx>1850&&cy<800;
+      if(inDowntown&&(lx+ly)%2===1)continue;
+      const nearCenter=Math.hypot(cx-1300,cy-1300)<520;
+      const h=inDowntown?20+rnd(seed*4.1)*24:nearCenter?13+rnd(seed*4.1)*17:7+rnd(seed*4.1)*11;
+      const floors=Math.max(2,Math.floor(h/3.4));
+      for(let f=1;f<floors;f++){
+        const wy=f*3.4;
+        for(let wI=-1;wI<=1;wI++){
+          if(rnd(seed+f*7+wI*3)<0.35)continue;
+          sills.push({x:px(x+wI*bw*0.28),y:wy,z:pz(y-bh/2)-0.14,sx:1.5,sy:0.14,sz:0.3});
+          sills.push({x:px(x+wI*bw*0.28),y:wy,z:pz(y+bh/2)+0.14,sx:1.5,sy:0.14,sz:0.3});
+          if(rnd(seed+f*11+wI)<0.4)
+            canopies.push({x:px(x+wI*bw*0.28),y:wy+1.55,z:pz(y-bh/2)-0.42,
+              rx:0.5,sx:1.7,sy:0.08,sz:0.95,
+              color:['#c94f4f','#4f7dc9','#3fae7a','#e0a23f','#8a5fc0'][Math.floor(rnd(seed+f+wI)*5)]});
+        }
+      }
+    }
+  }
+  // خزه و بافت ریز پای درخت و سنگ جنگل/پارک موجود + صدف و کف لبه آب ساحل موجود
+  for(let n=0;n<900;n++){
+    const zone=n%3; let x,y;
+    if(zone===0){x=50+rnd(n*3.9)*640;y=50+rnd(n*5.3)*640;}
+    else if(zone===1){x=50+rnd(n*3.9)*720;y=1900+rnd(n*5.3)*640;}
+    else{x=1950+rnd(n*3.9)*600;y=2160+rnd(n*5.3)*90;}
+    if(zone<2){
+      if(x%BLOCK<62||x%BLOCK>BLOCK-62||y%BLOCK<62||y%BLOCK>BLOCK-62)continue;
+      moss.push({x:px(x),y:0.09,z:pz(y),ry:rnd(n)*3,
+        sx:0.9+rnd(n*2)*1.3,sy:0.16,sz:0.9+rnd(n*4)*1.3,
+        color:['#2f6e3e','#3f8a4a','#265c33','#57a83e'][n%4]});
+    }else{
+      shells.push({x:px(x),y:0.1,z:pz(y),ry:rnd(n)*3,
+        sx:0.32,sy:0.14,sz:0.26,
+        color:['#ffffff','#f2d5c4','#e8b4b8','#f6e3b4'][n%4]});
+      if(n%2===0)foam.push({x:px(x),y:0.06,z:pz(2246+rnd(n*7)*16),
+        sx:2.2+rnd(n*3)*3.4,sy:0.05,sz:0.5});
+    }
+  }
+  instanced(cBox,new THREE.MeshBasicMaterial({color:0xffffff}),studs,false);
+  instanced(cBox,std(0xe8e8e8,0.7),edgeLines,false);
+  instanced(cBox,std(0xd8dce2,0.9),sills,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.85,
+    side:THREE.DoubleSide}),canopies,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}),moss,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.6}),shells,false);
+  instanced(cBox,new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.55}),foam,false);
 }
 
 // ================= 🚠 تله‌کابین کوهستان + 🌾 مزرعه (محیط) =================
@@ -1392,151 +1461,6 @@ function buildCastle(){
 }
 
 // GLB enhancement layer (added when models finish loading)
-// 🏎 پیست مسابقه شمال شهر: پیست بیضی با کرب قرمزوسفید، سکوی تماشاگران، ساختمان پیت، دروازه شروع با چراغ، پرچم شطرنجی و ماشین‌های مسابقه متحرک (محیط و نقشه)
-// مدل‌های دانلودشده: Kenney Racing Kit (CC0) — ماشین مسابقه، مانع، بیلبورد، برج بنر، چادر و پیت در buildGLBLayer
-function buildRacetrack(){
-  const RX=812,RY=487; // مرکز پیست (مختصات پد) — بلوک شمال‌مرکز شهر
-  const g=new THREE.Group();g.name='env-racetrack-v1';scene.add(g);
-  const M=(c,r)=>new THREE.MeshStandardMaterial({color:c,roughness:r==null?0.85:r});
-  function put(m,x,y,h){m.position.set(px(x),h||0,pz(y));m.castShadow=true;m.receiveShadow=true;g.add(m);return m;}
-  function bx(w,h,d,c,x,y,hh){return put(new THREE.Mesh(new THREE.BoxGeometry(w,h,d),typeof c==='number'?M(c):c),x,y,hh);}
-  function cy(rt,rb,h,c,x,y,hh,seg){return put(new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg||14),typeof c==='number'?M(c):c),x,y,hh);}
-  const flags=[],crowd=[],lights=[];
-
-  // بافت شطرنجی (پرچم و خط شروع)
-  const cv=document.createElement('canvas');cv.width=cv.height=64;
-  const cg=cv.getContext('2d');
-  for(let r=0;r<4;r++)for(let c=0;c<4;c++){cg.fillStyle=(r+c)%2?'#15181d':'#f5f5f5';cg.fillRect(c*16,r*16,16,16);}
-  const checkerTex=new THREE.CanvasTexture(cv);checkerTex.colorSpace=THREE.SRGBColorSpace;
-  checkerTex.wrapS=checkerTex.wrapT=THREE.RepeatWrapping;
-  const checker=new THREE.MeshStandardMaterial({map:checkerTex,roughness:0.8,side:THREE.DoubleSide});
-
-  // محوطه و چمن داخلی
-  const apron=bx(23.4,0.14,19.6,0x8f979e,RX,RY,0.07);apron.castShadow=false;
-  const infield=new THREE.Mesh(new THREE.CircleGeometry(7.7,40),M(0x4c9448,1));
-  infield.rotation.x=-Math.PI/2;infield.scale.set(1,0.76,1);
-  infield.position.set(px(RX),0.16,pz(RY));infield.receiveShadow=true;g.add(infield);
-  // پیست آسفالت بیضی
-  const track=new THREE.Mesh(new THREE.RingGeometry(7.6,10.8,64),
-    new THREE.MeshStandardMaterial({color:0x33373d,roughness:0.95,side:THREE.DoubleSide}));
-  track.rotation.x=-Math.PI/2;track.scale.set(1,0.76,1);
-  track.position.set(px(RX),0.18,pz(RY));track.receiveShadow=true;g.add(track);
-  // خط‌چین وسط پیست + کرب قرمزوسفید لبه‌ها
-  for(let i=0;i<72;i++){
-    const a=i/72*Math.PI*2,ca=Math.cos(a),sa=Math.sin(a);
-    if(i%2===0){
-      const dash=bx(0.95,0.05,0.22,0xf2f2f2,RX+ca*92,RY+sa*70,0.22);
-      dash.rotation.y=-Math.atan2(70*ca,-92*sa);dash.castShadow=false;
-    }
-    [[109,83.5],[75,56]].forEach(([erx,ery],edge)=>{
-      const kerb=bx(0.85,0.16,0.5,(i+edge)%2?0xd63a2f:0xf4f4f4,RX+ca*erx,RY+sa*ery,0.2);
-      kerb.rotation.y=-Math.atan2(ery*ca,-erx*sa);kerb.castShadow=false;
-    });
-  }
-  // خط شروع/پایان شطرنجی (شرق پیست)
-  for(let i=0;i<8;i++)for(let r=0;r<2;r++){
-    const sq=bx(0.42,0.06,0.42,(i+r)%2?0x15181d:0xf5f5f5,890+i*4.3,RY-6+r*12,0.23);
-    sq.castShadow=false;
-  }
-
-  // دروازه شروع: دو برج خرپایی + بنر شطرنجی + چراغ‌های شروع
-  [884,924].forEach(x=>{
-    [[-14],[14]].forEach(([dy])=>cy(0.16,0.2,7.6,0x4a5560,x,RY+dy,3.8,8));
-    for(let f=0;f<4;f++){
-      const brace=bx(0.14,0.14,2.9,0x8a939c,x,RY,1.1+f*1.8);brace.rotation.x=f%2?0.6:-0.6;
-    }
-    bx(0.5,0.5,3.4,0xd63a2f,x,RY,7.7);
-    colliders.push({x,y:RY,w:16,h:36});
-  });
-  const banner=bx(4.4,1.15,0.16,checker,RX+92,RY,7.15);banner.castShadow=false;
-  const sign=labelSprite('🏁 پیست مسابقه');sign.scale.set(9,2,1);
-  sign.position.set(px(RX+92),8.6,pz(RY));g.add(sign);
-  bx(3.6,0.85,0.3,0x15181d,RX+92,RY,5.9);
-  for(let i=0;i<5;i++){
-    const lamp=put(new THREE.Mesh(new THREE.SphereGeometry(0.27,12,10),
-      new THREE.MeshBasicMaterial({color:0x551111})),RX+92-14+i*7,RY-3,5.9);
-    lamp.castShadow=false;lights.push(lamp);
-  }
-
-  // سکوی تماشاگران شمال پیست: پله‌ها، صندلی رنگی، تماشاگر و سقف
-  const GY=386;
-  for(let row=0;row<4;row++)
-    bx(16.5,0.55,0.62,row%2?0xb8bfc7:0xa7aeb8,RX,GY+row*6,0.55+row*0.62);
-  bx(16.5,2.6,0.35,0x7d8590,RX,GY-9,1.3);
-  const seatCols=[0xe63946,0x1d6fb8,0xffd23f,0x2a9d8f,0xf72585,0xff8500];
-  for(let row=0;row<4;row++)for(let s=0;s<18;s++){
-    const x=RX-76+s*9,y=GY+row*6,h=0.95+row*0.62;
-    bx(0.62,0.34,0.5,seatCols[(s+row)%6],x,y,h);
-    if((s*7+row*3)%3!==0){ // تماشاگر
-      const fan=put(new THREE.Mesh(new THREE.CapsuleGeometry(0.21,0.34,3,8),
-        M(seatCols[(s+row*2)%6],0.9)),x,y-1,h+0.48);
-      const head=put(new THREE.Mesh(new THREE.SphereGeometry(0.19,10,8),M(0xf2c49b,0.8)),x,y-1,h+0.95);
-      crowd.push({m:fan,base:h+0.48,ph:s*0.7+row*1.3},{m:head,base:h+0.95,ph:s*0.7+row*1.3});
-    }
-  }
-  [-78,-26,26,78].forEach(dx=>cy(0.14,0.18,5.6,0x4a5560,RX+dx,GY-6,2.8,8));
-  const roof=bx(17.4,0.22,3.4,0xd63a2f,RX,GY+2,5.75);roof.rotation.x=0.16;
-  colliders.push({x:RX,y:GY,w:170,h:34});
-
-  // ساختمان پیت جنوب پیست: گاراژها و تابلو
-  const PY=588;
-  bx(15.5,3.1,2.3,0xe8e2d4,RX,PY,1.55);
-  const pitRoof=bx(16.1,0.3,2.9,0x1d6fb8,RX,PY,3.3);pitRoof.rotation.x=0.1;
-  for(let i=0;i<6;i++){
-    bx(1.9,2.1,0.16,0x39404a,RX-62+i*25,PY-12,1.15);
-    bx(1.9,0.42,0.18,seatCols[i%6],RX-62+i*25,PY-12,2.42);
-  }
-  const pitSign=labelSprite('🔧 پیت');pitSign.position.set(px(RX),4.6,pz(PY));g.add(pitSign);
-  colliders.push({x:RX,y:PY,w:160,h:30});
-
-  // نورافکن‌های چهار گوشه
-  [[716,408],[908,408],[716,566],[908,566]].forEach(([x,y])=>{
-    cy(0.16,0.26,8.6,0x4a5560,x,y,4.3,8);
-    const head=bx(1.7,0.9,0.3,0x22262c,x,y,8.85);
-    head.rotation.y=Math.atan2(RY-y,RX-x);
-    for(let i=0;i<4;i++){
-      const bulb=put(new THREE.Mesh(new THREE.SphereGeometry(0.17,8,8),
-        new THREE.MeshBasicMaterial({color:0xfff6c8})),x-5+i*3.4,y,8.85);
-      bulb.castShadow=false;
-    }
-  });
-
-  // پرچم‌های شطرنجی دور پیست
-  for(let i=0;i<12;i++){
-    const a=i/12*Math.PI*2+0.26;
-    const x=RX+Math.cos(a)*122,y=RY+Math.sin(a)*96;
-    if(y<372||y>603||x<700||x>925)continue;
-    cy(0.07,0.09,4.6,0xd8dce2,x,y,2.3,6);
-    const flag=bx(1.5,0.95,0.06,checker,x+8,y,4.05);
-    flag.castShadow=false;flags.push({m:flag,ph:i*1.1});
-  }
-  // پشته لاستیک در پیچ‌ها
-  [[RX-104,RY-72],[RX+104,RY-72],[RX-104,RY+72],[RX+104,RY+72],[RX-62,RY],[RX+62,RY]].forEach(([x,y],i)=>{
-    for(let s=0;s<3;s++){
-      const tire=put(new THREE.Mesh(new THREE.TorusGeometry(0.52,0.24,8,16),
-        M(s===1?0xf4f4f4:(i%2?0xd63a2f:0x22262c),0.95)),x,y,0.28+s*0.46);
-      tire.rotation.x=Math.PI/2;
-    }
-  });
-  // سکوی قهرمانی و جام وسط پیست
-  bx(3.4,0.8,1.6,0xffd23f,RX-28,RY,0.55);
-  bx(2.2,0.55,1.6,0xc8ccd2,RX-52,RY,0.42);
-  bx(2.2,0.35,1.6,0xd88a4a,RX-6,RY,0.32);
-  cy(0.16,0.3,0.9,0xffd23f,RX-28,RY,1.4,10);
-  const cup=put(new THREE.Mesh(new THREE.CylinderGeometry(0.62,0.34,0.85,14),
-    new THREE.MeshStandardMaterial({color:0xffd23f,roughness:0.25,metalness:0.8})),RX-28,RY,2.25);
-  [-1,1].forEach(s=>{
-    const handle=put(new THREE.Mesh(new THREE.TorusGeometry(0.34,0.07,6,14),
-      cup.material),RX-28+s*7,RY,2.3);
-    handle.rotation.y=Math.PI/2;
-  });
-  // حوضچه و درخت‌های وسط پیست
-  const pond=new THREE.Mesh(new THREE.CircleGeometry(2.3,24),
-    new THREE.MeshStandardMaterial({color:0x2e9fd8,roughness:0.2,transparent:true,opacity:0.9}));
-  pond.rotation.x=-Math.PI/2;pond.position.set(px(RX+34),0.2,pz(RY+16));pond.receiveShadow=true;g.add(pond);
-
-  animated.racetrack={flags,crowd,lights};
-}
 function buildGLBLayer(){
   // downtown skyscrapers NE
   const sky=['skyscraperA','skyscraperC','skyscraperE','buildingA','buildingC','office'];
@@ -1570,29 +1494,6 @@ function buildGLBLayer(){
     placeModel(glbGroup,i%3===2?'rock':(i%2?'pineTall':'pine'),
       380+Math.cos(a)*198,228+Math.sin(a)*198,i%3===2?2.6:8.5,a);
   }
-  // 🏎 racetrack: downloaded Kenney Racing Kit (CC0) models
-  for(let i=0;i<9;i++)
-    placeModel(glbGroup,i%2?'barrierWhite':'barrierRed',738+i*18.5,573,0.85,0);
-  placeModel(glbGroup,'raceBillboard',706,562,6,Math.PI/2);
-  placeModel(glbGroup,'bannerTowerRed',914,404,7,0);
-  placeModel(glbGroup,'bannerTowerGreen',914,570,7,0);
-  placeModel(glbGroup,'flagCheckers',812,432,5.2,0.4);
-  placeModel(glbGroup,'flagCheckers',812,542,5.2,-0.4);
-  placeModel(glbGroup,'pitsGarage',706,588,3.4,Math.PI);
-  placeModel(glbGroup,'raceTent',758,532,2.7,0.5);
-  placeModel(glbGroup,'raceTent',866,442,2.7,-0.6);
-  placeModel(glbGroup,'grandStandAwning',910,388,4.4,-Math.PI/2);
-  for(let i=0;i<7;i++)placeModel(glbGroup,'racePylon',878,428+i*19.5,0.85,0);
-  // animated race cars circling the track (GLB, procedural fallback)
-  animated.racecars=[];
-  [['raceCarRed','#e63946',0,0.34,0],['raceCarGreen','#2a9d4f',2.2,0.30,9],
-   ['raceCarOrange','#ff8500',4.3,0.38,-9]].forEach(([name,col,ph,sp,lane])=>{
-    let g=spawnModel(name,-4.7,0);
-    if(g){const inner=g.children[0];if(inner)inner.rotation.y=Math.PI/2;}
-    else g=procCar(col);
-    scene.add(g);
-    animated.racecars.push({g,ph,sp,lane});
-  });
   // GLB trees: forest pines, park broadleaf, beach palms
   for(let i=0;i<70;i++){
     const x=80+rnd(i*21.3)*590, y=80+rnd(i*27.7)*590;
@@ -1615,7 +1516,6 @@ function buildGLBLayer(){
     const x=100+rnd(i*51.3)*2400, y=100+rnd(i*57.7)*2400;
     if(x%BLOCK<66||x%BLOCK>BLOCK-66||y%BLOCK<66||y%BLOCK>BLOCK-66)continue;
     if(x>1900&&y>1900)continue;
-    if(((x-812)/140)**2+((y-487)/118)**2<1)continue; // racetrack clearing
     placeModel(glbGroup,i%4===0?'bush':(i%4===1?'rock':(i%4===2?'treeFresh':'treeSuburban')),
       x,y,i%4===0?1.4:(i%4===1?1.8:4.6),rnd(i*3)*6.28);
   }
@@ -1988,22 +1888,6 @@ function frame(now){
       fl.m.rotation.y=t*2.2+fl.ph;
     }
     animated.castle.moat.material.opacity=0.84+Math.sin(t*1.7)*0.07;
-  }
-  if(animated.racetrack){
-    for(const f of animated.racetrack.flags){
-      f.m.rotation.y=Math.sin(t*3+f.ph)*0.4;
-      f.m.scale.x=1+Math.sin(t*4.2+f.ph)*0.12;
-    }
-    for(const c of animated.racetrack.crowd)
-      c.m.position.y=c.base+Math.abs(Math.sin(t*3.4+c.ph))*0.13;
-    const seq=Math.floor(t*1.4)%8; // start lights: reds fill, then green flash
-    animated.racetrack.lights.forEach((l,i)=>{
-      l.material.color.setHex(seq<5?(i<=seq?0xff2222:0x551111):0x22dd55);});
-  }
-  if(animated.racecars)for(const rc of animated.racecars){
-    const a=rc.ph+t*rc.sp, erx=92+rc.lane, ery=70+rc.lane*0.76;
-    rc.g.position.set(px(812+Math.cos(a)*erx),0.2,pz(487+Math.sin(a)*ery));
-    rc.g.rotation.y=-Math.atan2(Math.cos(a)*ery,-Math.sin(a)*erx);
   }
   clouds.children.forEach((c,i)=>{
     c.position.x+=dt*(0.7+(i%4)*0.22);
