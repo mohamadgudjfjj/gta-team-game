@@ -990,6 +990,7 @@ buildEnvDetail28();
 buildEnvDetail29();
 buildEnvDetail30();
 buildEnvDetail31();
+buildEnvDetail32();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -3252,6 +3253,60 @@ function buildEnvDetail31(){
   instanced(cBox,std,drips,false);
   instanced(cBox,std,damp,false);
   return {streaks:streaks.length,drips:drips.length,damp:damp.length};
+}
+
+// جزئیات گوشه نمای ساختمان‌های موجود (بدون چیز جدید، همان جای‌گذاری
+// buildCityBlocks): سنگ‌های گوشه یکی‌درمیان روشن/تیره با بند افقی باریک
+// و شیار سایه عمودی کنارشان، از بالای ازاره تا زیر لبه بام همان ساختمان
+function buildEnvDetail32(){
+  const quoins=[],joints=[],grooves=[];
+  for(let bx=0;bx<WORLD/BLOCK;bx++)for(let by=0;by<WORLD/BLOCK;by++){
+    const cx=bx*BLOCK+BLOCK/2, cy=by*BLOCK+BLOCK/2;
+    const inForest=cx<700&&cy<700, inPark=cx<800&&cy>1850,
+          inBeach=cx>1900&&cy>1900, inDowntown=cx>1850&&cy<800;
+    if(inForest||inPark||inBeach)continue;
+    for(let lx=0;lx<2;lx++)for(let ly=0;ly<2;ly++){
+      const seed=bx*131+by*57+lx*17+ly*7;
+      if(inDowntown&&(lx+ly)%2===1)continue;
+      if(rnd(seed*3.1)<0.06)continue;
+      const bw=88+rnd(seed)*18, bh=88+rnd(seed*1.7)*18;
+      const x=bx*BLOCK+105+lx*115+(rnd(seed*2.3)-0.5)*8;
+      const y=by*BLOCK+105+ly*115+(rnd(seed*2.9)-0.5)*8;
+      const nearCenter=Math.hypot(cx-1300,cy-1300)<520;
+      const h=inDowntown?20+rnd(seed*4.1)*24
+             :nearCenter?13+rnd(seed*4.1)*17
+             :7+rnd(seed*4.1)*11;
+      const X=px(x),Z=pz(y),W=bw*S,D=bh*S;
+      const light=['#e3ddd0','#d8dde2','#e8dfc8'][Math.floor(rnd(seed*12)*3)];
+      const dark=['#8f8a80','#7d8894','#97897a'][Math.floor(rnd(seed*13)*3)];
+      const seg=1.45, n=Math.max(2,Math.floor((h-1.15)/seg));
+      [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx2,sz2])=>{
+        const qx=X+sx2*(W/2-0.02), qz=Z+sz2*(D/2-0.02);
+        for(let k=0;k<n;k++){
+          const yy=0.95+seg*(k+0.5);
+          const wide=k%2===0;
+          quoins.push({x:qx,y:yy,z:qz,
+            sx:wide?0.62:0.46,sy:seg-0.09,sz:wide?0.46:0.62,
+            color:wide?light:dark});
+          if(k>0)joints.push({x:qx,y:0.95+seg*k,z:qz,
+            sx:0.66,sy:0.055,sz:0.66,color:'#4c5058'});
+        }
+        // شیار سایه عمودی چسبیده به ستون گوشه روی هر دو نمای همان گوشه
+        grooves.push({x:X+sx2*(W/2+0.025),y:(h+0.95)/2,z:Z+sz2*(D/2-0.52),
+          sx:0.05,sy:h-1.0,sz:0.09,color:'#3f444c'});
+        grooves.push({x:X+sx2*(W/2-0.52),y:(h+0.95)/2,z:Z+sz2*(D/2+0.025),
+          sx:0.09,sy:h-1.0,sz:0.05,color:'#3f444c'});
+      });
+    }
+  }
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const std=new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.88});
+  instanced(cBox,std,quoins,false);
+  instanced(cBox,std,joints,false);
+  const grooveMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,
+    transparent:true,opacity:0.45});
+  instanced(cBox,grooveMat,grooves,false);
+  return {quoins:quoins.length,joints:joints.length,grooves:grooves.length};
 }
 
 // ================= 🚠 تله‌کابین کوهستان + 🌾 مزرعه (محیط) =================
