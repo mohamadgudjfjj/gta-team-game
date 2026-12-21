@@ -114,7 +114,7 @@ sun.shadow.mapSize.set(2048,2048);
 sun.shadow.camera.left=-70;sun.shadow.camera.right=70;
 sun.shadow.camera.top=70;sun.shadow.camera.bottom=-70;
 sun.shadow.camera.near=1;sun.shadow.camera.far=260;
-sun.shadow.bias=-0.0006;
+sun.shadow.bias=-0.0006;sun.shadow.radius=2;
 scene.add(sun);scene.add(sun.target);
 
 // sky dome (gradient) + sun disc + clouds
@@ -172,7 +172,7 @@ function noiseTexture(base,speck,tiles=0){
       g.beginPath();g.moveTo(t,0);g.lineTo(t,128);g.stroke();
       g.beginPath();g.moveTo(0,t);g.lineTo(128,t);g.stroke();}}
   const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
-  tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(24,24);tex.anisotropy=4;
+  tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(24,24);tex.anisotropy=8;
   return tex;
 }
 MAT.asphalt.map=noiseTexture('#333943',['#4a5260','#22272f','#5a6372']);
@@ -876,148 +876,182 @@ buildStreetDetail();
 scatterTrees();
 buildFarm();
 buildCableCar();
-buildZoo();
+buildEnvDetail();
 buildCastle();
 
-// 🦁 باغ‌وحش پارک جنوب‌غرب: فیل، زرافه، شیر، گورخر، فلامینگو و ورودی طاق‌دار (محیط و نقشه)
-function buildZoo(){
-  const ZX=487,ZY=2437; // مرکز باغ‌وحش (مختصات پد)
-  const g=new THREE.Group();g.name='env-zoo-v1';scene.add(g);
-  const M=c=>new THREE.MeshStandardMaterial({color:c,roughness:0.85});
-  function put(m,x,y,h,parent){m.position.set(px(x),h||0,pz(y));m.castShadow=true;m.receiveShadow=true;(parent||g).add(m);return m;}
-  function box(w,h,d,c,x,y,hh,parent){return put(new THREE.Mesh(new THREE.BoxGeometry(w,h,d),M(c)),x,y,hh,parent);}
-  function cyl(rt,rb,h,c,x,y,hh,seg,parent){return put(new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg||14),M(c)),x,y,hh,parent);}
-  function sph(r,c,x,y,hh,sx,sy,sz,parent){const m=put(new THREE.Mesh(new THREE.SphereGeometry(r,16,12),M(c)),x,y,hh,parent);m.scale.set(sx||1,sy||1,sz||1);return m;}
-
-  // محوطه، مسیرها و حوض فلامینگو
-  const yard=cyl(14.5,14.5,0.16,0x7fae56,ZX,ZY,0.08,40);yard.castShadow=false;
-  box(2.2,0.1,27,0xd8c9a3,ZX,ZY,0.18).castShadow=false;
-  box(27,0.1,2.2,0xd8c9a3,ZX,ZY,0.18).castShadow=false;
-  const pond=cyl(3.4,3.4,0.14,0x3fa7c4,ZX+78,ZY+78,0.2,26);pond.castShadow=false;
-
-  // حصار چهار قفس (چهار گوشه باغ‌وحش)
-  const pens=[[ZX-78,ZY-78],[ZX+78,ZY-78],[ZX-78,ZY+78],[ZX+78,ZY+78]];
-  pens.forEach(p=>{
-    box(11,0.12,11,0x9cbf6a,p[0],p[1],0.16).castShadow=false;
-    for(let i=-5;i<=5;i++){
-      cyl(0.09,0.09,1.15,0x8a6a42,p[0]+i*11,p[1]-55,0.72,6);
-      cyl(0.09,0.09,1.15,0x8a6a42,p[0]+i*11,p[1]+55,0.72,6);
-      cyl(0.09,0.09,1.15,0x8a6a42,p[0]-55,p[1]+i*11,0.72,6);
-      cyl(0.09,0.09,1.15,0x8a6a42,p[0]+55,p[1]+i*11,0.72,6);
+// ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
+//    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
+//    نور زیر چراغ، در و ناودان نما، چمن و گل و برگ و سنگریزه
+function buildEnvDetail(){
+  const std=(c,r=0.9)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const inSea=(x,y)=>x>1900&&y>2230;
+  const nearLake=(x,y)=>Math.hypot(x-350,y-2250)<215;
+  const curbs=[],joints=[],manholes=[],grates=[],patches=[],puddles=[],
+        bollards=[],bollardBands=[],soilDiscs=[],lampGlow=[],tactile=[],
+        bikeLanes=[],parkLines=[],doors=[],steps=[],pipes=[],canopyLamps=[],
+        tufts=[],wildFlowers=[],pebbles=[],leaves=[];
+  // جدول کنار خیابان + خط دوچرخه + خط پارک، در هر قطعه بین چهارراه‌ها
+  for(let i=0;i<=WORLD/BLOCK;i++)for(let b=0;b<WORLD/BLOCK;b++){
+    const mid=b*BLOCK+BLOCK/2, len=(BLOCK-ROAD-6)*S;
+    [-1,1].forEach(sd=>{
+      const off=sd*(ROAD/2+1.2);
+      const col=(b+i)%5===0?'#e8c832':'#c9ced6';
+      curbs.push({x:px(i*BLOCK+off),y:0.1,z:pz(mid),sx:0.38,sy:0.2,sz:len,color:col});
+      curbs.push({x:px(mid),y:0.1,z:pz(i*BLOCK+off),sx:len,sy:0.2,sz:0.38,color:col});
+      if(i===2||i===5){ // نوار سبز دوچرخه کنار جدول دو خیابان اصلی
+        bikeLanes.push({x:px(i*BLOCK+sd*(ROAD/2-7)),y:0.055,z:pz(mid),sx:1.5,sy:0.025,sz:len});
+        bikeLanes.push({x:px(mid),y:0.055,z:pz(i*BLOCK+sd*(ROAD/2-7)),sx:len,sy:0.025,sz:1.5});
+      }
+      for(let s2=0;s2<4;s2++){ // خط‌های جداکننده جای پارک
+        const t=b*BLOCK+78+s2*57;
+        parkLines.push({x:px(i*BLOCK+sd*(ROAD/2-13)),y:0.058,z:pz(t),sx:2.6,sy:0.025,sz:0.22});
+        parkLines.push({x:px(t),y:0.058,z:pz(i*BLOCK+sd*(ROAD/2-13)),sx:0.22,sy:0.025,sz:2.6});
+      }
+    });
+  }
+  // درز سنگفرش پیاده‌رو + درپوش فاضلاب + آب‌رو + لکه آسفالت + چاله آب
+  for(let i=0;i<=WORLD/BLOCK;i++)for(let s2=34;s2<WORLD;s2+=41){
+    if(s2%BLOCK<58||s2%BLOCK>BLOCK-58)continue;
+    [-1,1].forEach(sd=>{
+      const off=sd*(ROAD/2+4.5);
+      joints.push({x:px(i*BLOCK+off),y:0.052,z:pz(s2),sx:0.95,sy:0.02,sz:0.09});
+      joints.push({x:px(s2),y:0.052,z:pz(i*BLOCK+off),sx:0.09,sy:0.02,sz:0.95});
+    });
+    if(s2%82<41){
+      manholes.push({x:px(i*BLOCK+((s2/41)%2?14:-14)),y:0.062,z:pz(s2),sx:1,sy:1,sz:1});
+      manholes.push({x:px(s2),y:0.062,z:pz(i*BLOCK+((s2/41)%2?-14:14)),sx:1,sy:1,sz:1});
+      grates.push({x:px(i*BLOCK+ROAD/2-3),y:0.06,z:pz(s2+20),sx:0.8,sy:0.03,sz:1.7});
+      grates.push({x:px(s2+20),y:0.06,z:pz(i*BLOCK-ROAD/2+3),sx:1.7,sy:0.03,sz:0.8});
     }
-    [[0,-55,11.2,0.14],[0,55,11.2,0.14],[-55,0,0.14,11.2],[55,0,0.14,11.2]].forEach(r=>{
-      box(r[2],0.13,r[3],0xa67c4e,p[0]+r[0],p[1]+r[1],1.22);
-      box(r[2],0.13,r[3],0xa67c4e,p[0]+r[0],p[1]+r[1],0.62);
+  }
+  for(let n=0;n<420;n++){
+    const vert=n%2===0, road=Math.floor(rnd(n*3.1)*9)*BLOCK;
+    const along=60+rnd(n*5.7)*2480, off=(rnd(n*7.3)-0.5)*62;
+    if(along%BLOCK<62||along%BLOCK>BLOCK-62)continue;
+    const x=vert?road+off:along, y=vert?along:road+off;
+    if(inSea(x,y))continue;
+    if(n%3===0)puddles.push({x:px(x),y:0.058,z:pz(y),rx:-Math.PI/2,ry:rnd(n)*3,
+      sx:1.1+rnd(n*2)*1.7,sy:0.7+rnd(n*3)*1.1,sz:1});
+    else patches.push({x:px(x),y:0.052,z:pz(y),ry:rnd(n*4)*3,
+      sx:1.6+rnd(n*2)*3.2,sy:0.02,sz:1.1+rnd(n*3)*2.2,
+      color:['#262b33','#2c323c','#20252d'][n%3]});
+  }
+  // بولارد و سنگفرش لمسی گوشه چهارراه‌ها
+  for(let cx=0;cx<=WORLD/BLOCK;cx++)for(let cy=0;cy<=WORLD/BLOCK;cy++){
+    [[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([sx,sy])=>{
+      const x=cx*BLOCK+sx*(ROAD/2+6), y=cy*BLOCK+sy*(ROAD/2+6);
+      if(inSea(x,y))return;
+      bollards.push({x:px(x),y:0.42,z:pz(y),sx:1,sy:1,sz:1});
+      bollardBands.push({x:px(x),y:0.72,z:pz(y),sx:1,sy:1,sz:1});
+      tactile.push({x:px(cx*BLOCK+sx*22),y:0.06,z:pz(cy*BLOCK+sy*(ROAD/2+6)),
+        sx:3.4,sy:0.03,sz:0.85});
+      tactile.push({x:px(cx*BLOCK+sx*(ROAD/2+6)),y:0.06,z:pz(cy*BLOCK+sy*22),
+        sx:0.85,sy:0.03,sz:3.4});
     });
-    const tr=procTree(5.5);tr.position.set(px(p[0]-38),0,pz(p[1]-38));g.add(tr);
-  });
-
-  const anims=[];
-  function legs(parent,col,lx,lz,h,r){
-    [[-lx,-lz],[lx,-lz],[-lx,lz],[lx,lz]].forEach(p=>{
-      const leg=new THREE.Mesh(new THREE.CylinderGeometry(r,r*1.1,h,8),M(col));
-      leg.position.set(p[0],h/2,p[1]);leg.castShadow=true;parent.add(leg);
+  }
+  // خاک پای درخت‌های خیابان و هاله نور زیر چراغ‌ها (همان جای‌گذاری موجود)
+  for(let i=0;i<=WORLD/BLOCK;i++)for(let s2=55;s2<WORLD;s2+=82){
+    const m=s2%BLOCK; if(m<66||m>BLOCK-66)continue;
+    [[i*BLOCK,s2,1],[s2,i*BLOCK,0]].forEach(([cx,cy,vert],k)=>{
+      const seed=i*311+s2*0.37+k*91;
+      [-1,1].forEach(sd=>{
+        const off=sd*(ROAD/2+13);
+        const x=vert?cx+off:cx, y=vert?cy:cy+off;
+        if(inSea(x,y)||nearLake(x,y))return;
+        if(rnd(seed+sd*3)<0.62)soilDiscs.push({x:px(x),y:0.055,z:pz(y),sx:1,sy:1,sz:1});
+      });
+      if(Math.floor(s2/82)%2===0){
+        const sd=(i+Math.floor(s2/82))%2?1:-1, off=sd*(ROAD/2+10);
+        const x=vert?cx+off:cx, y=vert?cy:cy+off;
+        if(!inSea(x,y))lampGlow.push({x:px(x)+(vert?-sd*1.6:0),y:0.065,
+          z:pz(y)+(vert?0:-sd*1.6),rx:-Math.PI/2,sx:2.6,sy:2.6,sz:1});
+      }
     });
   }
-  function part(parent,geo,col,x,y,z){
-    const m=new THREE.Mesh(geo,M(col));m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m;
+  // در ورودی، پله و ناودان نمای ساختمان‌های موجود (همان قطعه‌های شهر)
+  for(let bx=0;bx<WORLD/BLOCK;bx++)for(let by=0;by<WORLD/BLOCK;by++){
+    const cx=bx*BLOCK+BLOCK/2, cy=by*BLOCK+BLOCK/2;
+    const inForest=cx<700&&cy<700, inPark=cx<800&&cy>1850,
+          inBeach=cx>1900&&cy>1900, inDowntown=cx>1850&&cy<800;
+    if(inForest||inPark||inBeach)continue;
+    for(let lx=0;lx<2;lx++)for(let ly=0;ly<2;ly++){
+      const seed=bx*131+by*57+lx*17+ly*7;
+      if(inDowntown&&(lx+ly)%2===1)continue;
+      if(rnd(seed*3.1)<0.06)continue;
+      const bw=88+rnd(seed)*18, bh=88+rnd(seed*1.7)*18;
+      const x=bx*BLOCK+105+lx*115+(rnd(seed*2.3)-0.5)*8;
+      const y=by*BLOCK+105+ly*115+(rnd(seed*2.9)-0.5)*8;
+      const nearCenter=Math.hypot(cx-1300,cy-1300)<520;
+      const h=inDowntown?20+rnd(seed*4.1)*24
+             :nearCenter?13+rnd(seed*4.1)*17:7+rnd(seed*4.1)*11;
+      [[lx?1:-1,0],[0,ly?1:-1]].forEach(([fx,fz])=>{
+        const ry=fx?Math.PI/2:0;
+        const gx=px(x)+fx*(bw*S/2+0.1), gz=pz(y)+fz*(bh*S/2+0.1);
+        const side=(rnd(seed*21+fx+fz)-0.5)*bw*S*0.5;
+        doors.push({x:gx+(fz?side:0),y:1.25,z:gz+(fx?side:0),ry,sx:1.35,sy:2.5,sz:0.18,
+          color:['#3a2c22','#24303c','#4a2430','#1f3a34'][Math.floor(rnd(seed*22)*4)]});
+        steps.push({x:gx+fx*0.55+(fz?side:0),y:0.14,z:gz+fz*0.55+(fx?side:0),ry,
+          sx:2,sy:0.28,sz:1.1});
+        canopyLamps.push({x:gx+fx*0.35+(fz?side:0),y:2.85,z:gz+fz*0.35+(fx?side:0),
+          sx:1,sy:1,sz:1});
+        pipes.push({x:gx+(fz?bw*S/2-0.4:0),y:h/2,z:gz+(fx?bh*S/2-0.4:0),
+          sx:1,sy:h,sz:1});
+      });
+    }
   }
-
-  // 🐘 فیل: بدن، گوش‌های بزرگ و خرطوم متحرک
-  const ele=new THREE.Group();ele.position.set(px(pens[0][0]),0,pz(pens[0][1]));ele.rotation.y=0.7;g.add(ele);
-  legs(ele,0x8d99a6,1.15,0.75,1.7,0.34);
-  part(ele,new THREE.SphereGeometry(1.65,18,14),0x9aa7b4,0,2.45,0).scale.set(1.25,0.95,0.9);
-  part(ele,new THREE.SphereGeometry(1.05,16,12),0x9aa7b4,2.15,2.9,0);
-  [-1,1].forEach(s=>{
-    const ear=part(ele,new THREE.SphereGeometry(0.85,12,10),0x7e8b99,1.75,3.0,s*0.95);
-    ear.scale.set(0.35,1,0.8);anims.push({kind:'ear',m:ear,s:s});
-    const tusk=part(ele,new THREE.ConeGeometry(0.13,1.15,8),0xf5efdd,2.95,2.15,s*0.42);
-    tusk.rotation.z=2.25;
-  });
-  const trunk=new THREE.Group();trunk.position.set(3.0,2.75,0);ele.add(trunk);
-  for(let i=0;i<4;i++)part(trunk,new THREE.CylinderGeometry(0.3-i*0.05,0.34-i*0.05,0.85,10),0x8d99a6,i*0.22,-0.4-i*0.72,0);
-  anims.push({kind:'trunk',m:trunk});
-  anims.push({kind:'walk',m:ele,cx:pens[0][0],cy:pens[0][1],r:24,sp:0.11,ph:0});
-
-  // 🦒 زرافه: گردن بلند، خال‌ها و سر متحرک
-  const gir=new THREE.Group();gir.position.set(px(pens[1][0]),0,pz(pens[1][1]));gir.rotation.y=-0.5;g.add(gir);
-  legs(gir,0xe8b84b,0.95,0.55,2.5,0.2);
-  part(gir,new THREE.SphereGeometry(1.35,16,12),0xf0c25e,0,3.15,0).scale.set(1.3,0.9,0.78);
-  [[-0.9,3.5,0.85],[0.2,2.85,0.95],[0.95,3.55,0.8],[-0.35,3.75,-0.85],[0.7,2.8,-0.9]].forEach(p=>
-    part(gir,new THREE.SphereGeometry(0.34,10,8),0xa8662a,p[0],p[1],p[2]).scale.set(1,0.8,0.35));
-  const neck=new THREE.Group();neck.position.set(1.45,3.6,0);gir.add(neck);
-  const neckMesh=part(neck,new THREE.CylinderGeometry(0.34,0.48,3.6,10),0xf0c25e,0.75,1.65,0);neckMesh.rotation.z=-0.42;
-  part(neck,new THREE.SphereGeometry(0.55,12,10),0xf0c25e,1.62,3.45,0).scale.set(1.25,0.85,0.8);
-  [-1,1].forEach(s=>{
-    part(neck,new THREE.CylinderGeometry(0.07,0.09,0.55,6),0xa8662a,1.35,4.05,s*0.24);
-    part(neck,new THREE.SphereGeometry(0.14,8,8),0x6b4423,1.35,4.36,s*0.24);
-  });
-  anims.push({kind:'neck',m:neck});
-  anims.push({kind:'walk',m:gir,cx:pens[1][0],cy:pens[1][1],r:20,sp:-0.09,ph:2.2});
-
-  // 🦁 شیر روی سنگ + 🦓 گورخر راه‌راه
-  const lion=new THREE.Group();lion.position.set(px(pens[2][0]),0,pz(pens[2][1]));lion.rotation.y=2.4;g.add(lion);
-  const rock=part(lion,new THREE.DodecahedronGeometry(1.7,0),0x9aa0a8,0,0.75,0);rock.scale.set(1.5,0.75,1.1);
-  legs(lion,0xd9a441,0.8,0.45,1.15,0.17);
-  lion.children.slice(1).forEach(c=>c.position.y+=1.15);
-  part(lion,new THREE.SphereGeometry(1.05,16,12),0xe0aa4a,0,2.55,0).scale.set(1.35,0.85,0.75);
-  part(lion,new THREE.SphereGeometry(0.92,14,12),0x8a5a24,1.55,2.85,0);
-  part(lion,new THREE.SphereGeometry(0.55,12,10),0xe8bc6a,1.95,2.8,0);
-  const tail=part(lion,new THREE.CylinderGeometry(0.09,0.11,1.7,8),0xd9a441,-1.55,2.7,0);tail.rotation.z=0.8;
-  part(lion,new THREE.SphereGeometry(0.24,8,8),0x8a5a24,-2.15,3.45,0);
-  anims.push({kind:'tail',m:tail});
-
-  const zeb=new THREE.Group();zeb.position.set(px(pens[2][0]+30),0,pz(pens[2][1]+28));g.add(zeb);
-  legs(zeb,0xf2f2f2,0.85,0.45,1.5,0.16);
-  part(zeb,new THREE.SphereGeometry(1.1,16,12),0xf6f6f6,0,2.05,0).scale.set(1.35,0.88,0.72);
-  for(let i=0;i<5;i++){
-    const st=part(zeb,new THREE.TorusGeometry(0.86,0.13,8,20),0x2b2b2b,-0.95+i*0.48,2.05,0);
-    st.rotation.y=Math.PI/2;st.scale.set(1,1,0.78);
+  // چمن، گل وحشی، برگ ریخته و سنگریزه در فضای سبز و ساحل موجود
+  for(let n=0;n<2600;n++){
+    const zone=n%4; let x,y;
+    if(zone===0){x=40+rnd(n*3.3)*720;y=1890+rnd(n*5.1)*660;}        // پارک
+    else if(zone===1){x=40+rnd(n*3.3)*620;y=40+rnd(n*5.1)*620;}     // جنگل
+    else if(zone===2){x=1930+rnd(n*3.3)*620;y=1930+rnd(n*5.1)*300;} // ساحل
+    else{x=60+rnd(n*3.3)*2480;y=60+rnd(n*5.1)*2480;                // بقیه شهر
+      if(x%BLOCK<62||x%BLOCK>BLOCK-62||y%BLOCK<62||y%BLOCK>BLOCK-62)continue;}
+    if(nearLake(x,y)||inSea(x,y))continue;
+    const kind=n%7;
+    if(kind<3)tufts.push({x:px(x),y:0.24,z:pz(y),ry:rnd(n)*3,
+      sx:0.8+rnd(n*2)*0.7,sy:0.8+rnd(n*3)*0.8,sz:0.8+rnd(n*4)*0.7,
+      color:['#3f9a52','#57a83e','#2e7d46','#67b84e'][n%4]});
+    else if(kind===3)wildFlowers.push({x:px(x),y:0.32,z:pz(y),
+      sx:0.24,sy:0.24,sz:0.24,
+      color:['#ff6fa5','#ffd23f','#ffffff','#c77dff','#ff8500'][n%5]});
+    else if(kind===4)leaves.push({x:px(x),y:0.06,z:pz(y),ry:rnd(n*6)*3,
+      sx:0.55,sy:0.03,sz:0.4,color:['#c96a2c','#a85a24','#d99a3a','#8a6a2c'][n%4]});
+    else pebbles.push({x:px(x),y:0.1,z:pz(y),ry:rnd(n*7)*3,
+      sx:0.35+rnd(n*2)*0.5,sy:0.25+rnd(n*3)*0.35,sz:0.35+rnd(n*4)*0.5,
+      color:['#9aa0a8','#b8ac96','#7e858e','#c9bda6'][n%4]});
   }
-  const zneck=part(zeb,new THREE.CylinderGeometry(0.3,0.42,1.5,10),0xf6f6f6,1.55,2.75,0);zneck.rotation.z=-0.55;
-  part(zeb,new THREE.SphereGeometry(0.46,12,10),0xf6f6f6,2.05,3.45,0).scale.set(1.3,0.85,0.75);
-  part(zeb,new THREE.BoxGeometry(0.16,1.35,0.3),0x2b2b2b,1.38,3.05,0).rotation.z=-0.55;
-  anims.push({kind:'walk',m:zeb,cx:pens[2][0]+8,cy:pens[2][1]+14,r:26,sp:0.16,ph:4.1});
-
-  // 🦩 فلامینگوهای حوض + پنگوئن‌ها
-  for(let i=0;i<5;i++){
-    const fl=new THREE.Group();
-    const a=i/5*Math.PI*2;
-    fl.position.set(px(pens[3][0])+Math.cos(a)*1.9,0.25,pz(pens[3][1])+Math.sin(a)*1.9);
-    fl.rotation.y=-a;g.add(fl);
-    part(fl,new THREE.CylinderGeometry(0.05,0.05,0.95,6),0xe56b9a,0,0.48,0);
-    part(fl,new THREE.SphereGeometry(0.42,12,10),0xf28bb4,0,1.15,0).scale.set(1.25,0.85,0.8);
-    const fn=part(fl,new THREE.CylinderGeometry(0.09,0.12,0.85,8),0xf28bb4,0.42,1.6,0);fn.rotation.z=-0.5;
-    part(fl,new THREE.SphereGeometry(0.2,10,8),0xf6a8c6,0.68,2.0,0);
-    anims.push({kind:'bob',m:fl,ph:i*1.3,base:0.25});
-  }
-  for(let i=0;i<4;i++){
-    const pg=new THREE.Group();
-    pg.position.set(px(pens[3][0]-32+i*16),0,pz(pens[3][1]-36));g.add(pg);
-    part(pg,new THREE.SphereGeometry(0.52,12,10),0x2c3440,0,0.72,0).scale.set(0.85,1.25,0.8);
-    part(pg,new THREE.SphereGeometry(0.38,10,8),0xffffff,0.16,0.66,0).scale.set(0.7,1.15,0.7);
-    part(pg,new THREE.ConeGeometry(0.13,0.4,8),0xff9500,0.5,1.28,0).rotation.z=-Math.PI/2;
-    anims.push({kind:'waddle',m:pg,ph:i*0.9});
-  }
-
-  // ورودی طاق‌دار + تابلو + پرچم‌ها (سمت شمال، رو به خیابان)
-  const EY=ZY-150;
-  [-1,1].forEach(s=>{
-    cyl(0.55,0.7,5.6,0xb03a5b,ZX+s*42,EY,2.8,12);
-    sph(0.85,0xffd23f,ZX+s*42,EY,5.95);
-    const flag=box(1.7,0.85,0.08,s<0?0x2a9d8f:0xff8500,ZX+s*42+9,EY,5.35);
-    anims.push({kind:'flag',m:flag,ph:s});
-  });
-  box(9.6,1.15,0.55,0x147d99,ZX,EY,5.15);
-  box(8.6,0.8,0.62,0xffd23f,ZX,EY,5.15);
-  const sign=labelSprite('🦁 باغ‌وحش');sign.position.set(px(ZX),7.1,pz(EY));sign.scale.set(9,2.6,1);g.add(sign);
-  [-70,-35,35,70].forEach(dx=>{
-    const tr=procTree(6);tr.position.set(px(ZX+dx),0,pz(EY-8));g.add(tr);
-  });
-  colliders.push({x:ZX-78,y:ZY-78,w:120,h:120},{x:ZX+78,y:ZY-78,w:120,h:120},
-    {x:ZX-78,y:ZY+78,w:120,h:120},{x:ZX+78,y:ZY+78,w:120,h:120});
-
-  animated.zoo=anims;
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.95}),curbs,false);
+  instanced(cBox,std(0x6a7078,1),joints,false);
+  instanced(new THREE.CylinderGeometry(0.58,0.58,0.05,14),std(0x2c3138,0.55),manholes,false);
+  instanced(cBox,std(0x22262c,0.7),grates,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}),patches,false);
+  instanced(new THREE.CircleGeometry(1,18),
+    new THREE.MeshStandardMaterial({color:0x9fd4ee,roughness:0.05,metalness:0.15,
+      transparent:true,opacity:0.72}),puddles,false);
+  instanced(new THREE.CylinderGeometry(0.17,0.2,0.85,9),std(0x2c3138,0.5),bollards,false);
+  instanced(new THREE.CylinderGeometry(0.185,0.185,0.16,9),std(0xf4f4f4,0.6),bollardBands,false);
+  instanced(new THREE.CylinderGeometry(1.15,1.25,0.09,14),std(0x4a3524,1),soilDiscs,false);
+  instanced(new THREE.CircleGeometry(1,20),
+    new THREE.MeshBasicMaterial({color:0xffe9a8,transparent:true,opacity:0.16,
+      depthWrite:false}),lampGlow,false);
+  instanced(cBox,std(0xe8c832,0.9),tactile,false);
+  instanced(cBox,std(0x2e9e5b,0.9),bikeLanes,false);
+  instanced(cBox,std(0xf2f2f2,0.9),parkLines,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.7}),doors,false);
+  instanced(cBox,MAT.sidewalk,steps,false);
+  instanced(new THREE.CylinderGeometry(0.09,0.09,1,6),std(0x5a6068,0.55),pipes,false);
+  instanced(new THREE.SphereGeometry(0.17,8,6),
+    new THREE.MeshStandardMaterial({color:0xfff2b8,emissive:0xffdf80,
+      emissiveIntensity:1.4}),canopyLamps,false);
+  instanced(new THREE.ConeGeometry(0.34,0.62,5),
+    new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,flatShading:true}),tufts,false);
+  instanced(new THREE.IcosahedronGeometry(1,0),
+    new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.8,flatShading:true}),wildFlowers,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}),leaves,false);
+  instanced(new THREE.DodecahedronGeometry(0.5,0),
+    new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,flatShading:true}),pebbles,false);
 }
 
 // ================= 🚠 تله‌کابین کوهستان + 🌾 مزرعه (محیط) =================
@@ -1681,19 +1715,6 @@ function frame(now){
   }
   if(animated.beacons)animated.beacons.forEach((b,i)=>{
     b.material.color.setHex(Math.sin(t*3.2+i*1.3)>0?0xff2222:0x551111);});
-  if(animated.zoo)for(const z of animated.zoo){
-    if(z.kind==='walk'){const a=t*z.sp+z.ph;
-      z.m.position.x=px(z.cx+Math.cos(a)*z.r);z.m.position.z=pz(z.cy+Math.sin(a)*z.r);
-      z.m.position.y=Math.abs(Math.sin(t*3.2+z.ph))*0.09;
-      z.m.rotation.y=-a+(z.sp>0?0:Math.PI);}
-    else if(z.kind==='trunk')z.m.rotation.z=Math.sin(t*1.7)*0.34;
-    else if(z.kind==='ear')z.m.rotation.x=z.s*Math.sin(t*2.3)*0.4;
-    else if(z.kind==='neck')z.m.rotation.z=Math.sin(t*0.8)*0.13;
-    else if(z.kind==='tail')z.m.rotation.x=Math.sin(t*2.6)*0.55;
-    else if(z.kind==='bob')z.m.position.y=z.base+Math.abs(Math.sin(t*2.1+z.ph))*0.14;
-    else if(z.kind==='waddle'){z.m.rotation.z=Math.sin(t*5+z.ph)*0.16;z.m.position.y=Math.abs(Math.sin(t*5+z.ph))*0.07;}
-    else if(z.kind==='flag'){z.m.rotation.y=Math.sin(t*2.4+z.ph)*0.45;z.m.scale.x=1+Math.sin(t*3.4+z.ph)*0.12;}
-  }
   if(animated.castle){
     for(const f of animated.castle.flags){
       f.m.rotation.y=Math.sin(t*2.6+f.ph)*0.38;
