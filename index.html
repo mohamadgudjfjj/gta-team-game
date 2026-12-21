@@ -968,6 +968,7 @@ buildEnvDetail7();
 buildEnvDetail8();
 buildEnvDetail9();
 buildEnvDetail10();
+buildEnvDetail11();
 buildCastle();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
@@ -1840,6 +1841,96 @@ function buildEnvDetail10(){
       emissive:0x8a6a00,emissiveIntensity:0.35}),busSigns,false);
   instanced(cBox,new THREE.MeshStandardMaterial({color:0x4a3520,roughness:1}),
     busGrooves,false);
+}
+
+// ✨ جزئیات کیوسک، بیلبورد و ریسه‌های موجود (بدون هیچ چیز جدید، همان
+//    جای‌گذاری buildStreetDetail): پیشخوان و شیشه و تابلوی کیوسک، قاب و
+//    مهاربند و نورافکن و نردبان بیلبورد، لامپ‌های ریز روی ریسه خیابان اصلی
+function buildEnvDetail11(){
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const inSea=(x,y)=>x>1900&&y>2230;
+  const nearLake=(x,y)=>Math.hypot(x-350,y-2250)<215;
+  const kPlinth=[],kPosts=[],kCounter=[],kGlass=[],kSign=[],kEave=[],kFinial=[],
+        bFrameH=[],bFrameV=[],bBase=[],bBrace=[],bSpot=[],bLens=[],bRungs=[],
+        stringBulbs=[];
+  const rot=(gx,gz,lx,lz,ry)=>[gx+lx*Math.cos(ry)+lz*Math.sin(ry),
+                                gz-lx*Math.sin(ry)+lz*Math.cos(ry)];
+  // کیوسک‌های موجود چهارراه‌ها
+  for(let cx=1;cx<WORLD/BLOCK;cx++)for(let cy=1;cy<WORLD/BLOCK;cy++){
+    if((cx*3+cy)%3!==0)continue;
+    const x=cx*BLOCK+ROAD/2+24, y=cy*BLOCK-ROAD/2-24;
+    if(inSea(x,y)||nearLake(x,y))continue;
+    const gx=px(x), gz=pz(y), ry=Math.PI/4;
+    kPlinth.push({x:gx,y:0.12,z:gz,ry,sx:3.05,sy:0.24,sz:3.05});
+    kEave.push({x:gx,y:2.74,z:gz,ry,sx:3.25,sy:0.13,sz:3.25});
+    kFinial.push({x:gx,y:3.58,z:gz,sx:0.24,sy:0.24,sz:0.24});
+    [[-1.28,-1.28],[1.28,-1.28],[-1.28,1.28],[1.28,1.28]].forEach(([lx,lz])=>{
+      const [wx,wz]=rot(gx,gz,lx,lz,ry);
+      kPosts.push({x:wx,y:1.35,z:wz,ry,sx:0.15,sy:2.7,sz:0.15});
+    });
+    let [wx,wz]=rot(gx,gz,0,1.48,ry);
+    kCounter.push({x:wx,y:1.02,z:wz,ry,sx:2.45,sy:0.12,sz:0.55});
+    [wx,wz]=rot(gx,gz,0,1.33,ry);
+    kGlass.push({x:wx,y:1.82,z:wz,ry,sx:2.2,sy:1.15,sz:0.06});
+    [wx,wz]=rot(gx,gz,0,1.36,ry);
+    kSign.push({x:wx,y:2.52,z:wz,ry,sx:2.5,sy:0.42,sz:0.09,
+      color:NEON[(cx+cy)%NEON.length]});
+  }
+  // بیلبوردهای موجود چهارراه‌های بزرگ
+  for(let cx=1;cx<WORLD/BLOCK;cx++)for(let cy=1;cy<WORLD/BLOCK;cy++){
+    if((cx+cy)%2!==0)continue;
+    const x=cx*BLOCK+ROAD/2+30, y=cy*BLOCK+ROAD/2+30;
+    if(inSea(x,y)||nearLake(x,y))continue;
+    const gx=px(x), gz=pz(y), ry=Math.PI*0.75;
+    bBase.push({x:gx,y:0.35,z:gz,sx:1,sy:1,sz:1});
+    [10.08,6.12].forEach(h=>bFrameH.push({x:gx,y:h,z:gz,ry,sx:7.95,sy:0.24,sz:0.36}));
+    [-3.88,3.88].forEach(lx=>{
+      const [wx,wz]=rot(gx,gz,lx,0,ry);
+      bFrameV.push({x:wx,y:8.1,z:wz,ry,sx:0.24,sy:4.2,sz:0.36});
+    });
+    [-1,1].forEach(sd=>{
+      const [wx,wz]=rot(gx,gz,sd*1.15,0,ry);
+      bBrace.push({x:wx,y:2.3,z:wz,ry,rz:sd*0.48,sx:1,sy:4.9,sz:1});
+      const [sx2,sz2]=rot(gx,gz,sd*2.6,0.6,ry);
+      bSpot.push({x:sx2,y:5.9,z:sz2,ry,sx:0.42,sy:0.3,sz:0.42});
+      const [lx2,lz2]=rot(gx,gz,sd*2.6,0.82,ry);
+      bLens.push({x:lx2,y:6.02,z:lz2,sx:0.16,sy:0.16,sz:0.16});
+    });
+    for(let h=1.1;h<=5.6;h+=0.75){
+      const [wx,wz]=rot(gx,gz,0,-0.3,ry);
+      bRungs.push({x:wx,y:h,z:wz,ry,sx:0.58,sy:0.07,sz:0.07});
+    }
+  }
+  // لامپ‌های ریز روی ریسه‌های موجود خیابان‌های اصلی دور میدان
+  [[1300,975,1],[1300,1625,1],[975,1300,0],[1625,1300,0]].forEach(([cx,cy,vert],ai)=>{
+    for(let f=0;f<=32;f++){
+      const t=f/32, off=(t-0.5)*(ROAD+30), sag=Math.sin(t*Math.PI)*1.5;
+      stringBulbs.push({x:px(cx+(vert?off:0)),y:6.95-sag,z:pz(cy+(vert?0:off)),
+        sx:0.11,sy:0.11,sz:0.11,color:NEON[(f+ai*3)%NEON.length]});
+    }
+  });
+  const darkMetal=new THREE.MeshStandardMaterial({color:0x2c3138,roughness:0.5,metalness:0.6});
+  const steel=new THREE.MeshStandardMaterial({color:0x5a646e,roughness:0.4,metalness:0.7});
+  const wood=new THREE.MeshStandardMaterial({color:0x7a5230,roughness:0.9});
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0x9aa0a8,roughness:0.95}),kPlinth,false);
+  instanced(cBox,darkMetal,kPosts,false);
+  instanced(cBox,wood,kCounter,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xbfe8f2,roughness:0.1,
+    transparent:true,opacity:0.5}),kGlass,false);
+  instanced(cBox,new THREE.MeshBasicMaterial({color:0xffffff}),kSign,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0x6e2f24,roughness:0.85}),kEave,false);
+  const dot=new THREE.SphereGeometry(1,8,6);
+  instanced(dot,new THREE.MeshStandardMaterial({color:0xe8b93a,roughness:0.35,
+    metalness:0.7}),kFinial,false);
+  instanced(cBox,darkMetal,bFrameH,false);
+  instanced(cBox,darkMetal,bFrameV,false);
+  instanced(new THREE.CylinderGeometry(0.42,0.58,0.7,10),darkMetal,bBase,false);
+  instanced(new THREE.CylinderGeometry(0.09,0.09,1,6),steel,bBrace,false);
+  instanced(cBox,darkMetal,bSpot,false);
+  instanced(dot,new THREE.MeshStandardMaterial({color:0xfff6d8,
+    emissive:0xffe9a0,emissiveIntensity:1.8}),bLens,false);
+  instanced(cBox,steel,bRungs,false);
+  instanced(dot,new THREE.MeshBasicMaterial({color:0xffffff}),stringBulbs,false);
 }
 
 // ================= 🚠 تله‌کابین کوهستان + 🌾 مزرعه (محیط) =================
