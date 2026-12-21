@@ -962,6 +962,7 @@ buildEnvDetail();
 buildEnvDetail2();
 buildEnvDetail3();
 buildEnvDetail4();
+buildEnvDetail5();
 buildCastle();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
@@ -1441,6 +1442,72 @@ function buildEnvDetail4(){
       board.rotation.y=ry;envGroup.add(board);
     });
   }
+}
+
+// ✨ جزئیات ریزتر محیط موجود (بدون هیچ چیز جدید): نرده فلزی و گلدان لبه
+//    بالکن‌های موجود ساختمان‌ها (همان جای‌گذاری buildCityBlocks)
+function buildEnvDetail5(){
+  const std=(c,r=0.9)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const rails=[],bars=[],flowerBoxes=[],blooms=[],leaves=[];
+  for(let bx=0;bx<WORLD/BLOCK;bx++)for(let by=0;by<WORLD/BLOCK;by++){
+    const cx=bx*BLOCK+BLOCK/2, cy=by*BLOCK+BLOCK/2;
+    const inForest=cx<700&&cy<700, inPark=cx<800&&cy>1850,
+          inBeach=cx>1900&&cy>1900, inDowntown=cx>1850&&cy<800;
+    if(inForest||inPark||inBeach)continue;
+    for(let lx=0;lx<2;lx++)for(let ly=0;ly<2;ly++){
+      const seed=bx*131+by*57+lx*17+ly*7;
+      if(inDowntown&&(lx+ly)%2===1)continue;
+      if(rnd(seed*3.1)<0.06)continue;
+      const bw=88+rnd(seed)*18, bh=88+rnd(seed*1.7)*18;
+      const x=bx*BLOCK+105+lx*115+(rnd(seed*2.3)-0.5)*8;
+      const y=by*BLOCK+105+ly*115+(rnd(seed*2.9)-0.5)*8;
+      const nearCenter=Math.hypot(cx-1300,cy-1300)<520;
+      const h=inDowntown?20+rnd(seed*4.1)*24
+             :nearCenter?13+rnd(seed*4.1)*17:7+rnd(seed*4.1)*11;
+      if(h>=17)continue; // بالکن فقط روی ساختمان‌های کوتاه موجود است
+      [[lx?1:-1,0],[0,ly?1:-1]].forEach(([fx,fz],fi)=>{
+        const ry=fx?Math.PI/2:0;
+        const gx=px(x)+fx*(bw*S/2+0.06), gz=pz(y)+fz*(bh*S/2+0.06);
+        for(let f=0;f<Math.floor((h-4)/2.9);f++){
+          const off=(rnd(seed+f*7+fi)-0.5)*bw*S*0.45;
+          const cxB=gx+fx*0.55+(fz?off:0), czB=gz+fz*0.55+(fx?off:0);
+          const byy=4.6+f*2.9; // ارتفاع دال بالکن موجود
+          const ox=cxB+fx*0.5, oz=czB+fz*0.5; // لبه بیرونی بالکن
+          const tx=fz?1:0, tz=fx?1:0;         // جهت مماس نما
+          // دستگیره بالایی و پایینی نرده جلو + نرده‌های کناری
+          rails.push({x:ox,y:byy+1.02,z:oz,ry,sx:2.62,sy:0.08,sz:0.08});
+          rails.push({x:ox,y:byy+0.2,z:oz,ry,sx:2.62,sy:0.06,sz:0.06});
+          [-1.28,1.28].forEach(t=>rails.push({
+            x:cxB+tx*t,y:byy+1.02,z:czB+tz*t,ry:ry+Math.PI/2,
+            sx:1.05,sy:0.08,sz:0.08}));
+          // میله‌های عمودی نرده جلو
+          for(let bI=-3;bI<=3;bI++)bars.push({
+            x:ox+tx*bI*0.4,y:byy+0.61,z:oz+tz*bI*0.4,sx:1,sy:1,sz:1});
+          // گلدان لبه بالکن با گل و برگ، روی بعضی بالکن‌های موجود
+          if(rnd(seed+f*13+fi*7)>0.55){
+            flowerBoxes.push({x:ox+fx*0.14,y:byy+0.82,z:oz+fz*0.14,ry,
+              sx:1.7,sy:0.3,sz:0.32,
+              color:['#8a4a32','#5a6e7a','#7a3a4a','#4a6e52'][Math.floor(rnd(seed+f+fi)*4)]});
+            for(let fl=0;fl<6;fl++){
+              const t=(fl-2.5)*0.3, gx2=ox+fx*0.14+tx*t, gz2=oz+fz*0.14+tz*t;
+              leaves.push({x:gx2,y:byy+1.02,z:gz2,sx:0.3,sy:0.24,sz:0.3,
+                color:['#2e7d46','#3f9a52','#57a83e'][fl%3]});
+              if(fl%2===0)blooms.push({x:gx2,y:byy+1.18,z:gz2,sx:0.17,sy:0.17,sz:0.17,
+                color:['#ff6fa5','#ffd23f','#ffffff','#ff8500','#c77dff'][(fl+fi+f)%5]});
+            }
+          }
+        }
+      });
+    }
+  }
+  instanced(cBox,std(0x39404a,0.5),rails,false);
+  instanced(new THREE.CylinderGeometry(0.028,0.028,0.86,5),std(0x39404a,0.5),bars,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.85}),flowerBoxes,false);
+  instanced(new THREE.IcosahedronGeometry(1,0),
+    new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,flatShading:true}),leaves,false);
+  instanced(new THREE.IcosahedronGeometry(1,0),
+    new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.8,flatShading:true}),blooms,false);
 }
 
 // ================= 🚠 تله‌کابین کوهستان + 🌾 مزرعه (محیط) =================
