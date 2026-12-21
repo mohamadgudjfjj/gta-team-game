@@ -975,6 +975,7 @@ buildEnvDetail14();
 buildEnvDetail15();
 buildEnvDetail16();
 buildEnvDetail17();
+buildEnvDetail18();
 buildCastle();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
@@ -2293,6 +2294,68 @@ function buildEnvDetail17(){
     courses,false);
   instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.95}),
     fascia,false);
+}
+
+// جزئیات مزرعه موجود: شیار و بوته ردیف‌های کشت، نوار دور عدل‌های یونجه،
+// درپوش و سنگ پای تیرهای حصار، نوار چمن‌زنی چمنزار کنار کشت (چیز جدیدی اضافه نشد)
+function buildEnvDetail18(){
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const furrows=[],tufts=[],bands=[],caps=[],clods=[],mow=[];
+  for(let i=0;i<10;i++){
+    const cz=pz(468+i*19);
+    // شیارهای خاک روی هر نوار کشت موجود
+    [-0.38,0,0.38].forEach(off=>
+      furrows.push({x:px(245),y:0.1,z:cz+off,sx:27.6,sy:0.06,sz:0.1,
+        color:off===0?'#4e351d':'#5d4023'}));
+    // بوته‌های ریز محصول روی همان ردیف‌ها
+    for(let k=0;k<26;k++){
+      const seed=i*61+k*7;
+      tufts.push({x:px(112+k*10.4+rnd(seed)*4),y:0.3,
+        z:cz+(rnd(seed+1)-0.5)*0.85,ry:rnd(seed+2)*3.14,
+        sx:0.9+rnd(seed+3)*0.5,sy:0.8+rnd(seed+4)*0.8,sz:0.9+rnd(seed+5)*0.5,
+        color:i%2?(k%2?'#e6c85c':'#c9a63e'):(k%2?'#8cc45c':'#639c3e')});
+    }
+  }
+  // نوارهای بست دور عدل‌های یونجه موجود (همان جای و چرخش buildFarm)
+  for(let i=0;i<8;i++){
+    const bx=px(440+rnd(i*7)*140), bz=pz(480+rnd(i*11)*140), ry=rnd(i*3)*3;
+    const axis=new THREE.Vector3(0,1,0)
+      .applyEuler(new THREE.Euler(0,ry,Math.PI/2));
+    [-0.48,0,0.48].forEach(off=>
+      bands.push({x:bx+axis.x*off,y:1.05+axis.y*off,z:bz+axis.z*off,
+        ry,rz:Math.PI/2,sx:1.08,sy:0.13,sz:1.08}));
+  }
+  // درپوش تیرهای حصار موجود + سنگ پای هر تیر
+  for(let x=95;x<=610;x+=26){
+    caps.push({x:px(x),y:1.31,z:pz(652),sx:0.36,sy:0.1,sz:0.36});
+    clods.push({x:px(x)+0.28,y:0.09,z:pz(652)+0.22,ry:rnd(x)*3,
+      sx:0.34,sy:0.16,sz:0.28,color:'#8d929c'});
+  }
+  // کلوخ‌های خاک لبه زمین کشت موجود
+  for(let k=0;k<40;k++){
+    const seed=900+k*13, south=k%2===0;
+    clods.push({x:px(100+rnd(seed)*290),y:0.09,
+      z:pz(south?646:459)+(rnd(seed+1)-0.5)*0.5,ry:rnd(seed+2)*3,
+      sx:0.3+rnd(seed+3)*0.35,sy:0.15,sz:0.26+rnd(seed+4)*0.3,
+      color:k%3?'#5d4023':'#6e4e2c'});
+  }
+  // نوارهای روشن/تیره چمن‌زنی روی چمنزار موجود کنار کشت
+  for(let i=0;i<10;i++)
+    mow.push({x:px(507),y:0.085,z:pz(465+i*19.5),sx:20.2,sy:0.03,sz:0.95,
+      color:i%2?'#7d9c42':'#93ad52'});
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}),
+    furrows,false);
+  instanced(new THREE.ConeGeometry(0.17,0.52,6),
+    new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,flatShading:true}),
+    tufts,false);
+  instanced(new THREE.CylinderGeometry(1,1,1,14),
+    new THREE.MeshStandardMaterial({color:0xb08a3e,roughness:1}),bands,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0x6e5233,roughness:1}),
+    caps,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}),
+    clods,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}),
+    mow,false);
 }
 
 // ================= 🚠 تله‌کابین کوهستان + 🌾 مزرعه (محیط) =================
