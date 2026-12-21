@@ -994,6 +994,7 @@ buildEnvDetail32();
 buildEnvDetail33();
 buildEnvDetail34();
 buildEnvDetail35();
+buildEnvDetail36();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -3512,6 +3513,66 @@ function buildEnvDetail35(){
   instanced(cBox,std,edgeWear,false);
   return {outlines:outlines.length,chips:chips.length,beads:beads.length,
     edgeJoints:edgeJoints.length,edgeWear:edgeWear.length};
+}
+
+// جزئیات جدول‌های موجود کنار خیابان‌ها (بدون چیز جدید، همان جای‌گذاری
+// buildEnvDetail): درز بین قطعه‌های جدول، پریدگی رنگ روی سطح جدول،
+// رد سایش تیره روی بدنه رو به خیابان و لبه روشن بالای جدول
+function buildEnvDetail36(){
+  const joints=[],chips=[],scuffs=[],edges=[];
+  const len=(BLOCK-ROAD-6)*S;
+  for(let i=0;i<=WORLD/BLOCK;i++)for(let b=0;b<WORLD/BLOCK;b++){
+    const mid=b*BLOCK+BLOCK/2;
+    [-1,1].forEach(sd=>{
+      const off=sd*(ROAD/2+1.2);
+      // جدول عمودی و افقی موجود: مرکز، جهت و سمت رو به خیابان
+      const curbs=[
+        {x:px(i*BLOCK+off),z:pz(mid),vert:true},
+        {x:px(mid),z:pz(i*BLOCK+off),vert:false}];
+      curbs.forEach((c,k)=>{
+        const seed=i*131+b*17+sd*7+k*43;
+        // درز عرضی قطعه‌های جدول روی سطح بالا
+        [-0.4,-0.2,0,0.2,0.4].forEach(t=>{
+          joints.push(c.vert
+            ?{x:c.x,y:0.206,z:c.z+t*len,sx:0.44,sy:0.012,sz:0.09}
+            :{x:c.x+t*len,y:0.206,z:c.z,sx:0.09,sy:0.012,sz:0.44});
+        });
+        // پریدگی رنگ: لکه‌های بتنی/آسفالتی روی همان سطح جدول
+        for(let q=0;q<2;q++){
+          const along=(rnd(seed+q*3.9)-0.5)*len*0.88;
+          const side=(rnd(seed+q*5.3+1)-0.5)*0.24;
+          chips.push({x:c.x+(c.vert?side:along),y:0.207,
+            z:c.z+(c.vert?along:side),ry:rnd(seed+q*7.1)*Math.PI,
+            sx:0.14+rnd(seed+q*11)*0.22,sy:0.012,
+            sz:0.1+rnd(seed+q*13)*0.3,
+            color:['#7e858e','#5d646e','#8b929c'][(q+i+b)%3]});
+        }
+        // رد سایش تیره روی بدنه جدول، سمت رو به خیابان
+        const along=(rnd(seed*1.7)-0.5)*len*0.8;
+        const face=0.2; // نیم‌پهنای جدول (۰٫۳۸) + کمی بیرون‌زدگی
+        scuffs.push(c.vert
+          ?{x:c.x-sd*face,y:0.09,z:c.z+along,sx:0.02,sy:0.1,
+            sz:0.9+rnd(seed*2.3)*1.4}
+          :{x:c.x+along,y:0.09,z:c.z-sd*face,
+            sx:0.9+rnd(seed*2.3)*1.4,sy:0.1,sz:0.02});
+        // لبه روشن بالای جدول در سمت خیابان (گرفتن نور)
+        edges.push(c.vert
+          ?{x:c.x-sd*0.13,y:0.204,z:c.z,sx:0.09,sy:0.012,sz:len*0.98}
+          :{x:c.x,y:0.204,z:c.z-sd*0.13,sx:len*0.98,sy:0.012,sz:0.09});
+      });
+    });
+  }
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const std=new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.95});
+  const dark=new THREE.MeshStandardMaterial({color:0x2c3138,roughness:1,
+    transparent:true,opacity:0.6});
+  const light=new THREE.MeshStandardMaterial({color:0xe8ecf2,roughness:0.7});
+  instanced(cBox,dark,joints,false);
+  instanced(cBox,std,chips,false);
+  instanced(cBox,dark,scuffs,false);
+  instanced(cBox,light,edges,false);
+  return {joints:joints.length,chips:chips.length,
+    scuffs:scuffs.length,edges:edges.length};
 }
 
 // ================= 🚠 تله‌کابین کوهستان + 🌾 مزرعه (محیط) =================
