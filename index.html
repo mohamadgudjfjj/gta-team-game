@@ -986,6 +986,7 @@ buildEnvDetail24();
 buildEnvDetail25();
 buildEnvDetail26();
 buildEnvDetail27();
+buildEnvDetail28();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -3039,6 +3040,59 @@ function buildEnvDetail27(){
     new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,flatShading:true}),tufts,false);
   instanced(new THREE.CircleGeometry(0.5,6),
     new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,side:THREE.DoubleSide}),leaves,false);
+}
+
+// جزئیات پشت‌بام ساختمان‌های موجود شهر (همان ساختمان‌های buildCityBlocks،
+// بدون ساختمان تازه): لبه جان‌پناه، درز دال بام، لکه رطوبت و پایه کولرهای بام
+function buildEnvDetail28(){
+  const parapets=[],seams=[],stains=[],pads=[];
+  for(let bx=0;bx<WORLD/BLOCK;bx++)for(let by=0;by<WORLD/BLOCK;by++){
+    const cx=bx*BLOCK+BLOCK/2, cy=by*BLOCK+BLOCK/2;
+    const inForest=cx<700&&cy<700, inPark=cx<800&&cy>1850,
+          inBeach=cx>1900&&cy>1900, inDowntown=cx>1850&&cy<800;
+    if(inForest||inPark||inBeach)continue;
+    for(let lx=0;lx<2;lx++)for(let ly=0;ly<2;ly++){
+      const seed=bx*131+by*57+lx*17+ly*7;
+      if(inDowntown&&(lx+ly)%2===1)continue;
+      if(rnd(seed*3.1)<0.06)continue;
+      const bw=88+rnd(seed)*18, bh=88+rnd(seed*1.7)*18;
+      const x=bx*BLOCK+105+lx*115+(rnd(seed*2.3)-0.5)*8;
+      const y=by*BLOCK+105+ly*115+(rnd(seed*2.9)-0.5)*8;
+      const nearCenter=Math.hypot(cx-1300,cy-1300)<520;
+      const h=inDowntown?20+rnd(seed*4.1)*24
+             :nearCenter?13+rnd(seed*4.1)*17
+             :7+rnd(seed*4.1)*11;
+      const X=px(x),Z=pz(y),W=bw*S,D=bh*S,top=h+0.36;
+      const pc=['#cfd6de','#c2b8a8','#b8c4c8','#d8cfc0'][Math.floor(rnd(seed*6)*4)];
+      // لبه جان‌پناه چهار طرف همان بام موجود
+      parapets.push({x:X,y:top+0.22,z:Z-D/2,sx:W+0.5,sy:0.44,sz:0.28,color:pc});
+      parapets.push({x:X,y:top+0.22,z:Z+D/2,sx:W+0.5,sy:0.44,sz:0.28,color:pc});
+      parapets.push({x:X-W/2,y:top+0.22,z:Z,sx:0.28,sy:0.44,sz:D+0.5,color:pc});
+      parapets.push({x:X+W/2,y:top+0.22,z:Z,sx:0.28,sy:0.44,sz:D+0.5,color:pc});
+      // درزهای دال بام (شبکه روی همان سطح بام)
+      for(let k=-1;k<=1;k++){
+        seams.push({x:X+k*W/4,y:top+0.02,z:Z,sx:0.09,sy:0.03,sz:D-0.4,color:'#2c3138'});
+        seams.push({x:X,y:top+0.02,z:Z+k*D/4,sx:W-0.4,sy:0.03,sz:0.09,color:'#2c3138'});
+      }
+      // لکه رطوبت/گردوغبار روی بام
+      for(let k=0;k<2;k++)
+        stains.push({x:X+(rnd(seed*21+k*3)-0.5)*W*0.6,y:top+0.015,
+          z:Z+(rnd(seed*23+k*5)-0.5)*D*0.6,ry:rnd(seed+k)*3,
+          sx:1.4+rnd(seed*25+k)*2.2,sy:0.025,sz:1.1+rnd(seed*27+k)*1.8,
+          color:['#4a4238','#3c4248','#5a5044'][k%3]});
+      // پایه بتنی زیر همان کولرهای بام موجود
+      const nAC=1+Math.floor(rnd(seed*7)*3);
+      for(let i=0;i<nAC;i++)
+        pads.push({x:X+(rnd(seed+i*3)-0.5)*W*0.6,y:top+0.09,
+          z:Z+(rnd(seed+i*5)-0.5)*D*0.6,sx:1.45,sy:0.18,sz:1.25,color:'#9aa2ac'});
+    }
+  }
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const std=new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.95});
+  instanced(cBox,std,parapets,false);
+  instanced(cBox,std,seams,false);
+  instanced(cBox,std,stains,false);
+  instanced(cBox,std,pads,false);
 }
 
 // ================= 🚠 تله‌کابین کوهستان + 🌾 مزرعه (محیط) =================
