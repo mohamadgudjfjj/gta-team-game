@@ -974,6 +974,7 @@ buildEnvDetail13();
 buildEnvDetail14();
 buildEnvDetail15();
 buildEnvDetail16();
+buildEnvDetail17();
 buildCastle();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
@@ -2244,6 +2245,54 @@ function buildEnvDetail16(){
     slats,false);
   instanced(cBox,new THREE.MeshStandardMaterial({color:0x3a4048,roughness:0.6,
     metalness:0.5}),legs,false);
+}
+
+// ✨ جزئیات پل‌های موجود روی رود (بدون هیچ چیز جدید، همان سه پل
+//    buildWaterFeatures): درپوش نرده و پایه‌ها، بازتابنده کناری،
+//    بندکشی سنگی پایه‌های پل و قطعه‌های لبه عرشه
+function buildEnvDetail17(){
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const railCaps=[],postCaps=[],reflectors=[],courses=[],fascia=[];
+  [325,975,1625].forEach(by=>{
+    const cx=px(1787), cz=pz(by);
+    [-4.9,4.9].forEach(z=>{
+      // درپوش سنگی روی نرده موجود
+      for(let i=0;i<14;i++)
+        railCaps.push({x:cx-9.75+i*1.5,y:1.99,z:cz+z,sx:1.42,sy:0.13,sz:0.52,
+          color:i%2?'#c9ced6':'#b7bdc7'});
+      // کلاهک پایه‌های نرده موجود + بازتابنده روی وجه بیرونی
+      for(let i=-4;i<=4;i++){
+        postCaps.push({x:cx+i*2.4,y:1.97,z:cz+z,sx:0.44,sy:0.16,sz:0.44});
+        reflectors.push({x:cx+i*2.4,y:1.62,
+          z:cz+z+(z>0?0.21:-0.21),sx:0.2,sy:0.2,sz:0.05,
+          color:i%2?'#ff4444':'#ffd23f'});
+      }
+      // قطعه‌های لبه عرشه موجود
+      for(let i=0;i<12;i++)
+        fascia.push({x:cx-9.6+i*1.75,y:0.78,z:cz+z+(z>0?0.42:-0.42),
+          sx:1.62,sy:0.5,sz:0.14,
+          color:i%2?'#6d737d':'#7d838d'});
+    });
+    // بندکشی افقی و عمودی پایه‌های سنگی موجود پل
+    [-7,7].forEach(x=>{
+      [-0.35,0.1,0.55].forEach(y=>
+        courses.push({x:cx+x+(x>0?0.83:-0.83),y,z:cz,
+          sx:0.06,sy:0.07,sz:8.8}));
+      for(let i=-3;i<=3;i++)
+        courses.push({x:cx+x+(x>0?0.83:-0.83),y:0.1,z:cz+i*1.25,
+          sx:0.06,sy:1.5,sz:0.07});
+    });
+  });
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.9}),
+    railCaps,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0x9aa1ab,roughness:0.85}),
+    postCaps,false);
+  instanced(cBox,new THREE.MeshBasicMaterial({color:0xffffff}),
+    reflectors,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0x565d66,roughness:1}),
+    courses,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.95}),
+    fascia,false);
 }
 
 // ================= 🚠 تله‌کابین کوهستان + 🌾 مزرعه (محیط) =================
