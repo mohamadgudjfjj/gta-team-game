@@ -981,6 +981,7 @@ buildCastle();
 buildEnvDetail20();
 buildEnvDetail21();
 buildEnvDetail22();
+buildEnvDetail23();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -2736,6 +2737,78 @@ function buildEnvDetail22(){
       side:THREE.DoubleSide}),hillBands,false);
   instanced(new THREE.ConeGeometry(0.5,1,5),
     new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}),hillTufts,false);
+}
+
+// ✨ جزئیات ساحل و دریای موجود (بدون چیز جدید): نوار ماسه خیس و لبه
+//    دندانه‌دار کف، خط‌های موج و برق روی آب، موج‌ریزه و لکه ماسه و ردپا
+function buildEnvDetail23(){
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const wet=[],scallop=[],crests=[],sparkles=[],ripples=[],patches=[],prints=[];
+  // نوار ماسه خیس چسبیده به خط کف موجود (z=pz(2232))، تکه‌تکه با لبه نرم
+  for(let k=0;k<44;k++){
+    const x=1925+k*15.5;
+    wet.push({x:px(x),y:0.045,z:pz(2208+Math.sin(k*1.7)*7),
+      ry:Math.sin(k*2.3)*0.06,sx:1.75,sy:0.03,sz:2.6+Math.sin(k*0.9)*0.5,
+      color:k%2?'#c9a86a':'#d4b57c'});
+  }
+  // لبه دندانه‌دار دوم کف، کمی داخل آب موجود
+  for(let k=0;k<56;k++){
+    const x=1920+k*12.2;
+    scallop.push({x:px(x),y:0.21,z:pz(2252+Math.sin(k*2.1)*9),
+      ry:Math.sin(k*1.3)*0.15,sx:1.15,sy:0.04,sz:0.42});
+  }
+  // خط‌های تاج موج و برق‌های ریز روی سطح همان دریای موجود
+  for(let row=0;row<5;row++){
+    const y0=2290+row*62;
+    for(let k=0;k<22;k++){
+      const seed=row*37+k*11;
+      crests.push({x:px(1945+k*30+rnd(seed)*14),y:0.2,
+        z:pz(y0+Math.sin(k*1.9+row)*10),ry:Math.sin(seed)*0.12,
+        sx:1.6+rnd(seed+1)*1.8,sy:0.035,sz:0.2});
+    }
+  }
+  for(let k=0;k<130;k++){
+    const seed=k*19+7;
+    sparkles.push({x:px(1935+rnd(seed)*630),y:0.21,z:pz(2270+rnd(seed+1)*300),
+      ry:rnd(seed+2)*0.6,sx:0.5+rnd(seed+3)*0.9,sy:0.03,sz:0.14});
+  }
+  // موج‌ریزه‌های باد روی ماسه خشک موجود + لکه‌های ملایم رنگ ماسه
+  for(let k=0;k<150;k++){
+    const seed=k*23+3;
+    ripples.push({x:px(1935+rnd(seed)*630),y:0.05,z:pz(1935+rnd(seed+1)*245),
+      ry:0.5+Math.sin(seed)*0.25,sx:1.1+rnd(seed+2)*1.3,sy:0.035,sz:0.13,
+      color:k%2?'#e6cf9a':'#dcc08a'});
+  }
+  for(let k=0;k<70;k++){
+    const seed=k*29+5;
+    patches.push({x:px(1940+rnd(seed)*620),y:0.04,z:pz(1940+rnd(seed+1)*235),
+      ry:rnd(seed+2)*3,sx:2.2+rnd(seed+3)*3.2,sy:0.025,sz:1.6+rnd(seed+4)*2.2,
+      color:k%3?'#e2c98f':'#d3b578'});
+  }
+  // ردپاهای جفت‌جفت روی ماسه نزدیک آب موجود
+  for(let t=0;t<7;t++){
+    const x0=1980+t*88, z0=2135+(t%3)*16, ang=0.25+Math.sin(t*2.7)*0.35;
+    for(let s=0;s<9;s++){
+      const side=s%2?0.32:-0.32;
+      prints.push({x:px(x0+Math.sin(ang)*s*7)+Math.cos(ang)*side,y:0.05,
+        z:pz(z0+Math.cos(ang)*s*7)-Math.sin(ang)*side,ry:ang,
+        sx:0.2,sy:0.03,sz:0.42});
+    }
+  }
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.65}),
+    wet,false);
+  instanced(cBox,new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.6}),
+    scallop,false);
+  instanced(cBox,new THREE.MeshBasicMaterial({color:0xeaf7ff,transparent:true,opacity:0.5}),
+    crests,false);
+  instanced(cBox,new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.75}),
+    sparkles,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}),
+    ripples,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}),
+    patches,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xc4a165,roughness:1}),
+    prints,false);
 }
 
 // ================= 🚠 تله‌کابین کوهستان + 🌾 مزرعه (محیط) =================
