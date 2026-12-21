@@ -998,6 +998,7 @@ buildEnvDetail36();
 buildEnvDetail37();
 buildEnvDetail38();
 buildEnvDetail39();
+buildEnvDetail40();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -3767,6 +3768,58 @@ function buildEnvDetail39(){
     fallen,false);
   return {hedges:hedges.length,tops:tops.length,sides:sides.length,
     sheens:sheens.length,shadows:shadows.length,fallen:fallen.length};
+}
+
+
+// ✨ جزئیات ۴۰ محیط موجود: ساییدگی و ترک و دانه بازتابی روی همان
+//    نوارهای سفید خط‌کشی عابر و خط‌های ایست موجود (بدون چیز جدید)
+function buildEnvDetail40(){
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const scuffs=[],cracks=[],beads=[],chips=[];
+  let si=0;
+  const stripe=(x,z,sx,sz,horiz)=>{
+    si++;
+    // لکه ساییدگی آسفالتی روی سطح همان نوار سفید
+    scuffs.push({x:x+(rnd(si*3)-0.5)*sx*0.45,y:0.082,
+      z:z+(rnd(si*5)-0.5)*sz*0.45,ry:rnd(si*7)*0.7-0.35,
+      sx:sx*(0.3+rnd(si*11)*0.35),sy:0.012,sz:sz*(0.28+rnd(si*13)*0.3),
+      color:['#4a5058','#3c424a','#565e66'][si%3]});
+    // ترک مویی عرضی روی نوار
+    cracks.push({x:x+(rnd(si*17)-0.5)*sx*0.5,y:0.086,
+      z:z+(rnd(si*19)-0.5)*sz*0.5,ry:(horiz?0:Math.PI/2)+(rnd(si*23)-0.5)*0.5,
+      sx:0.05,sy:0.012,sz:Math.min(sx,sz)*0.85});
+    // دانه‌های شیشه‌ای بازتابی داخل رنگ نوار
+    for(let q=0;q<2;q++)
+      beads.push({x:x+(rnd(si*29+q*3)-0.5)*sx*0.8,y:0.088,
+        z:z+(rnd(si*31+q*5)-0.5)*sz*0.8,ry:rnd(si+q)*3,
+        sx:0.09,sy:0.02,sz:0.09});
+    // پریدگی کوچک گوشه نوار
+    if(si%3===0)chips.push({x:x+(rnd(si*37)>0.5?1:-1)*sx*0.42,y:0.084,
+      z:z+(rnd(si*41)>0.5?1:-1)*sz*0.42,ry:rnd(si*43)*3,
+      sx:0.16,sy:0.014,sz:0.13});
+  };
+  // همان نوارهای buildGroundAndRoads در هر تقاطع موجود
+  for(let cx=0;cx<=WORLD/BLOCK;cx++)for(let cy=0;cy<=WORLD/BLOCK;cy++){
+    for(let z=-3;z<=3;z++){
+      stripe(px(cx*BLOCK+z*13),pz(cy*BLOCK-ROAD/2-10),0.8,1.15,false);
+      stripe(px(cx*BLOCK+z*13),pz(cy*BLOCK+ROAD/2+10),0.8,1.15,false);
+      stripe(px(cx*BLOCK-ROAD/2-10),pz(cy*BLOCK+z*13),1.15,0.8,true);
+      stripe(px(cx*BLOCK+ROAD/2+10),pz(cy*BLOCK+z*13),1.15,0.8,true);
+    }
+    // همان دو خط ایست موجود هر تقاطع
+    stripe(px(cx*BLOCK+24),pz(cy*BLOCK-ROAD/2-20),4.4,0.45,true);
+    stripe(px(cx*BLOCK-ROAD/2-20),pz(cy*BLOCK-24),0.45,4.4,false);
+  }
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,
+    transparent:true,opacity:0.55}),scuffs,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0x2e333a,roughness:1}),
+    cracks,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xeaf6ff,roughness:0.25,
+    metalness:0.35,emissive:0x9fc8e8,emissiveIntensity:0.35}),beads,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0x3a4048,roughness:1}),
+    chips,false);
+  return {stripes:si,scuffs:scuffs.length,cracks:cracks.length,
+    beads:beads.length,chips:chips.length};
 }
 
 // ================= 🚠 تله‌کابین کوهستان + 🌾 مزرعه (محیط) =================
