@@ -836,6 +836,7 @@ function scatterTrees(){
   for(let i=0;i<170;i++){
     const x=70+rnd(i*3.1)*600, y=70+rnd(i*7.7)*600;
     if(x%BLOCK<62||x%BLOCK>BLOCK-62||y%BLOCK<62||y%BLOCK>BLOCK-62)continue;
+    if(Math.hypot(x-380,y-228)<205)continue; // castle clearing
     const t=procTree(4.6+rnd(i)*3.4,i%2===0);
     t.position.set(px(x),0,pz(y));t.rotation.y=rnd(i*9)*6.28;envGroup.add(t);
   }
@@ -876,6 +877,7 @@ scatterTrees();
 buildFarm();
 buildCableCar();
 buildZoo();
+buildCastle();
 
 // 🦁 باغ‌وحش پارک جنوب‌غرب: فیل، زرافه، شیر، گورخر، فلامینگو و ورودی طاق‌دار (محیط و نقشه)
 function buildZoo(){
@@ -1114,6 +1116,154 @@ function buildCableCar(){
   }
 }
 
+// 🏰 قلعه سنگی جنگل شمال‌غرب: برج‌های کنگره‌دار، خندق آب، پل متحرک، مشعل و پرچم متحرک (محیط و نقشه)
+function buildCastle(){
+  const CX=380,CY=228; // مرکز قلعه (مختصات پد)
+  const g=new THREE.Group();g.name='env-castle-v1';scene.add(g);
+  // بافت آجر سنگی ساخته‌شده با canvas
+  const cv=document.createElement('canvas');cv.width=cv.height=128;
+  const cg=cv.getContext('2d');cg.fillStyle='#8d939e';cg.fillRect(0,0,128,128);
+  for(let r=0;r<8;r++)for(let c=0;c<4;c++){
+    cg.fillStyle=['#98a0ab','#848b96','#a2a9b4','#7d8590'][(r*4+c)%4];
+    cg.fillRect(c*32+(r%2?16:0)-16,r*16+1,30,14);
+  }
+  cg.strokeStyle='rgba(40,45,55,0.55)';cg.lineWidth=2;
+  for(let r=0;r<=8;r++){cg.beginPath();cg.moveTo(0,r*16);cg.lineTo(128,r*16);cg.stroke();}
+  const stoneTex=new THREE.CanvasTexture(cv);
+  stoneTex.colorSpace=THREE.SRGBColorSpace;
+  stoneTex.wrapS=stoneTex.wrapT=THREE.RepeatWrapping;stoneTex.repeat.set(3,2);
+  const stone=new THREE.MeshStandardMaterial({map:stoneTex,roughness:0.95});
+  const stoneDark=new THREE.MeshStandardMaterial({color:0x6b727d,roughness:0.95});
+  const roofMat=new THREE.MeshStandardMaterial({color:0x7a2e3a,roughness:0.8,flatShading:true});
+  const wood=new THREE.MeshStandardMaterial({color:0x7a5636,roughness:1});
+  const gold=new THREE.MeshStandardMaterial({color:0xffd23f,roughness:0.35,metalness:0.65});
+  const glass=new THREE.MeshStandardMaterial({color:0xffe9a0,emissive:0xffb84d,emissiveIntensity:1.1,roughness:0.4});
+  function put(m,x,y,h){m.position.set(px(x),h||0,pz(y));m.castShadow=true;m.receiveShadow=true;g.add(m);return m;}
+  function bx(w,h,d,mat,x,y,hh){return put(new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat),x,y,hh);}
+  function cy(rt,rb,h,mat,x,y,hh,seg){return put(new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg||16),mat),x,y,hh);}
+  const flags=[],flames=[];
+
+  // تپه و محوطه سنگ‌فرش
+  const hill=cy(13.5,16.5,1.6,new THREE.MeshStandardMaterial({color:0x4c7a44,roughness:1}),CX,CY,0.8,28);
+  hill.castShadow=false;
+  const yard=cy(12.6,12.6,0.22,new THREE.MeshStandardMaterial({color:0xb8ab8e,roughness:1}),CX,CY,1.68,28);
+  yard.castShadow=false;
+  // خندق آب دور قلعه
+  const moat=new THREE.Mesh(new THREE.RingGeometry(14.2,17.4,44),
+    new THREE.MeshStandardMaterial({color:0x1f8fc4,roughness:0.2,metalness:0.1,transparent:true,opacity:0.9,side:THREE.DoubleSide}));
+  moat.rotation.x=-Math.PI/2;moat.position.set(px(CX),0.32,pz(CY));moat.receiveShadow=true;g.add(moat);
+  const moatEdge=new THREE.Mesh(new THREE.RingGeometry(17.4,18.3,44),stoneDark);
+  moatEdge.rotation.x=-Math.PI/2;moatEdge.position.set(px(CX),0.3,pz(CY));moatEdge.receiveShadow=true;g.add(moatEdge);
+
+  // دیوارهای چهار طرف با کنگره (دیوار جنوبی وسطش دروازه دارد)
+  const W=88; // نیم‌ضلع دیوار (پد)
+  function wall(x,y,len,rotY){
+    const w=bx(len,5.6,1.5,stone,x,y,1.75+2.8);w.rotation.y=rotY;
+    const n=Math.floor(len/1.15);
+    for(let i=0;i<=n;i++){
+      const off=-len/2+i*1.15;
+      const m=bx(0.62,0.95,1.62,stoneDark,
+        x+Math.cos(rotY)*off*10,y-Math.sin(rotY)*off*10,1.75+5.6+0.47);
+      m.rotation.y=rotY;
+    }
+    return w;
+  }
+  wall(CX,CY-W,17.6,0);                 // شمال
+  wall(CX-W,CY,17.6,Math.PI/2);         // غرب
+  wall(CX+W,CY,17.6,Math.PI/2);         // شرق
+  wall(CX-58,CY+W,5.8,0);               // جنوب چپ دروازه
+  wall(CX+58,CY+W,5.8,0);               // جنوب راست دروازه
+  // دروازه: دو ستون + طاق + در چوبی نیمه‌باز + پل متحرک روی خندق
+  [-30,30].forEach(dx=>{cy(1.15,1.35,8.2,stone,CX+dx,CY+W,1.75+4.1,12);
+    const cap=put(new THREE.Mesh(new THREE.ConeGeometry(1.75,2.4,12),roofMat),CX+dx,CY+W,1.75+8.2+1.2);});
+  bx(7.6,1.5,1.7,stone,CX,CY+W,1.75+7.6);
+  const doorL=bx(2.5,4.6,0.28,wood,CX-14,CY+W+4,1.75+2.3);doorL.rotation.y=0.65;
+  const doorR=bx(2.5,4.6,0.28,wood,CX+14,CY+W+4,1.75+2.3);doorR.rotation.y=-0.65;
+  const bridge=bx(4.4,0.32,7.6,wood,CX,CY+W+62,1.15);bridge.rotation.x=0.06;
+  for(let i=0;i<6;i++)bx(4.5,0.14,0.5,stoneDark,CX,CY+W+34+i*11,1.36-i*0.055);
+  [-24,24].forEach(dx=>{ // زنجیر پل
+    const ch=cy(0.07,0.07,7.4,stoneDark,CX+dx,CY+W+30,4.4,6);ch.rotation.x=0.85;});
+
+  // چهار برج گوشه با سقف مخروطی و پنجره نورانی
+  [[-W,-W],[W,-W],[-W,W],[W,W]].forEach(([dx,dy],i)=>{
+    cy(2.35,2.75,12.5,stone,CX+dx,CY+dy,1.75+6.25,16);
+    cy(2.85,2.85,0.8,stoneDark,CX+dx,CY+dy,1.75+12.5+0.4,16);
+    put(new THREE.Mesh(new THREE.ConeGeometry(3.15,4.6,16),roofMat),CX+dx,CY+dy,1.75+13.3+2.3);
+    const tip=put(new THREE.Mesh(new THREE.SphereGeometry(0.34,10,8),gold),CX+dx,CY+dy,1.75+18.15);
+    for(let f=0;f<3;f++){
+      const a=Math.atan2(dy,dx)+ (f-1)*0.5;
+      const win=bx(0.55,1.05,0.14,glass,
+        CX+dx+Math.cos(a)*24,CY+dy+Math.sin(a)*24,5.2+f*3.1);
+      win.rotation.y=-a+Math.PI/2;win.castShadow=false;
+    }
+    colliders.push({x:CX+dx,y:CY+dy,w:58,h:58});
+  });
+
+  // برج اصلی (keep) وسط قلعه
+  bx(9.2,15.5,9.2,stone,CX,CY-8,1.75+7.75);
+  bx(10.3,1.0,10.3,stoneDark,CX,CY-8,1.75+15.5+0.5);
+  [[-46,-54],[46,-54],[-46,38],[46,38]].forEach(([dx,dy])=>{
+    cy(1.05,1.25,17.5,stone,CX+dx,CY+dy,1.75+8.75,12);
+    put(new THREE.Mesh(new THREE.ConeGeometry(1.6,3.0,12),roofMat),CX+dx,CY+dy,1.75+17.5+1.5);
+  });
+  put(new THREE.Mesh(new THREE.ConeGeometry(6.4,5.6,4),roofMat),CX,CY-8,1.75+16.5+2.8).rotation.y=Math.PI/4;
+  // پنجره‌های نورانی برج اصلی (چهار طرف)
+  for(let f=0;f<4;f++)for(let s=-1;s<=1;s++){
+    const h=5.4+f*3.3;
+    const wS=bx(0.85,1.5,0.14,glass,CX+s*27,CY-8+47,h);wS.castShadow=false;
+    const wN=bx(0.85,1.5,0.14,glass,CX+s*27,CY-8-47,h);wN.castShadow=false;
+    const wE=bx(0.14,1.5,0.85,glass,CX+47,CY-8+s*27,h);wE.castShadow=false;
+    const wW=bx(0.14,1.5,0.85,glass,CX-47,CY-8+s*27,h);wW.castShadow=false;
+  }
+  colliders.push({x:CX,y:CY-8,w:100,h:100});
+  // در اصلی برج + پله
+  bx(2.2,3.8,0.24,wood,CX,CY+39,1.75+1.9);
+  for(let i=0;i<3;i++)bx(3.4-i*0.5,0.34,1.1,stoneDark,CX,CY+46+i*8,1.95-i*0.3);
+
+  // پرچم بزرگ روی برج اصلی + پرچم برج‌های گوشه (متحرک)
+  function flag(x,y,topY,color,scale){
+    cy(0.09,0.09,4.6*scale,stoneDark,x,y,topY+2.3*scale,6);
+    const f=bx(2.7*scale,1.35*scale,0.09,
+      new THREE.MeshStandardMaterial({color,roughness:0.85,side:THREE.DoubleSide}),
+      x+14*scale,y,topY+3.9*scale);
+    f.geometry.translate(0,0,0);flags.push({m:f,ph:x*0.13+y*0.07,baseX:f.position.x});
+    const ball=put(new THREE.Mesh(new THREE.SphereGeometry(0.24*scale,10,8),gold),x,y,topY+4.75*scale);
+    return f;
+  }
+  flag(CX,CY-8,1.75+21.9,0xc23a5e,1.25);
+  [[-W,-W,0x2a7fd6],[W,-W,0xffb020],[-W,W,0x2ea85c],[W,W,0x8a4fd6]].forEach(([dx,dy,c])=>
+    flag(CX+dx,CY+dy,1.75+18.3,c,0.8));
+
+  // مشعل‌های دروازه و حیاط (شعله متحرک)
+  function torch(x,y){
+    cy(0.13,0.18,2.7,wood,x,y,1.75+1.35,8);
+    cy(0.42,0.2,0.55,stoneDark,x,y,1.75+2.95,10);
+    const flame=put(new THREE.Mesh(new THREE.ConeGeometry(0.42,1.35,10),
+      new THREE.MeshBasicMaterial({color:0xff9a2e})),x,y,1.75+3.85);
+    flame.castShadow=false;
+    const core=put(new THREE.Mesh(new THREE.ConeGeometry(0.22,0.85,8),
+      new THREE.MeshBasicMaterial({color:0xffe9a0})),x,y,1.75+3.7);
+    core.castShadow=false;
+    flames.push({m:flame,ph:x*0.21+y*0.11},{m:core,ph:x*0.21+y*0.11+0.6});
+  }
+  torch(CX-38,CY+W+10);torch(CX+38,CY+W+10);
+  torch(CX-52,CY+52);torch(CX+52,CY+52);torch(CX-52,CY-62);torch(CX+52,CY-62);
+
+  // چاه حیاط + بشکه و صندوق + مسیر سنگی تا دروازه
+  cy(1.15,1.3,1.1,stone,CX-58,CY+18,1.75+0.55,14);
+  const wellWater=cy(0.95,0.95,0.1,new THREE.MeshStandardMaterial({color:0x1f8fc4,roughness:0.2}),CX-58,CY+18,2.72,14);
+  wellWater.castShadow=false;
+  [-1,1].forEach(s=>bx(0.18,2.2,0.18,wood,CX-58+s*12,CY+18,1.75+1.1));
+  put(new THREE.Mesh(new THREE.ConeGeometry(1.8,1.1,4),roofMat),CX-58,CY+18,1.75+2.75).rotation.y=Math.PI/4;
+  [[58,24],[66,34],[52,38]].forEach(([dx,dy])=>cy(0.62,0.68,1.25,wood,CX+dx,CY+dy,1.75+0.62,12));
+  bx(1.5,1.5,1.5,wood,CX+60,CY-2,1.75+0.75).rotation.y=0.4;
+  bx(1.1,1.1,1.1,wood,CX+60,CY-2,1.75+2.05).rotation.y=0.9;
+  const path=bx(3.6,0.12,13.5,new THREE.MeshStandardMaterial({color:0xcbb98e,roughness:1}),CX,CY+52,1.86);
+  path.castShadow=false;
+  animated.castle={flags,flames,moat};
+  const sign=labelSprite('🏰 قلعه');sign.position.set(px(CX),27.5,pz(CY+W));sign.scale.set(9.5,2.7,1);g.add(sign);
+}
+
 // GLB enhancement layer (added when models finish loading)
 function buildGLBLayer(){
   // downtown skyscrapers NE
@@ -1141,10 +1291,18 @@ function buildGLBLayer(){
   if(placeModel(glbGroup,'barn',175,420,9.5,0.35))colliders.push({x:175,y:420,w:150,h:130});
   if(placeModel(glbGroup,'grainSilo',298,412,15,0))colliders.push({x:298,y:412,w:70,h:70});
   placeModel(glbGroup,'farmGate',352,660,4.2,0);
+  // 🏰 castle grounds: downloaded pine/rock GLBs ring the moat
+  for(let i=0;i<14;i++){
+    const a=i/14*Math.PI*2+0.22;
+    if(Math.sin(a)>0.9)continue; // keep drawbridge (south) clear
+    placeModel(glbGroup,i%3===2?'rock':(i%2?'pineTall':'pine'),
+      380+Math.cos(a)*198,228+Math.sin(a)*198,i%3===2?2.6:8.5,a);
+  }
   // GLB trees: forest pines, park broadleaf, beach palms
   for(let i=0;i<70;i++){
     const x=80+rnd(i*21.3)*590, y=80+rnd(i*27.7)*590;
     if(x%BLOCK<64||x%BLOCK>BLOCK-64||y%BLOCK<64||y%BLOCK>BLOCK-64)continue;
+    if(Math.hypot(x-380,y-228)<205)continue; // castle clearing
     placeModel(glbGroup,i%3===0?'pineTall':(i%3===1?'pine':'tropical'),x,y,7+rnd(i)*4,rnd(i*8)*6.28);
   }
   for(let i=0;i<52;i++){
@@ -1535,6 +1693,18 @@ function frame(now){
     else if(z.kind==='bob')z.m.position.y=z.base+Math.abs(Math.sin(t*2.1+z.ph))*0.14;
     else if(z.kind==='waddle'){z.m.rotation.z=Math.sin(t*5+z.ph)*0.16;z.m.position.y=Math.abs(Math.sin(t*5+z.ph))*0.07;}
     else if(z.kind==='flag'){z.m.rotation.y=Math.sin(t*2.4+z.ph)*0.45;z.m.scale.x=1+Math.sin(t*3.4+z.ph)*0.12;}
+  }
+  if(animated.castle){
+    for(const f of animated.castle.flags){
+      f.m.rotation.y=Math.sin(t*2.6+f.ph)*0.38;
+      f.m.scale.x=1+Math.sin(t*3.8+f.ph)*0.1;
+    }
+    for(const fl of animated.castle.flames){
+      const k=1+Math.sin(t*11+fl.ph)*0.16+Math.sin(t*23+fl.ph*2)*0.07;
+      fl.m.scale.set(k,1+Math.sin(t*13+fl.ph)*0.22,k);
+      fl.m.rotation.y=t*2.2+fl.ph;
+    }
+    animated.castle.moat.material.opacity=0.84+Math.sin(t*1.7)*0.07;
   }
   clouds.children.forEach((c,i)=>{
     c.position.x+=dt*(0.7+(i%4)*0.22);
