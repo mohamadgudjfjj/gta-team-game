@@ -167,7 +167,7 @@ function seedIfEmpty(){
 function connectMqtt(){
   if(typeof mqtt==='undefined'){setStatus();seedTimer=setTimeout(seedIfEmpty,500);return;}
   try{
-    client=mqtt.connect('wss://broker.hivemq.com:8884/mqtt',{clientId:clientId,connectTimeout:8000,reconnectPeriod:4000,clean:true});
+    client=mqtt.connect('wss://broker.emqx.io:8084/mqtt',{clientId:clientId,connectTimeout:8000,reconnectPeriod:4000,clean:true});
   }catch(e){setStatus();seedTimer=setTimeout(seedIfEmpty,500);return;}
   client.on('connect',function(){
     connected=true;setStatus();
