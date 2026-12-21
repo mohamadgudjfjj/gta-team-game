@@ -992,6 +992,7 @@ buildEnvDetail30();
 buildEnvDetail31();
 buildEnvDetail32();
 buildEnvDetail33();
+buildEnvDetail34();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -3360,6 +3361,72 @@ function buildEnvDetail33(){
     rings.map(r=>({...r,rx:Math.PI/2})),false);
   instanced(cBox,stone,chips,false);
   return {rims:rims.length,bars:bars.length,rings:rings.length,chips:chips.length};
+}
+
+
+// جزئیات درپوش فاضلاب و آب‌روهای موجود خیابان‌ها (بدون چیز جدید، همان
+// جای‌گذاری buildEnvDetail): حلقه بیرونی/درونی و پره‌های شعاعی و توپی
+// وسط و سوراخ بلندکردن روی درپوش، میله‌های موازی و قاب دور آب‌رو
+function buildEnvDetail34(){
+  const rings=[],innerRings=[],ribs=[],hubs=[],holes=[],slats=[],frames=[];
+  for(let i=0;i<=WORLD/BLOCK;i++)for(let s2=34;s2<WORLD;s2+=41){
+    if(s2%BLOCK<58||s2%BLOCK>BLOCK-58)continue;
+    if(!(s2%82<41))continue;
+    const covers=[
+      [px(i*BLOCK+((s2/41)%2?14:-14)),pz(s2)],
+      [px(s2),pz(i*BLOCK+((s2/41)%2?-14:14))]];
+    covers.forEach(([X,Z],k)=>{
+      const rot=rnd(i*71+s2*0.31+k*13)*Math.PI;
+      rings.push({x:X,y:0.092,z:Z,rx:Math.PI/2,sx:1,sy:1,sz:1});
+      innerRings.push({x:X,y:0.094,z:Z,rx:Math.PI/2,sx:1,sy:1,sz:1});
+      hubs.push({x:X,y:0.096,z:Z,sx:1,sy:1,sz:1});
+      for(let q=0;q<6;q++){
+        const a=rot+q*Math.PI/3;
+        ribs.push({x:X+Math.cos(a)*0.34,y:0.094,z:Z+Math.sin(a)*0.34,
+          ry:-a,sx:0.42,sy:0.028,sz:0.075,
+          color:q%2?'#3d434c':'#454c56'});
+      }
+      [-1,1].forEach(sd=>{
+        holes.push({x:X+Math.cos(rot)*0.44*sd,y:0.097,
+          z:Z+Math.sin(rot)*0.44*sd,sx:1,sy:1,sz:1});
+      });
+    });
+    // آب‌روهای موجود: قاب دور + میله‌های موازی روی همان صفحه تیره قبلی
+    const grates=[
+      [px(i*BLOCK+ROAD/2-3),pz(s2+20),0],
+      [px(s2+20),pz(i*BLOCK-ROAD/2+3),1]];
+    grates.forEach(([X,Z,horiz])=>{
+      const L=1.7,W=0.8;
+      [-1,1].forEach(sd=>{
+        frames.push(horiz
+          ?{x:X,y:0.082,z:Z+sd*(W/2-0.045),sx:L,sy:0.035,sz:0.09}
+          :{x:X+sd*(W/2-0.045),y:0.082,z:Z,sx:0.09,sy:0.035,sz:L});
+        frames.push(horiz
+          ?{x:X+sd*(L/2-0.045),y:0.082,z:Z,sx:0.09,sy:0.035,sz:W}
+          :{x:X,y:0.082,z:Z+sd*(L/2-0.045),sx:W,sy:0.035,sz:0.09});
+      });
+      for(let q=0;q<5;q++){
+        const t=-0.56+q*0.28;
+        slats.push(horiz
+          ?{x:X+t,y:0.084,z:Z,sx:0.11,sy:0.04,sz:W-0.12}
+          :{x:X,y:0.084,z:Z+t,sx:W-0.12,sy:0.04,sz:0.11});
+      }
+    });
+  }
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const iron=new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.48,metalness:0.6});
+  const darkIron=new THREE.MeshStandardMaterial({color:0x1c2026,roughness:0.6,metalness:0.4});
+  instanced(new THREE.TorusGeometry(0.5,0.045,6,20),iron,
+    rings.map(r=>({...r,color:'#565e68'})),false);
+  instanced(new THREE.TorusGeometry(0.28,0.032,6,16),iron,
+    innerRings.map(r=>({...r,color:'#4a515b'})),false);
+  instanced(cBox,iron,ribs,false);
+  instanced(new THREE.CylinderGeometry(0.13,0.15,0.045,12),iron,
+    hubs.map(r=>({...r,color:'#5d656f'})),false);
+  instanced(new THREE.CylinderGeometry(0.055,0.055,0.03,8),darkIron,holes,false);
+  instanced(cBox,iron,frames.map(r=>({...r,color:'#4a515b'})),false);
+  instanced(cBox,iron,slats.map(r=>({...r,color:'#6a727c'})),false);
+  return {rings:rings.length,ribs:ribs.length,slats:slats.length,frames:frames.length};
 }
 
 // ================= 🚠 تله‌کابین کوهستان + 🌾 مزرعه (محیط) =================
