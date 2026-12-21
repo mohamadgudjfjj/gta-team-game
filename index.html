@@ -988,6 +988,7 @@ buildEnvDetail26();
 buildEnvDetail27();
 buildEnvDetail28();
 buildEnvDetail29();
+buildEnvDetail30();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -3130,6 +3131,59 @@ function buildEnvDetail29(){
   const std=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1});
   instanced(cBox,std,tracks,false);
   instanced(cBox,std,scuffs,false);
+}
+
+
+// جزئیات پای نمای ساختمان‌های موجود (بدون چیز جدید): ازاره سنگی تیره
+// دور چهار ضلع، نوار روشن بالای ازاره، سکوی بتنی و شیار آب‌رو دور ساختمان
+function buildEnvDetail30(){
+  const plinths=[],trims=[],aprons=[],channels=[],joints=[];
+  for(let bx=0;bx<WORLD/BLOCK;bx++)for(let by=0;by<WORLD/BLOCK;by++){
+    const cx=bx*BLOCK+BLOCK/2, cy=by*BLOCK+BLOCK/2;
+    const inForest=cx<700&&cy<700, inPark=cx<800&&cy>1850,
+          inBeach=cx>1900&&cy>1900, inDowntown=cx>1850&&cy<800;
+    if(inForest||inPark||inBeach)continue;
+    for(let lx=0;lx<2;lx++)for(let ly=0;ly<2;ly++){
+      const seed=bx*131+by*57+lx*17+ly*7;
+      if(inDowntown&&(lx+ly)%2===1)continue;
+      if(rnd(seed*3.1)<0.06)continue;
+      const bw=88+rnd(seed)*18, bh=88+rnd(seed*1.7)*18;
+      const x=bx*BLOCK+105+lx*115+(rnd(seed*2.3)-0.5)*8;
+      const y=by*BLOCK+105+ly*115+(rnd(seed*2.9)-0.5)*8;
+      const X=px(x),Z=pz(y),W=bw*S,D=bh*S;
+      const pc=['#4a4f57','#57504a','#424a52','#5a5348'][Math.floor(rnd(seed*8)*4)];
+      const tc=['#cfd6de','#d8cfc0','#c2cdd2'][Math.floor(rnd(seed*9)*3)];
+      // ازاره چهار ضلع (کمی بیرون‌تر از دیوار موجود)
+      plinths.push({x:X,y:0.38,z:Z-D/2-0.06,sx:W+0.24,sy:0.76,sz:0.24,color:pc});
+      plinths.push({x:X,y:0.38,z:Z+D/2+0.06,sx:W+0.24,sy:0.76,sz:0.24,color:pc});
+      plinths.push({x:X-W/2-0.06,y:0.38,z:Z,sx:0.24,sy:0.76,sz:D+0.24,color:pc});
+      plinths.push({x:X+W/2+0.06,y:0.38,z:Z,sx:0.24,sy:0.76,sz:D+0.24,color:pc});
+      // نوار روشن بالای ازاره
+      trims.push({x:X,y:0.82,z:Z-D/2-0.08,sx:W+0.32,sy:0.12,sz:0.3,color:tc});
+      trims.push({x:X,y:0.82,z:Z+D/2+0.08,sx:W+0.32,sy:0.12,sz:0.3,color:tc});
+      trims.push({x:X-W/2-0.08,y:0.82,z:Z,sx:0.3,sy:0.12,sz:D+0.32,color:tc});
+      trims.push({x:X+W/2+0.08,y:0.82,z:Z,sx:0.3,sy:0.12,sz:D+0.32,color:tc});
+      // سکوی بتنی دور ساختمان + شیار آب‌روی لبه آن
+      aprons.push({x:X,y:0.055,z:Z,sx:W+1.7,sy:0.11,sz:D+1.7,
+        color:['#a9b0b8','#9fa8b0','#b2aca2'][Math.floor(rnd(seed*10)*3)]});
+      channels.push({x:X,y:0.115,z:Z-D/2-0.72,sx:W+1.5,sy:0.02,sz:0.14,color:'#3d434b'});
+      channels.push({x:X,y:0.115,z:Z+D/2+0.72,sx:W+1.5,sy:0.02,sz:0.14,color:'#3d434b'});
+      channels.push({x:X-W/2-0.72,y:0.115,z:Z,sx:0.14,sy:0.02,sz:D+1.5,color:'#3d434b'});
+      channels.push({x:X+W/2+0.72,y:0.115,z:Z,sx:0.14,sy:0.02,sz:D+1.5,color:'#3d434b'});
+      // درزهای سکوی بتنی
+      for(let k=-1;k<=1;k++){
+        joints.push({x:X+k*W/3,y:0.112,z:Z,sx:0.07,sy:0.02,sz:D+1.6,color:'#6d757f'});
+        joints.push({x:X,y:0.112,z:Z+k*D/3,sx:W+1.6,sy:0.02,sz:0.07,color:'#6d757f'});
+      }
+    }
+  }
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const std=new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.92});
+  instanced(cBox,std,aprons,false);
+  instanced(cBox,std,plinths,false);
+  instanced(cBox,std,trims,false);
+  instanced(cBox,std,channels,false);
+  instanced(cBox,std,joints,false);
 }
 
 // ================= 🚠 تله‌کابین کوهستان + 🌾 مزرعه (محیط) =================
