@@ -980,6 +980,7 @@ buildEnvDetail19();
 buildCastle();
 buildEnvDetail20();
 buildEnvDetail21();
+buildEnvDetail22();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -2666,6 +2667,75 @@ function buildEnvDetail21(){
   instanced(cBox,new THREE.MeshStandardMaterial({color:0x6e5233,roughness:1}),caps,false);
   instanced(new THREE.ConeGeometry(0.5,1,5),
     new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}),grass,false);
+}
+
+
+// ✨ جزئیات کوه‌ها و تپه‌های موجود: نوارهای لایه سنگی روی دامنه، لبه
+//    دندانه‌دار کلاهک برفی، سنگ‌های ریزشی پای کوه، برق برف و بوته روی تپه‌ها
+function buildEnvDetail22(){
+  const bands=[],scallops=[],talus=[],sparkles=[],hillBands=[],hillTufts=[];
+  // همان ۸ کوه شمالی موجود در buildMountains (x=80+m*350، z=pz(55))
+  for(let m=0;m<8;m++){
+    const x=80+m*350, h=17+(m%3)*6, r=17+(m%2)*5, ry=rnd(m)*3;
+    [0.18,0.34,0.5,0.66].forEach((f,i)=>{
+      bands.push({x:px(x),y:-0.5+f*h,z:pz(55),ry,
+        sx:r*(1-f)+0.07,sy:0.38,sz:r*(1-f)+0.07,
+        color:i%2?'#7d8592':'#596270'});
+    });
+    // لبه دندانه‌دار پایین کلاهک برفی موجود
+    for(let k=0;k<14;k++){
+      const a=k/14*Math.PI*2+ry;
+      scallops.push({x:px(x)+Math.cos(a)*r*0.36,y:h*0.64-0.55-(k%2)*0.35,
+        z:pz(55)+Math.sin(a)*r*0.36,sx:0.85,sy:0.6,sz:0.85});
+    }
+    // برق‌های ریز روی برف کلاهک
+    for(let k=0;k<8;k++){
+      const f=0.7+rnd(m*31+k*7)*0.24, a=rnd(m*17+k*11)*Math.PI*2;
+      sparkles.push({x:px(x)+Math.cos(a)*r*(1-f),y:-0.5+f*h+0.12,
+        z:pz(55)+Math.sin(a)*r*(1-f),sx:0.22,sy:0.22,sz:0.22});
+    }
+    // سنگ‌های ریزشی دور پای همان کوه
+    for(let k=0;k<18;k++){
+      const a=k/18*Math.PI*2+rnd(m*13+k)*0.25;
+      const rr=r*(0.94+rnd(m*19+k*3)*0.18);
+      talus.push({x:px(x)+Math.cos(a)*rr,y:0.35,z:pz(55)+Math.sin(a)*rr,
+        ry:rnd(m+k*5)*3,sx:0.8+rnd(m+k)*1.1,sy:0.55+rnd(m+k*2)*0.7,sz:0.8,
+        color:k%3?'#6a7280':'#8a919c'});
+    }
+  }
+  // همان ۵ تپه غربی موجود (x=45، z=500+m*430، شعاع ۱۳)
+  for(let m=0;m<5;m++){
+    const h=9+(m%3)*3, z=500+m*430;
+    [0.3,0.55].forEach((f,i)=>{
+      hillBands.push({x:px(45),y:-0.4+f*h,z:pz(z),ry:rnd(m*7+i)*3,
+        sx:13*(1-f)+0.07,sy:0.3,sz:13*(1-f)+0.07,
+        color:i?'#5c8a52':'#3d6b3a'});
+    });
+    for(let k=0;k<24;k++){
+      const f=0.22+rnd(m*41+k*7)*0.55, a=rnd(m*23+k*13)*Math.PI*2;
+      const rr=13*(1-f);
+      hillTufts.push({x:px(45)+Math.cos(a)*rr,y:-0.4+f*h+0.25,
+        z:pz(z)+Math.sin(a)*rr,ry:rnd(m+k)*3,
+        sx:0.55+rnd(m+k*3)*0.4,sy:0.6+rnd(m+k*5)*0.5,sz:0.55,
+        color:k%3?'#4c9448':'#7ab84a'});
+    }
+  }
+  instanced(new THREE.CylinderGeometry(1,1,1,7,1,true),
+    new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,flatShading:true,
+      side:THREE.DoubleSide}),bands,false);
+  instanced(new THREE.SphereGeometry(1,7,5),
+    new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.75,flatShading:true}),
+    scallops,false);
+  instanced(new THREE.DodecahedronGeometry(0.6,0),
+    new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,flatShading:true}),
+    talus,false);
+  instanced(new THREE.SphereGeometry(1,6,5),
+    new THREE.MeshBasicMaterial({color:0xffffff}),sparkles,false);
+  instanced(new THREE.CylinderGeometry(1,1,1,7,1,true),
+    new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,flatShading:true,
+      side:THREE.DoubleSide}),hillBands,false);
+  instanced(new THREE.ConeGeometry(0.5,1,5),
+    new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}),hillTufts,false);
 }
 
 // ================= 🚠 تله‌کابین کوهستان + 🌾 مزرعه (محیط) =================
