@@ -961,6 +961,7 @@ buildCableCar();
 buildEnvDetail();
 buildEnvDetail2();
 buildEnvDetail3();
+buildEnvDetail4();
 buildCastle();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
@@ -1365,6 +1366,81 @@ function buildEnvDetail3(){
   instanced(new THREE.SphereGeometry(0.16,7,5),
     new THREE.MeshBasicMaterial({color:0xffffff}),snowDots,false);
   instanced(new THREE.DodecahedronGeometry(0.42,0),std(0xa8aeb6,1),pathStones,false);
+}
+
+// ✨ جزئیات ریزتر محیط موجود (بدون هیچ چیز جدید): سیم و بازوی تیرهای برق
+//    موجود دو خیابان اصلی، تابلو نام خیابان روی تیر چراغ راهنمایی چهارراه‌ها
+function buildEnvDetail4(){
+  const std=(c,r=0.9)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const arms=[],insulators=[],wirePts=[];
+  // تیرهای موجود: buildStreetDetail روی ax=650,1950 با گام 190 از 120
+  [650,1950].forEach(ax=>{
+    const lines=[
+      {pts:[],vert:true},   // تیرهای (ax+ROAD/2+16, s)
+      {pts:[],vert:false},  // تیرهای (s, ax-ROAD/2-16)
+    ];
+    for(let s=120;s<WORLD;s+=190){
+      lines[0].pts.push([px(ax+ROAD/2+16),pz(s)]);
+      lines[1].pts.push([px(s),pz(ax-ROAD/2-16)]);
+    }
+    lines.forEach(({pts,vert})=>{
+      pts.forEach(([x,z])=>{
+        // بازوی افقی بالای تیر موجود + سه مقره
+        arms.push({x,y:7.85,z,ry:vert?0:Math.PI/2,sx:2.5,sy:0.16,sz:0.16});
+        [-1.05,0,1.05].forEach(o=>insulators.push({
+          x:x+(vert?o:0),y:8.08,z:z+(vert?0:o),sx:1,sy:1,sz:1}));
+      });
+      // سه سیم با افتادگی بین تیرهای پشت سر هم
+      for(let i=0;i<pts.length-1;i++)[-1.05,0,1.05].forEach(o=>{
+        const [x0,z0]=pts[i],[x1,z1]=pts[i+1];
+        const a=[x0+(vert?o:0),8.18,z0+(vert?0:o)];
+        const b=[x1+(vert?o:0),8.18,z1+(vert?0:o)];
+        let prev=a;
+        for(let k=1;k<=8;k++){
+          const t=k/8,sag=Math.sin(t*Math.PI)*0.85;
+          const p=[a[0]+(b[0]-a[0])*t,8.18-sag,a[2]+(b[2]-a[2])*t];
+          wirePts.push(prev[0],prev[1],prev[2],p[0],p[1],p[2]);
+          prev=p;
+        }
+      });
+    });
+  });
+  instanced(cBox,std(0x4a3a28,1),arms,false);
+  instanced(new THREE.CylinderGeometry(0.09,0.13,0.3,7),std(0xe8e4da,0.5),insulators,false);
+  const wireGeo=new THREE.BufferGeometry();
+  wireGeo.setAttribute('position',new THREE.Float32BufferAttribute(wirePts,3));
+  envGroup.add(new THREE.LineSegments(wireGeo,
+    new THREE.LineBasicMaterial({color:0x1c2026,transparent:true,opacity:0.85})));
+  // تابلو نام خیابان روی همان تیر چراغ راهنمایی گوشه چهارراه‌های موجود
+  const namesX=['خیابان جنگل','خیابان بهار','خیابان شهر','خیابان مرکزی',
+                'خیابان ساحل','خیابان پارک','خیابان کوه','خیابان دریا','خیابان آخر'];
+  const namesY=['بلوار شمال','خیابان گل','خیابان بازار','بلوار مرکزی',
+                'خیابان آفتاب','خیابان مهتاب','خیابان بندر','خیابان جنوب','بلوار آخر'];
+  const signMat=name=>{
+    const c=document.createElement('canvas');c.width=256;c.height=56;
+    const g=c.getContext('2d');
+    g.fillStyle='#14532d';g.fillRect(0,0,256,56);
+    g.strokeStyle='#ffffff';g.lineWidth=4;g.strokeRect(3,3,250,50);
+    g.fillStyle='#ffffff';g.textAlign='center';g.textBaseline='middle';
+    g.font='bold 30px Tahoma';g.fillText(name,128,30);
+    const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
+    tex.anisotropy=4;
+    return new THREE.MeshStandardMaterial({map:tex,roughness:0.6,
+      emissive:0xffffff,emissiveMap:tex,emissiveIntensity:0.18});
+  };
+  const matsX=namesX.map(signMat),matsY=namesY.map(signMat);
+  const edge=std(0x22262c,0.7);
+  for(let cx=0;cx<=WORLD/BLOCK;cx++)for(let cy=0;cy<=WORLD/BLOCK;cy++){
+    const x=cx*BLOCK+ROAD/2+11,y=cy*BLOCK+ROAD/2+11;
+    if(x>1900&&y>2230)continue; // دریا
+    [[matsY[cy],0],[matsX[cx],Math.PI/2]].forEach(([mat,ry],k)=>{
+      const board=new THREE.Mesh(new THREE.BoxGeometry(2.7,0.58,0.07),
+        [edge,edge,edge,edge,mat,mat]);
+      board.position.set(px(x),3.55+k*0.68,pz(y));
+      board.rotation.y=ry;envGroup.add(board);
+    });
+  }
 }
 
 // ================= 🚠 تله‌کابین کوهستان + 🌾 مزرعه (محیط) =================
