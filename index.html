@@ -970,6 +970,7 @@ buildEnvDetail9();
 buildEnvDetail10();
 buildEnvDetail11();
 buildEnvDetail12();
+buildEnvDetail13();
 buildCastle();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
@@ -2011,6 +2012,56 @@ function buildEnvDetail12(){
   const tip=new THREE.Mesh(new THREE.SphereGeometry(0.27,10,8),
     new THREE.MeshStandardMaterial({color:0xffd23f,roughness:0.3,metalness:0.7}));
   tip.position.set(cx,5.38,cz);envGroup.add(tip);
+}
+
+// ✨ جزئیات رمپ و جدول چهارراه‌های موجود (بدون هیچ چیز جدید): شیب رمپ برش
+//    جدول در انتهای خط‌کشی‌های عابر موجود، برجستگی سنگفرش لمسی موجود و
+//    نوار هشدار زرد روی جدول گوشه تقاطع‌ها
+function buildEnvDetail13(){
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const ramps=[],cheeks=[],bumps=[],curbPaint=[];
+  for(let cx=1;cx<WORLD/BLOCK;cx++)for(let cy=1;cy<WORLD/BLOCK;cy++){
+    const gx=px(cx*BLOCK), gz=pz(cy*BLOCK);
+    // رمپ انتهای هر چهار خط‌کشی عابر موجود (دو سر هر خط)
+    [-1,1].forEach(sd=>{
+      [-1,1].forEach(en=>{
+        // خط عابر شمالی/جنوبی: رمپ روی جدول عمودی، شیب به سمت خیابان
+        ramps.push({x:gx+en*4.87,y:0.1,z:gz+sd*5.75,rz:en*0.34,
+          sx:0.95,sy:0.09,sz:1.45});
+        // خط عابر شرقی/غربی: رمپ روی جدول افقی
+        ramps.push({x:gx+sd*5.75,y:0.1,z:gz+en*4.87,rx:-en*0.34,
+          sx:1.45,sy:0.09,sz:0.95});
+        // گونه‌های سنگی دو طرف رمپ
+        [-0.82,0.82].forEach(wo=>{
+          cheeks.push({x:gx+en*4.87,y:0.13,z:gz+sd*5.75+wo,
+            sx:0.8,sy:0.26,sz:0.18});
+          cheeks.push({x:gx+sd*5.75+wo,y:0.13,z:gz+en*4.87,
+            sx:0.18,sy:0.26,sz:0.8});
+        });
+      });
+      // نوار هشدار زرد روی جدول موجود نزدیک گوشه تقاطع
+      curbPaint.push({x:gx+sd*4.87,y:0.215,z:gz-6.15,sx:0.4,sy:0.03,sz:2.1});
+      curbPaint.push({x:gx+sd*4.87,y:0.215,z:gz+6.15,sx:0.4,sy:0.03,sz:2.1});
+      curbPaint.push({x:gx-6.15,y:0.215,z:gz+sd*4.87,sx:2.1,sy:0.03,sz:0.4});
+      curbPaint.push({x:gx+6.15,y:0.215,z:gz+sd*4.87,sx:2.1,sy:0.03,sz:0.4});
+    });
+    // برجستگی‌های سنگفرش لمسی موجود گوشه‌ها (همان صفحات buildEnvDetail)
+    [[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([sx,sy])=>{
+      for(let a=0;a<4;a++)for(let b=0;b<2;b++){
+        bumps.push({x:gx+sx*2.2+(a-1.5)*0.72,y:0.1,
+          z:gz+sy*5.35+(b-0.5)*0.42,sx:0.17,sy:0.07,sz:0.17});
+        bumps.push({x:gx+sx*5.35+(b-0.5)*0.42,y:0.1,
+          z:gz+sy*2.2+(a-1.5)*0.72,sx:0.17,sy:0.07,sz:0.17});
+      }
+    });
+  }
+  instanced(cBox,MAT.sidewalk,ramps,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0x8a9099,roughness:0.95}),
+    cheeks,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xf2c230,roughness:0.8}),
+    bumps,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xe8c832,roughness:0.85}),
+    curbPaint,false);
 }
 
 // ================= 🚠 تله‌کابین کوهستان + 🌾 مزرعه (محیط) =================
