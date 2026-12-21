@@ -989,6 +989,7 @@ buildEnvDetail27();
 buildEnvDetail28();
 buildEnvDetail29();
 buildEnvDetail30();
+buildEnvDetail31();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -3184,6 +3185,73 @@ function buildEnvDetail30(){
   instanced(cBox,std,trims,false);
   instanced(cBox,std,channels,false);
   instanced(cBox,std,joints,false);
+}
+
+
+// جزئیات نم‌زدگی نمای ساختمان‌های موجود (بدون چیز جدید، همان جای‌گذاری
+// buildCityBlocks): رد باران زیر لبه بالکن و کولر نما، چکه از جان‌پناه
+// ساختمان‌های بلند و لکه نم بالای ازاره روی همان نماهای خیابانی
+function buildEnvDetail31(){
+  const streaks=[],drips=[],damp=[];
+  for(let bx=0;bx<WORLD/BLOCK;bx++)for(let by=0;by<WORLD/BLOCK;by++){
+    const cx=bx*BLOCK+BLOCK/2, cy=by*BLOCK+BLOCK/2;
+    const inForest=cx<700&&cy<700, inPark=cx<800&&cy>1850,
+          inBeach=cx>1900&&cy>1900, inDowntown=cx>1850&&cy<800;
+    if(inForest||inPark||inBeach)continue;
+    for(let lx=0;lx<2;lx++)for(let ly=0;ly<2;ly++){
+      const seed=bx*131+by*57+lx*17+ly*7;
+      if(inDowntown&&(lx+ly)%2===1)continue;
+      if(rnd(seed*3.1)<0.06)continue;
+      const bw=88+rnd(seed)*18, bh=88+rnd(seed*1.7)*18;
+      const x=bx*BLOCK+105+lx*115+(rnd(seed*2.3)-0.5)*8;
+      const y=by*BLOCK+105+ly*115+(rnd(seed*2.9)-0.5)*8;
+      const nearCenter=Math.hypot(cx-1300,cy-1300)<520;
+      const h=inDowntown?20+rnd(seed*4.1)*24
+             :nearCenter?13+rnd(seed*4.1)*17
+             :7+rnd(seed*4.1)*11;
+      const faces=[[lx?1:-1,0],[0,ly?1:-1]];
+      faces.forEach(([fx,fz],fi)=>{
+        const ry=fx?Math.PI/2:0;
+        const gx=px(x)+fx*(bw*S/2+0.035), gz=pz(y)+fz*(bh*S/2+0.035);
+        const W=(fx?bh:bw)*S;
+        // لکه نم بالای ازاره همان نما
+        for(let k=0;k<3;k++){
+          const off=(rnd(seed*31+fi*7+k*3)-0.5)*W*0.8;
+          damp.push({x:gx+(fz?off:0),y:1.25+rnd(seed+k+fi)*0.5,z:gz+(fx?off:0),ry,
+            sx:0.9+rnd(seed*33+k)*1.6,sy:0.7+rnd(seed*35+k)*0.9,sz:0.05,
+            color:['#5a5f58','#4e554e','#66604f'][(k+fi)%3]});
+        }
+        if(h<17){
+          for(let f=0;f<Math.floor((h-4)/2.9);f++){
+            const off=(rnd(seed+f*7+fi)-0.5)*bw*S*0.45;
+            // رد باران زیر لبه همان بالکن موجود
+            streaks.push({x:gx+(fz?off:0),y:4.6+f*2.9-0.85,z:gz+(fx?off:0),ry,
+              sx:2.3,sy:1.5,sz:0.05,color:f%2?'#565b52':'#4c524c'});
+            // چکه باریک زیر همان کولر نمای موجود
+            if(rnd(seed+f+fi)>0.45)
+              drips.push({x:gx+(fz?-off:0),y:4.1+f*2.9-0.95,z:gz+(fx?-off:0),ry,
+                sx:0.34,sy:1.3,sz:0.05,color:'#3f4a44'});
+          }
+        }else{
+          // رد چکه از جان‌پناه بام روی نمای ساختمان بلند موجود
+          for(let k=0;k<4;k++){
+            const off=(rnd(seed*41+fi*11+k*5)-0.5)*W*0.85;
+            const len=2.2+rnd(seed*43+k+fi)*2.6;
+            drips.push({x:gx+(fz?off:0),y:h-len/2,z:gz+(fx?off:0),ry,
+              sx:0.4+rnd(seed*45+k)*0.5,sy:len,sz:0.05,
+              color:['#4c524c','#565b52','#434a44'][k%3]});
+          }
+        }
+      });
+    }
+  }
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const std=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,
+    transparent:true,opacity:0.38});
+  instanced(cBox,std,streaks,false);
+  instanced(cBox,std,drips,false);
+  instanced(cBox,std,damp,false);
+  return {streaks:streaks.length,drips:drips.length,damp:damp.length};
 }
 
 // ================= 🚠 تله‌کابین کوهستان + 🌾 مزرعه (محیط) =================
