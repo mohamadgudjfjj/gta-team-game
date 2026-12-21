@@ -973,6 +973,7 @@ buildEnvDetail12();
 buildEnvDetail13();
 buildEnvDetail14();
 buildEnvDetail15();
+buildEnvDetail16();
 buildCastle();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
@@ -2176,6 +2177,73 @@ function buildEnvDetail15(){
     speckles,false);
   instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}),
     patches,false);
+}
+
+// ✨ جزئیات میدان و فواره موجود (بدون هیچ چیز جدید، همان میدان مرکزی
+//    buildPlaza): درزهای شعاعی و حلقه‌های سنگفرش، قطعه‌های لبه حوض،
+//    حلقه‌های موج روی آب حوض و لت و پایه نیمکت‌های موجود
+function buildEnvDetail16(){
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const cx=px(1300), cz=pz(1300);
+  const seams=[],inlay=[],rim=[],ripples=[],slats=[],legs=[];
+  // درز شعاعی سنگفرش از لبه حوض تا لبه میدان
+  for(let i=0;i<24;i++){
+    const a=i/24*Math.PI*2;
+    seams.push({x:cx+Math.cos(a)*9.3,y:0.365,z:cz+Math.sin(a)*9.3,
+      ry:-a,sx:5.6,sy:0.02,sz:0.09});
+  }
+  // حلقه‌های سنگی هم‌مرکز روی سنگفرش (قطعه‌های کوتاه دور میدان)
+  [7.4,9.3,11.2].forEach((r,ri)=>{
+    const n=Math.floor(r*7);
+    for(let i=0;i<n;i++){
+      const a=i/n*Math.PI*2;
+      inlay.push({x:cx+Math.cos(a)*r,y:0.365,z:cz+Math.sin(a)*r,
+        ry:-a,sx:0.32,sy:0.022,sz:0.85,
+        color:(i+ri)%2?'#aeb6c0':'#8f98a4'});
+    }
+  });
+  // قطعه‌های سنگ لبه حوض موجود
+  for(let i=0;i<28;i++){
+    const a=i/28*Math.PI*2;
+    rim.push({x:cx+Math.cos(a)*5.85,y:1.08,z:cz+Math.sin(a)*5.85,
+      ry:-a,sx:0.55,sy:0.14,sz:1.22,
+      color:i%2?'#c9ced6':'#b4bac4'});
+  }
+  // حلقه‌های موج روشن روی آب حوض موجود
+  [1.6,2.7,3.8,4.7].forEach((r,ri)=>{
+    const n=Math.floor(r*9);
+    for(let i=0;i<n;i++){
+      if((i+ri)%3===0)continue;
+      const a=i/n*Math.PI*2;
+      ripples.push({x:cx+Math.cos(a)*r,y:1.075,z:cz+Math.sin(a)*r,
+        ry:-a,sx:0.1,sy:0.012,sz:0.55});
+    }
+  });
+  // لت‌های نشیمن و پایه‌های فلزی نیمکت‌های موجود دور میدان
+  for(let i=0;i<8;i++){
+    const a=i/8*Math.PI*2, bx=cx+Math.cos(a)*9.5, bz=cz+Math.sin(a)*9.5;
+    [-0.22,0,0.22].forEach(off=>{
+      slats.push({x:bx-Math.sin(a)*off,y:0.83,z:bz+Math.cos(a)*off,
+        ry:-a,sx:2.35,sy:0.07,sz:0.17,
+        color:off===0?'#9a6a42':'#8a5c38'});
+    });
+    [-0.95,0.95].forEach(off=>{
+      legs.push({x:bx+Math.cos(a)*off,y:0.55,z:bz+Math.sin(a)*off,
+        ry:-a,sx:0.12,sy:0.55,sz:0.6});
+    });
+  }
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0x7d8590,roughness:1}),
+    seams,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.95}),
+    inlay,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.9}),
+    rim,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xd8f4ff,roughness:0.25,
+    transparent:true,opacity:0.75}),ripples,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.9}),
+    slats,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0x3a4048,roughness:0.6,
+    metalness:0.5}),legs,false);
 }
 
 // ================= 🚠 تله‌کابین کوهستان + 🌾 مزرعه (محیط) =================
