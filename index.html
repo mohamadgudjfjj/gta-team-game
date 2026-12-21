@@ -162,24 +162,63 @@ const MAT={
   yellow:new THREE.MeshStandardMaterial({color:0xe8d98a,roughness:0.8}),
 };
 function noiseTexture(base,speck,tiles=0){
-  const c=document.createElement('canvas');c.width=c.height=128;
-  const g=c.getContext('2d');g.fillStyle=base;g.fillRect(0,0,128,128);
-  for(let i=0;i<900;i++){g.fillStyle=speck[i%speck.length];
-    g.globalAlpha=0.12+rnd(i*3.7)*0.25;g.fillRect(rnd(i*1.3)*128,rnd(i*2.9)*128,2,2);}
+  const c=document.createElement('canvas');c.width=c.height=256;
+  const g=c.getContext('2d');g.fillStyle=base;g.fillRect(0,0,256,256);
+  // large soft tonal patches so big surfaces are not flat
+  for(let i=0;i<46;i++){g.fillStyle=speck[i%speck.length];
+    g.globalAlpha=0.05+rnd(i*9.1)*0.09;
+    g.beginPath();g.ellipse(rnd(i*1.7)*256,rnd(i*2.3)*256,
+      18+rnd(i*3.1)*52,12+rnd(i*4.3)*34,rnd(i*5.9)*3,0,7);g.fill();}
+  // fine grain: asphalt aggregate / grass blades / sand grains / concrete pores
+  for(let i=0;i<5200;i++){g.fillStyle=speck[i%speck.length];
+    g.globalAlpha=0.10+rnd(i*3.7)*0.30;
+    const w=1+rnd(i*6.1)*2.4;
+    g.fillRect(rnd(i*1.3)*256,rnd(i*2.9)*256,w,w*(0.5+rnd(i*7.7)));}
+  // hairline cracks / worn streaks
+  g.globalAlpha=0.16;g.strokeStyle='rgba(0,0,0,0.55)';g.lineWidth=1;
+  for(let i=0;i<14;i++){let x=rnd(i*11.3)*256,y=rnd(i*13.7)*256;
+    g.beginPath();g.moveTo(x,y);
+    for(let s2=0;s2<6;s2++){x+=(rnd(i*17+s2)-0.5)*34;y+=(rnd(i*19+s2)-0.2)*30;
+      g.lineTo(x,y);}g.stroke();}
   g.globalAlpha=1;
-  if(tiles){g.strokeStyle='rgba(0,0,0,0.35)';g.lineWidth=2;
-    for(let i=0;i<=tiles;i++){const t=i*128/tiles;
-      g.beginPath();g.moveTo(t,0);g.lineTo(t,128);g.stroke();
-      g.beginPath();g.moveTo(0,t);g.lineTo(128,t);g.stroke();}}
+  if(tiles){ // sidewalk slabs: varied tone per slab + bevel + dark joint
+    const ts=256/tiles;
+    for(let tx=0;tx<tiles;tx++)for(let ty=0;ty<tiles;ty++){
+      g.fillStyle=speck[(tx+ty)%speck.length];
+      g.globalAlpha=0.05+rnd(tx*31+ty*17)*0.13;
+      g.fillRect(tx*ts,ty*ts,ts,ts);
+      g.globalAlpha=0.20;g.fillStyle='#ffffff';
+      g.fillRect(tx*ts,ty*ts,ts,2);g.fillRect(tx*ts,ty*ts,2,ts);}
+    g.globalAlpha=1;g.strokeStyle='rgba(0,0,0,0.42)';g.lineWidth=3;
+    for(let i=0;i<=tiles;i++){const t=i*256/tiles;
+      g.beginPath();g.moveTo(t,0);g.lineTo(t,256);g.stroke();
+      g.beginPath();g.moveTo(0,t);g.lineTo(256,t);g.stroke();}}
   const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
   tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(24,24);tex.anisotropy=8;
   return tex;
 }
-MAT.asphalt.map=noiseTexture('#333943',['#4a5260','#22272f','#5a6372']);
-MAT.sidewalk.map=noiseTexture('#9aa0a8',['#b6bcc4','#7e858e'],4);
-MAT.grass.map=noiseTexture('#3f7a3a',['#4c9448','#2e5c2c','#67a85a']);
-MAT.park.map=noiseTexture('#4c9448',['#5cab57','#3a7a38','#7cc46e']);
-MAT.sand.map=noiseTexture('#e8d29a',['#f4e4b8','#d4ba7c']);
+MAT.asphalt.map=noiseTexture('#333943',['#4a5260','#22272f','#5a6372','#171b21']);
+MAT.sidewalk.map=noiseTexture('#9aa0a8',['#b6bcc4','#7e858e','#c9ced6'],4);
+MAT.grass.map=noiseTexture('#3f7a3a',['#4c9448','#2e5c2c','#67a85a','#87c46a']);
+MAT.park.map=noiseTexture('#4c9448',['#5cab57','#3a7a38','#7cc46e','#a8d88a']);
+MAT.forest.map=noiseTexture('#26512c',['#1c3d22','#336b3a','#4c7a44']);
+MAT.plaza.map=noiseTexture('#b8bcc2',['#c9ced6','#9aa0a8','#e2e4e8'],6);
+MAT.sand.map=noiseTexture('#e8d29a',['#f4e4b8','#d4ba7c','#fff3d0']);
+// water surface detail: ripple streaks + sparkle on the existing water
+{
+  const c=document.createElement('canvas');c.width=c.height=256;
+  const g=c.getContext('2d');g.fillStyle='#1f7fb8';g.fillRect(0,0,256,256);
+  for(let i=0;i<260;i++){const y=rnd(i*3.3)*256,x=rnd(i*5.1)*256;
+    g.strokeStyle=i%4?'rgba(190,230,250,0.5)':'rgba(255,255,255,0.85)';
+    g.globalAlpha=0.12+rnd(i*7.7)*0.4;g.lineWidth=1+rnd(i*9.3)*1.6;
+    g.beginPath();g.moveTo(x,y);
+    g.quadraticCurveTo(x+9+rnd(i*2)*16,y-2.5+rnd(i*4)*5,x+20+rnd(i*6)*26,y);
+    g.stroke();}
+  g.globalAlpha=1;
+  const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
+  tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(18,18);tex.anisotropy=8;
+  MAT.water.map=tex;
+}
 function box(w,h,d,mat,x=0,y=0,z=0,shadow=true){
   const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
   m.position.set(x,y,z);m.castShadow=shadow;m.receiveShadow=true;return m;
@@ -293,19 +332,62 @@ function buildingTexture(base){
   g.strokeStyle='rgba(0,0,0,0.13)';g.lineWidth=1;
   for(let y=0;y<=256;y+=16){g.beginPath();g.moveTo(0,y);g.lineTo(256,y);g.stroke();}
   for(let x=0;x<=256;x+=32){g.beginPath();g.moveTo(x,0);g.lineTo(x,256);g.stroke();}
-  // windows with frames + sills, some lit
+  // weather grime streaks running down the facade
+  for(let i=0;i<26;i++){const x=rnd(i*7.3+base.length)*256;
+    const gr=g.createLinearGradient(0,0,0,256);
+    gr.addColorStop(0,'rgba(30,32,36,0)');gr.addColorStop(1,'rgba(30,32,36,0.20)');
+    g.fillStyle=gr;g.fillRect(x,0,2+rnd(i*3)*5,256);}
+  // floor slab shadow lines
+  g.fillStyle='rgba(0,0,0,0.28)';
+  for(let r=0;r<7;r++)g.fillRect(0,38+r*30,256,3);
+  // windows: frame, mullions, curtains/blinds, glass sheen, sill, some lit,
+  // a few with a small AC box and drip stain under the sill
   for(let r=0;r<7;r++)for(let col=0;col<6;col++){
-    const x=14+col*40,y=14+r*30;
-    g.fillStyle='rgba(240,240,240,0.9)';g.fillRect(x-2,y-2,26,22);
-    const lit=rnd(r*13+col*7+base.length*3)>0.42;
-    g.fillStyle=lit?'#ffd98a':'#22364e';g.fillRect(x,y,22,18);
-    g.fillStyle='rgba(255,255,255,0.35)';g.fillRect(x+2,y+2,7,14);
-    g.fillStyle='rgba(0,0,0,0.35)';g.fillRect(x-3,y+20,28,3);
+    const x=14+col*40,y=14+r*30,seed=r*13+col*7+base.length*3;
+    g.fillStyle='rgba(240,240,240,0.92)';g.fillRect(x-2,y-2,26,22);
+    const lit=rnd(seed)>0.42;
+    const wg=g.createLinearGradient(x,y,x,y+18);
+    wg.addColorStop(0,lit?'#ffe9b0':'#3d5a78');
+    wg.addColorStop(1,lit?'#f2b95e':'#16263a');
+    g.fillStyle=wg;g.fillRect(x,y,22,18);
+    if(rnd(seed*1.7)>0.55){ // curtain / blind on one side
+      g.fillStyle=lit?'rgba(255,250,235,0.75)':'rgba(220,228,238,0.55)';
+      const cw=5+rnd(seed*2.3)*8;
+      if(rnd(seed*2.9)>0.5)g.fillRect(x,y,cw,18);else g.fillRect(x+22-cw,y,cw,18);}
+    if(rnd(seed*3.7)>0.7){g.fillStyle='rgba(235,238,242,0.5)';
+      for(let b=0;b<4;b++)g.fillRect(x,y+2+b*4,22,1.6);} // venetian blind
+    g.fillStyle='rgba(255,255,255,0.38)';
+    g.beginPath();g.moveTo(x+2,y+18);g.lineTo(x+9,y);g.lineTo(x+14,y);
+    g.lineTo(x+7,y+18);g.closePath();g.fill(); // diagonal glass sheen
+    g.fillStyle='rgba(20,24,30,0.85)';
+    g.fillRect(x+10,y,2,18);g.fillRect(x,y+8,22,2); // mullions
+    g.fillStyle='rgba(255,255,255,0.85)';g.fillRect(x-3,y+20,28,2); // sill top
+    g.fillStyle='rgba(0,0,0,0.38)';g.fillRect(x-3,y+22,28,2);       // sill shadow
+    if(rnd(seed*4.9)>0.78){ // wall AC unit beside the window
+      g.fillStyle='#c9ced6';g.fillRect(x+24,y+4,9,8);
+      g.fillStyle='rgba(0,0,0,0.45)';
+      for(let b=0;b<3;b++)g.fillRect(x+25,y+5.5+b*2.2,7,1);
+      g.fillStyle='rgba(40,44,50,0.25)';g.fillRect(x+27,y+12,3,14);}
   }
-  // ground-floor shopfront band: glass + door + sign strip
-  g.fillStyle='#1c2b3a';g.fillRect(0,224,256,32);
-  for(let col=0;col<6;col++){g.fillStyle=col%2?'#7fd4e8':'#bfe8f2';g.fillRect(10+col*42,230,32,22);}
-  g.fillStyle='#f5f5f5';g.fillRect(0,218,256,6);
+  // ground-floor shopfront: striped awning, sign band, mullioned glass, door
+  const awn=['#c23a2e','#2e7d9e','#2e9e5b','#e8a13a'][base.length%4];
+  for(let col=0;col<16;col++){g.fillStyle=col%2?awn:'#f4f1e8';
+    g.fillRect(col*16,206,16,12);}
+  g.fillStyle='rgba(0,0,0,0.30)';g.fillRect(0,216,256,3);
+  g.fillStyle='#f5f5f5';g.fillRect(0,196,256,10);
+  g.fillStyle=awn;
+  for(let i=0;i<9;i++)g.fillRect(14+i*27,199,16+rnd(i*3+base.length)*7,4); // sign letters
+  g.fillStyle='#1c2b3a';g.fillRect(0,219,256,37);
+  for(let col=0;col<6;col++){const x=8+col*42;
+    const sg=g.createLinearGradient(x,224,x,252);
+    sg.addColorStop(0,'#cfeef8');sg.addColorStop(1,'#5fa8c8');
+    g.fillStyle=sg;g.fillRect(x,224,34,28);
+    g.fillStyle='rgba(255,255,255,0.45)';
+    g.beginPath();g.moveTo(x+3,252);g.lineTo(x+13,224);g.lineTo(x+19,224);
+    g.lineTo(x+9,252);g.closePath();g.fill();
+    g.fillStyle='#141c26';g.fillRect(x+16,224,2,28);g.fillRect(x,237,34,2);
+    if(col===2){g.fillStyle='#24303c';g.fillRect(x+9,224,16,28); // entrance door
+      g.fillStyle='#ffd23f';g.fillRect(x+21,237,2.4,2.4);}}
   const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
   tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.anisotropy=4;
   windowTexCache[base]=tex;return tex;
