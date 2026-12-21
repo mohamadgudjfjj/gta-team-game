@@ -124,7 +124,7 @@ function toast(msg){var el=document.getElementById('toast');el.textContent=msg;e
 // ---------- live code file (Etherpad, no signup) ----------
 var PAD_URL='https://pad.riseup.net/p/gta-team-game-3206bdc1-keep';
 var PAD_EXPORT=PAD_URL+'/export/txt';
-var connected=false,lastCode='',frameHooks=[],failCount=0;
+var connected=false,lastCode='',frameHooks=[],groundHooks=[],failCount=0;
 function setStatus(){document.getElementById('status').textContent=connected?'🟢 فایل زنده وصل':'🔴 فایل زنده قطع';}
 function applyState(data){
   shared=(data.objects||[]).slice(-400);
@@ -132,7 +132,7 @@ function applyState(data){
   if(data.updatedBy)document.getElementById('lastChange').textContent='آخرین تغییر: '+data.updatedBy;
 }
 function runLiveCode(code){
-  var objects=[],hooks=[],by='';
+  var objects=[],hooks=[],ghooks=[],by='';
   var api={
     WORLD:WORLD,car:car,buildings:buildings,trees:trees,traffic:traffic,peds:peds,
     add:function(type,x,y,color,byName){objects.push({id:'live'+objects.length,type:type,x:x,y:y,color:color||'#ffd23f',by:byName||''});},
@@ -144,10 +144,11 @@ function runLiveCode(code){
     by:function(name){by=name;},
     toast:function(m){toast(m);},
     onFrame:function(fn){if(typeof fn==='function')hooks.push(fn);},
+    onGround:function(fn){if(typeof fn==='function')ghooks.push(fn);},
     drawCar:drawCar,drawPerson:drawPerson,drawTree:drawTree
   };
   new Function('api',code)(api);
-  frameHooks=hooks;
+  frameHooks=hooks;groundHooks=ghooks;
   applyState({objects:objects,updatedBy:by});
 }
 function pollPad(){
@@ -291,6 +292,7 @@ function frame(now){
   for(var cx=0;cx<=WORLD/BLOCK;cx++)for(var cy=0;cy<=WORLD/BLOCK;cy++){
     for(var z=-3;z<=3;z++){ctx.fillRect(cx*BLOCK+z*13-4,cy*BLOCK-ROAD/2-14,8,10);ctx.fillRect(cx*BLOCK-ROAD/2-14,cy*BLOCK+z*13-4,10,8);}
   }
+  groundHooks.forEach(function(fn){try{fn(ctx,now,dt);}catch(e){}});
   // buildings
   buildings.forEach(function(b){
     if(b.x+b.w<vx0||b.x>vx1||b.y+b.h<vy0||b.y>vy1)return;
