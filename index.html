@@ -996,6 +996,7 @@ buildEnvDetail34();
 buildEnvDetail35();
 buildEnvDetail36();
 buildEnvDetail37();
+buildEnvDetail38();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -3615,6 +3616,92 @@ function buildEnvDetail37(){
   instanced(new THREE.CylinderGeometry(1,1,1,6),steel,bolts,false);
   return {caps:caps.length,dots:dots.length,bands:bands.length,
     scuffs:scuffs.length,flanges:flanges.length,bolts:bolts.length};
+}
+
+// جزئیات مسیر دوچرخه و خط پارک موجود (بدون چیز جدید، همان جای‌گذاری
+// buildEnvDetail): نشانه دوچرخه و شورون جهت روی نوار سبز موجود، خط لبه
+// سفید دو طرف آن، پریدگی رنگ روی نوار و خط‌های پارک و سرخط انتهای پارک
+function buildEnvDetail38(){
+  const wheels=[],bars=[],edges=[],chips=[],caps=[],parkChips=[];
+  const len=(BLOCK-ROAD-6)*S;
+  // نوار سبز دوچرخه موجود در دو خیابان اصلی (i=2 و i=5)
+  [2,5].forEach(i=>{for(let b=0;b<WORLD/BLOCK;b++){
+    const mid=b*BLOCK+BLOCK/2;
+    [-1,1].forEach(sd=>{
+      const lanes=[
+        {x:px(i*BLOCK+sd*(ROAD/2-7)),z:pz(mid),dx:0,dz:1},
+        {x:px(mid),z:pz(i*BLOCK+sd*(ROAD/2-7)),dx:1,dz:0}];
+      lanes.forEach((L,k)=>{
+        const seed=i*271+b*37+sd*11+k*53;
+        const pxn=-L.dz, pzn=L.dx; // بردار عمود بر جهت مسیر
+        const at=(a,c)=>({x:L.x+L.dx*a+pxn*c,z:L.z+L.dz*a+pzn*c});
+        const ryDir=Math.atan2(-L.dz,L.dx);
+        // دو چرخ نشانه دوچرخه وسط همان نوار
+        [-0.55,0.55].forEach(a=>{
+          const p=at(a,0);
+          wheels.push({x:p.x,y:0.082,z:p.z,rx:Math.PI/2,sx:1,sy:1,sz:1});
+        });
+        // قاب دوچرخه: دو میله شیب‌دار و یک میله افقی بین چرخ‌ها
+        [[0,0.12,0.62,1.15],[0,-0.05,-0.5,1.0]].forEach(([a,c,ang,bl])=>{
+          const p=at(a,c);
+          bars.push({x:p.x,y:0.082,z:p.z,ry:ryDir+ang,sx:bl,sy:0.02,sz:0.09});
+        });
+        {const p=at(0.05,0.28);
+         bars.push({x:p.x,y:0.082,z:p.z,ry:ryDir,sx:0.85,sy:0.02,sz:0.09});}
+        // شورون جهت جلوتر از نشانه، روی همان نوار
+        [-1,1].forEach(s2=>{
+          const p=at(1.75,s2*0.3);
+          bars.push({x:p.x,y:0.082,z:p.z,ry:ryDir-s2*0.72,
+            sx:0.85,sy:0.02,sz:0.13});
+        });
+        // خط لبه سفید دو طرف نوار سبز موجود
+        [-0.82,0.82].forEach(c=>{
+          const p=at(0,c);
+          edges.push({x:p.x,y:0.07,z:p.z,ry:ryDir,sx:len*0.98,sy:0.02,sz:0.11});
+        });
+        // پریدگی رنگ سبز: لکه آسفالت روی همان نوار
+        for(let q=0;q<4;q++){
+          const p=at((rnd(seed+q*3.7)-0.5)*len*0.9,
+                     (rnd(seed+q*5.9+1)-0.5)*1.1);
+          chips.push({x:p.x,y:0.072,z:p.z,ry:rnd(seed+q*7.3)*Math.PI,
+            sx:0.25+rnd(seed+q*11)*0.5,sy:0.015,
+            sz:0.18+rnd(seed+q*13)*0.4});
+        }
+      });
+    });
+  }});
+  // خط‌های جداکننده جای پارک موجود
+  for(let i=0;i<=WORLD/BLOCK;i++)for(let b=0;b<WORLD/BLOCK;b++){
+    [-1,1].forEach(sd=>{for(let s2=0;s2<4;s2++){
+      const t=b*BLOCK+78+s2*57, seed=i*173+b*29+sd*7+s2*41;
+      const off=sd*(ROAD/2-13);
+      // خط عمودی (روی خیابان عمودی): سرخط سمت جدول + پریدگی رنگ
+      caps.push({x:px(i*BLOCK+off)+sd*1.3,y:0.072,z:pz(t),
+        sx:0.22,sy:0.02,sz:0.55});
+      parkChips.push({x:px(i*BLOCK+off)+(rnd(seed)-0.5)*2.1,y:0.073,
+        z:pz(t),ry:rnd(seed*1.3)*0.6,sx:0.3+rnd(seed*1.7)*0.45,
+        sy:0.015,sz:0.24});
+      // خط افقی (روی خیابان افقی)
+      caps.push({x:px(t),y:0.072,z:pz(i*BLOCK+off)+sd*1.3,
+        sx:0.55,sy:0.02,sz:0.22});
+      parkChips.push({x:px(t),y:0.073,
+        z:pz(i*BLOCK+off)+(rnd(seed*2.1)-0.5)*2.1,
+        ry:rnd(seed*2.7)*0.6,sx:0.24,sy:0.015,
+        sz:0.3+rnd(seed*3.1)*0.45});
+    }});
+  }
+  const paint=new THREE.MeshStandardMaterial({color:0xf4f6f8,roughness:0.75});
+  const dark=new THREE.MeshStandardMaterial({color:0x2b3038,roughness:1,
+    transparent:true,opacity:0.75});
+  instanced(new THREE.TorusGeometry(0.28,0.045,6,16),paint,wheels,false);
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  instanced(cBox,paint,bars,false);
+  instanced(cBox,paint,edges,false);
+  instanced(cBox,dark,chips,false);
+  instanced(cBox,paint,caps,false);
+  instanced(cBox,dark,parkChips,false);
+  return {wheels:wheels.length,bars:bars.length,edges:edges.length,
+    chips:chips.length,caps:caps.length,parkChips:parkChips.length};
 }
 
 // ================= 🚠 تله‌کابین کوهستان + 🌾 مزرعه (محیط) =================
