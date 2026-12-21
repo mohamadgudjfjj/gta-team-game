@@ -991,6 +991,7 @@ buildEnvDetail29();
 buildEnvDetail30();
 buildEnvDetail31();
 buildEnvDetail32();
+buildEnvDetail33();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -3307,6 +3308,58 @@ function buildEnvDetail32(){
     transparent:true,opacity:0.45});
   instanced(cBox,grooveMat,grooves,false);
   return {quoins:quoins.length,joints:joints.length,grooves:grooves.length};
+}
+
+// جزئیات پای درخت‌های خیابانی موجود (بدون چیز جدید، همان جای‌گذاری
+// خاک پای درخت در buildEnvDetail): لبه سنگی قطعه‌قطعه دور دایره خاک،
+// توری فلزی شعاعی روی خاک با حلقه وسط دور تنه و خرده‌چوب/سنگریزه روی خاک
+function buildEnvDetail33(){
+  const rims=[],bars=[],rings=[],chips=[];
+  const inSea=(x,y)=>x>1900&&y>2230;
+  const nearLake=(x,y)=>Math.hypot(x-350,y-2250)<215;
+  for(let i=0;i<=WORLD/BLOCK;i++)for(let s2=55;s2<WORLD;s2+=82){
+    const m=s2%BLOCK; if(m<66||m>BLOCK-66)continue;
+    [[i*BLOCK,s2,1],[s2,i*BLOCK,0]].forEach(([cx,cy,vert],k)=>{
+      const seed=i*311+s2*0.37+k*91;
+      [-1,1].forEach(sd=>{
+        const off=sd*(ROAD/2+13);
+        const x=vert?cx+off:cx, y=vert?cy:cy+off;
+        if(inSea(x,y)||nearLake(x,y))return;
+        if(rnd(seed+sd*3)>=0.62)return;
+        const X=px(x),Z=pz(y),rot=rnd(seed+sd)*0.8;
+        // لبه سنگی هشت‌قطعه‌ای دور همان دایره خاک موجود (شعاع ۱٫۱۵)
+        for(let q=0;q<8;q++){
+          const a=rot+q*Math.PI/4;
+          rims.push({x:X+Math.cos(a)*1.22,y:0.11,z:Z+Math.sin(a)*1.22,
+            ry:-a,sx:0.92,sy:0.13,sz:0.2,
+            color:['#b8bcc2','#9aa0a8','#c9c2b2','#a8aeb6'][(q+i)%4]});
+        }
+        // توری فلزی: چهار میله شعاعی از حلقه تنه تا لبه + حلقه وسط
+        for(let q=0;q<4;q++){
+          const a=rot+0.4+q*Math.PI/2;
+          bars.push({x:X+Math.cos(a)*0.68,y:0.125,z:Z+Math.sin(a)*0.68,
+            ry:-a,sx:0.86,sy:0.045,sz:0.09});
+        }
+        rings.push({x:X,y:0.125,z:Z,sx:1,sy:1,sz:1});
+        // خرده‌چوب و سنگریزه روی همان خاک
+        for(let q=0;q<5;q++){
+          const a=rnd(seed*3+q*7+sd)*Math.PI*2, r=0.45+rnd(seed*5+q+sd)*0.6;
+          chips.push({x:X+Math.cos(a)*r,y:0.115,z:Z+Math.sin(a)*r,
+            ry:rnd(seed+q)*3,sx:0.16+rnd(seed*7+q)*0.14,sy:0.04,sz:0.07,
+            color:['#7a5a38','#8a6a44','#6d757f','#5d4630'][q%4]});
+        }
+      });
+    });
+  }
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const stone=new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.95});
+  const iron=new THREE.MeshStandardMaterial({color:0x2c3138,roughness:0.5,metalness:0.55});
+  instanced(cBox,stone,rims,false);
+  instanced(cBox,iron,bars,false);
+  instanced(new THREE.TorusGeometry(0.34,0.045,6,16),iron,
+    rings.map(r=>({...r,rx:Math.PI/2})),false);
+  instanced(cBox,stone,chips,false);
+  return {rims:rims.length,bars:bars.length,rings:rings.length,chips:chips.length};
 }
 
 // ================= 🚠 تله‌کابین کوهستان + 🌾 مزرعه (محیط) =================
