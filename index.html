@@ -971,6 +971,7 @@ buildEnvDetail10();
 buildEnvDetail11();
 buildEnvDetail12();
 buildEnvDetail13();
+buildEnvDetail14();
 buildCastle();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
@@ -2062,6 +2063,55 @@ function buildEnvDetail13(){
     bumps,false);
   instanced(cBox,new THREE.MeshStandardMaterial({color:0xe8c832,roughness:0.85}),
     curbPaint,false);
+}
+
+// ✨ جزئیات سطح خیابان و پیاده‌روی موجود (بدون هیچ چیز جدید): ترک‌های
+//    شاخه‌ای و درز قیری روی آسفالت موجود بین چهارراه‌ها، و دال‌های
+//    پیاده‌رو با تنوع رنگ ملایم روی همان نوارهای پیاده‌روی موجود
+function buildEnvDetail14(){
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const cracks=[],seams=[],slabs=[];
+  for(let i=0;i<=WORLD/BLOCK;i++)for(let b=0;b<WORLD/BLOCK;b++){
+    const mid=b*BLOCK+BLOCK/2;
+    // درز قیری عرضی وسط هر قطعه خیابان موجود (هر دو جهت)
+    seams.push({x:px(i*BLOCK),y:0.078,z:pz(mid),sx:8.6,sy:0.016,sz:0.22});
+    seams.push({x:px(mid),y:0.078,z:pz(i*BLOCK),sx:0.22,sy:0.016,sz:8.6});
+    // ترک شاخه‌ای: سه تکه باریک با زاویه متفاوت، دور از خط وسط و جدول
+    for(let k=0;k<2;k++){
+      const seed=i*131+b*17+k*7.3;
+      const along=b*BLOCK+95+rnd(seed)*135;          // بین دو چهارراه
+      const off=(rnd(seed*1.7)>0.5?1:-1)*(14+rnd(seed*2.3)*20);
+      let cx=along, cy=off, ang=rnd(seed*3.1)*0.9-0.45;
+      for(let s2=0;s2<3;s2++){
+        const len=1.1+rnd(seed+s2*1.9)*1.3;
+        // خیابان افقی (در راستای x) و عمودی (در راستای y پد)
+        cracks.push({x:px(cx),y:0.082,z:pz(i*BLOCK+cy),ry:-ang,
+          sx:len,sy:0.015,sz:0.09});
+        cracks.push({x:px(i*BLOCK+cy),y:0.082,z:pz(cx),ry:Math.PI/2-ang,
+          sx:len,sy:0.015,sz:0.09});
+        cx+=Math.cos(ang)*len*9; cy+=Math.sin(ang)*len*9;
+        cy=Math.max(-36,Math.min(36,cy));
+        ang+=(rnd(seed*4.7+s2)-0.5)*0.85;
+      }
+    }
+    // دال‌های پیاده‌رو با رنگ‌های نزدیک به هم، روی نوار موجود دو طرف خیابان
+    [-1,1].forEach(sd=>{
+      for(let s2=0;s2<4;s2++){
+        const t=b*BLOCK+72+s2*60, off=sd*(ROAD/2+4.5);
+        const col=['#a4abb4','#939aa3','#adb3bb','#8d949e'][(i+b+s2+(sd>0?1:0))%4];
+        slabs.push({x:px(i*BLOCK+off),y:0.045,z:pz(t),
+          sx:0.86,sy:0.012,sz:5.4,color:col});
+        slabs.push({x:px(t),y:0.045,z:pz(i*BLOCK+off),
+          sx:5.4,sy:0.012,sz:0.86,color:col});
+      }
+    });
+  }
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0x1c2026,roughness:1}),
+    cracks,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0x232830,roughness:0.9}),
+    seams,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}),
+    slabs,false);
 }
 
 // ================= 🚠 تله‌کابین کوهستان + 🌾 مزرعه (محیط) =================
