@@ -983,6 +983,7 @@ buildEnvDetail21();
 buildEnvDetail22();
 buildEnvDetail23();
 buildEnvDetail24();
+buildEnvDetail25();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -2888,6 +2889,71 @@ function buildEnvDetail24(){
     transparent:true,opacity:0.55}),depth,false);
   instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}),
     wet,false);
+}
+
+// جزئیات جنگل موجود شمال‌غرب: حلقه پوست و ریشه تنه درخت‌های موجود،
+// کاکل روشن لبه تاج، بستر سوزن/برگ پای درخت، سرخس و شاخه و سنگریزه کف جنگل
+function buildEnvDetail25(){
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const cCyl=new THREE.CylinderGeometry(1,1,1,7);
+  const cCone=new THREE.ConeGeometry(1,1,7);
+  const bands=[],roots=[],tufts=[],litter=[],ferns=[],twigs=[],pebbles=[];
+  const inFarm=(x,y)=>x>85&&x<620&&y>445&&y<662;
+  // همان درخت‌های جنگلی موجود در scatterTrees (همان بذر و همان فیلترها)
+  for(let i=0;i<170;i++){
+    const x=70+rnd(i*3.1)*600, y=70+rnd(i*7.7)*600;
+    if(x%BLOCK<62||x%BLOCK>BLOCK-62||y%BLOCK<62||y%BLOCK>BLOCK-62)continue;
+    if(Math.hypot(x-380,y-228)<205)continue; // castle clearing
+    const h=4.6+rnd(i)*3.4, cx=px(x), cz=pz(y);
+    [0.13,0.29].forEach((f,k)=>{
+      const r=0.235-k*0.03;
+      bands.push({x:cx,y:h*f,z:cz,sx:r,sy:0.1,sz:r,
+        color:k?'#4a3420':'#6a4c2e'});
+    });
+    for(let k=0;k<2;k++){
+      const a=rnd(i*13+k*7)*Math.PI*2;
+      roots.push({x:cx+Math.cos(a)*0.34,y:0.1,z:cz+Math.sin(a)*0.34,
+        ry:-a,rz:0.32,sx:0.72,sy:0.17,sz:0.19,color:'#5a4028'});
+    }
+    for(let k=0;k<2;k++){
+      const a=rnd(i*17+k*11)*Math.PI*2, rr=h*(0.2+rnd(i+k)*0.09);
+      tufts.push({x:cx+Math.cos(a)*rr,y:h*(0.5+rnd(i*3+k)*0.16),
+        z:cz+Math.sin(a)*rr,sx:0.5+rnd(i*5+k)*0.35,sy:0.85+rnd(i*7+k)*0.4,
+        sz:0.5+rnd(i*5+k)*0.35,
+        color:['#3f9a55','#57b06a','#2e7d46'][(i+k)%3]});
+    }
+    if(!inFarm(x,y))
+      litter.push({x:cx,y:0.055,z:cz,ry:rnd(i*19)*3,
+        sx:1.7+rnd(i*23)*1.1,sy:0.03,sz:1.4+rnd(i*29)*0.9,
+        color:['#6a5130','#7a5c34','#54401f','#8a6a3a'][i%4]});
+  }
+  // کف همان جنگل: لکه برگ، سرخس ریز، شاخه افتاده، سنگریزه
+  for(let n=0;n<260;n++){
+    const x=75+rnd(n*3.9+400)*600, y=75+rnd(n*8.7+400)*600;
+    if(x%BLOCK<60||x%BLOCK>BLOCK-60||y%BLOCK<60||y%BLOCK>BLOCK-60)continue;
+    if(Math.hypot(x-380,y-228)<200||inFarm(x,y))continue;
+    if(x<100||y<100)continue; // مسیرهای موجود جنگل
+    const cx=px(x), cz=pz(y), kind=n%4;
+    if(kind===0)litter.push({x:cx,y:0.05,z:cz,ry:rnd(n*7)*3,
+      sx:1.1+rnd(n*3)*1.5,sy:0.03,sz:0.9+rnd(n*5)*1.1,
+      color:['#7a5c34','#96683a','#5c7038','#6a5130'][n%4]});
+    else if(kind===1)ferns.push({x:cx,y:0.32,z:cz,ry:rnd(n*7)*3,
+      sx:0.42+rnd(n*3)*0.3,sy:0.62+rnd(n*5)*0.35,sz:0.42+rnd(n*3)*0.3,
+      color:['#2f7a3e','#3f9448','#256b34'][n%3]});
+    else if(kind===2)twigs.push({x:cx,y:0.07,z:cz,ry:rnd(n*7)*3,
+      sx:0.8+rnd(n*3)*0.9,sy:0.07,sz:0.09,color:'#4a3420'});
+    else pebbles.push({x:cx,y:0.08,z:cz,ry:rnd(n*7)*3,
+      sx:0.22+rnd(n*3)*0.3,sy:0.13,sz:0.2+rnd(n*5)*0.26,
+      color:['#7a828c','#5f6770','#8b939c'][n%3]});
+  }
+  const std=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,flatShading:true});
+  instanced(cCyl,std,bands,false);
+  instanced(cBox,std,roots,false);
+  instanced(cCone,std,tufts,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}),litter,false);
+  instanced(cCone,std,ferns,false);
+  instanced(cBox,std,twigs,false);
+  instanced(cBox,std,pebbles,false);
 }
 
 // ================= 🚠 تله‌کابین کوهستان + 🌾 مزرعه (محیط) =================
