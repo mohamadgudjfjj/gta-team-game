@@ -985,6 +985,7 @@ buildEnvDetail23();
 buildEnvDetail24();
 buildEnvDetail25();
 buildEnvDetail26();
+buildEnvDetail27();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -3000,6 +3001,44 @@ function buildEnvDetail26(){
     if(im.instanceColor)im.instanceColor.needsUpdate=true;
     g.add(im);
   });
+}
+
+
+// جزئیات چمن پارک موجود (جنوب‌غرب، دور دریاچه): نوارهای چمن‌زنی، بوته‌چمن، برگ ریخته
+function buildEnvDetail27(){
+  const stripes=[],tufts=[],leaves=[];
+  const inLake=(x,y)=>{const dx=(x-350)/205,dy=(y-2250)/145;return dx*dx+dy*dy<1;};
+  const onRoad=v=>[0,325,650].some(c=>Math.abs(v-c)<62);
+  const onRoadY=v=>[1950,2275,2600].some(c=>Math.abs(v-c)<62);
+  // نوارهای روشن/تیره چمن‌زنی در بلوک‌های پارک، با برش دور دریاچه و مسیرها
+  for(let band=0;band<16;band++){
+    const y0=1900+band*44;
+    for(let x=70;x<740;x+=55){
+      const cx=x+27,cy=y0+22;
+      if(onRoad(cx)||onRoadY(cy)||inLake(cx,cy))continue;
+      if(Math.abs(cy-2250)<24||Math.abs(cx-350)<24)continue; // مسیرهای موجود
+      stripes.push({x:px(cx),y:0.035,z:pz(cy),sx:5.4,sy:0.02,sz:4.3,
+        color:band%2?'#57a653':'#438a41'});
+    }
+  }
+  // بوته‌های ریز چمن و برگ‌های ریخته روی همان چمن پارک
+  for(let i=0;i<520;i++){
+    const x=70+rnd(i*3.7+27)*660, y=1900+rnd(i*5.3+27)*640;
+    if(onRoad(x)||onRoadY(y)||inLake(x,y))continue;
+    if(Math.abs(y-2250)<22||Math.abs(x-350)<22)continue;
+    if(i%3===0)leaves.push({x:px(x),y:0.055,z:pz(y),rx:-Math.PI/2,ry:rnd(i)*3.14,
+      sx:0.32+rnd(i*2)*0.3,sy:0.02,sz:0.2+rnd(i*3)*0.22,
+      color:['#c98a3a','#a86a2c','#d8b84a','#8a5a34'][i%4]});
+    else tufts.push({x:px(x),y:0.16,z:pz(y),ry:rnd(i)*3.14,
+      sx:0.3+rnd(i*2)*0.35,sy:0.3+rnd(i*3)*0.35,sz:0.3+rnd(i*4)*0.35,
+      color:['#3f8a3a','#57a653','#2e7d46','#6ab85e'][i%4]});
+  }
+  instanced(new THREE.BoxGeometry(1,1,1),
+    new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}),stripes,false);
+  instanced(new THREE.ConeGeometry(0.5,1,5),
+    new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,flatShading:true}),tufts,false);
+  instanced(new THREE.CircleGeometry(0.5,6),
+    new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,side:THREE.DoubleSide}),leaves,false);
 }
 
 // ================= 🚠 تله‌کابین کوهستان + 🌾 مزرعه (محیط) =================
