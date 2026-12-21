@@ -215,6 +215,7 @@ const MODEL_URLS={
   streetLight:'models/roads/street-light.glb',
   trafficLight:'models/roads/traffic-light.glb',
   cone:'models/roads/cone.glb', stopSign:'models/roads/stop-sign.glb',
+  barn:'models/barn.glb', grainSilo:'models/grain-silo.glb', farmGate:'models/farm-gate.glb',
 };
 const models={}; let modelsReady=false;
 const loader=new GLTFLoader();
@@ -872,6 +873,104 @@ buildPlaza();
 buildCityBlocks();
 buildStreetDetail();
 scatterTrees();
+buildFarm();
+buildCableCar();
+
+// ================= 🚠 تله‌کابین کوهستان + 🌾 مزرعه (محیط) =================
+function buildFarm(){
+  // crop fields in NW forest clearing: striped soil rows + hay bales + fence
+  const soil=new THREE.MeshStandardMaterial({color:0x6a4a2c,roughness:1});
+  const cropA=new THREE.MeshStandardMaterial({color:0xd8b84a,roughness:1});
+  const cropB=new THREE.MeshStandardMaterial({color:0x7ab84a,roughness:1});
+  padRect(95,455,395,650,soil,0.06);
+  for(let i=0;i<10;i++)
+    padRect(105,462+i*19,385,474+i*19,i%2?cropA:cropB,0.075);
+  padRect(405,455,610,650,new THREE.MeshStandardMaterial({color:0x8a9a4a,roughness:1}),0.06);
+  for(let i=0;i<8;i++){ // hay bales
+    const bale=new THREE.Mesh(new THREE.CylinderGeometry(1.05,1.05,1.5,12),
+      new THREE.MeshStandardMaterial({color:0xe0c268,roughness:1}));
+    bale.rotation.z=Math.PI/2;bale.rotation.y=rnd(i*3)*3;
+    bale.position.set(px(440+rnd(i*7)*140),1.05,pz(480+rnd(i*11)*140));
+    bale.castShadow=true;bale.receiveShadow=true;envGroup.add(bale);
+  }
+  const fenceMat=new THREE.MeshStandardMaterial({color:0x8a6a44,roughness:1});
+  for(let x=95;x<=610;x+=26){ // fence posts along south edge
+    const post=box(0.22,1.25,0.22,fenceMat,px(x),0.62,pz(652));envGroup.add(post);
+  }
+  [0.55,1.05].forEach(h=>{
+    const rail=box(51.5,0.14,0.1,fenceMat,px(352),h,pz(652));envGroup.add(rail);
+  });
+}
+function buildCableCar(){
+  // 🚠 از پارک جنوب‌غرب تا جنگل و کوه‌های شمال، بالای خیابان غربی
+  const A={x:610,y:2080,h:15}, B={x:610,y:290,h:27};
+  const steel=new THREE.MeshStandardMaterial({color:0x4a5560,roughness:0.45,metalness:0.7});
+  const red=new THREE.MeshStandardMaterial({color:0xc23a2e,roughness:0.6});
+  const cableMat=new THREE.MeshBasicMaterial({color:0x22262c});
+  const heightAt=u=>A.h+(B.h-A.h)*u+Math.sin(u*Math.PI)*3.5;
+  const posAt=(u,side)=>new THREE.Vector3(px(A.x)+side,heightAt(u),pz(A.y+(B.y-A.y)*u));
+  // stations: platform + roof + big wheel
+  [A,B].forEach((st,i)=>{
+    const g=new THREE.Group();g.position.set(px(st.x),0,pz(st.y));envGroup.add(g);
+    const plat=box(9,1.1,11,new THREE.MeshStandardMaterial({color:0x9aa0a8,roughness:0.95}),0,0.55,0);g.add(plat);
+    [[-3.6,-4.4],[3.6,-4.4],[-3.6,4.4],[3.6,4.4]].forEach(([x,z])=>{
+      g.add(box(0.55,st.h,0.55,steel,x,st.h/2,z));});
+    const roof=new THREE.Mesh(new THREE.ConeGeometry(7.6,2.6,4),red);
+    roof.position.y=st.h+2.6;roof.rotation.y=Math.PI/4;roof.castShadow=true;g.add(roof);
+    const wheel=new THREE.Mesh(new THREE.TorusGeometry(2.5,0.28,8,24),steel);
+    wheel.rotation.x=Math.PI/2;wheel.position.y=st.h;wheel.castShadow=true;g.add(wheel);
+    const sign=box(6.4,1.1,0.3,new THREE.MeshBasicMaterial({color:0xffd23f}),0,st.h+0.9,i?5.2:-5.2);
+    g.add(sign);
+    colliders.push({x:st.x,y:st.y,w:90,h:110});
+  });
+  // towers
+  for(let i=1;i<6;i++){
+    const u=i/6, base=posAt(u,0), top=heightAt(u);
+    const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.75,top,8),steel);
+    pole.position.set(base.x,top/2,base.z);pole.castShadow=true;envGroup.add(pole);
+    const arm=box(5.6,0.45,0.45,steel,base.x,top+0.25,base.z);envGroup.add(arm);
+    [-2.3,2.3].forEach(side=>{
+      const sheave=new THREE.Mesh(new THREE.CylinderGeometry(0.55,0.55,0.3,12),red);
+      sheave.rotation.z=Math.PI/2;sheave.position.set(base.x+side,top,base.z);
+      sheave.castShadow=true;envGroup.add(sheave);
+    });
+    const beacon=new THREE.Mesh(new THREE.SphereGeometry(0.34,8,8),
+      new THREE.MeshBasicMaterial({color:0xff2222}));
+    beacon.position.set(base.x,top+1.05,base.z);envGroup.add(beacon);
+    (animated.beacons=animated.beacons||[]).push(beacon);
+  }
+  // cables (two directions), segmented to follow the sag curve
+  [-2.3,2.3].forEach(side=>{
+    for(let i=0;i<48;i++){
+      const p0=posAt(i/48,side), p1=posAt((i+1)/48,side);
+      const seg=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.07,p0.distanceTo(p1),5),cableMat);
+      seg.position.copy(p0).add(p1).multiplyScalar(0.5);
+      seg.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),
+        p1.clone().sub(p0).normalize());
+      envGroup.add(seg);
+    }
+  });
+  // cabins: colorful gondolas looping both ways
+  const cabinColors=[0xe23a2e,0x2a7fd6,0xffb020,0x2ea85c,0x8a4fd6,0xff6a9a,0x20b8b0,0xf2f2f2];
+  animated.cabins=[];
+  for(let i=0;i<8;i++){
+    const g=new THREE.Group();
+    const col=new THREE.MeshStandardMaterial({color:cabinColors[i],roughness:0.35,metalness:0.25});
+    const body=box(2.5,2.3,2.5,col,0,-3.1,0);g.add(body);
+    const glass=box(2.56,1.05,2.56,new THREE.MeshStandardMaterial({color:0x9fd8e8,
+      roughness:0.12,metalness:0.35,emissive:0x1a4a5a,emissiveIntensity:0.6}),0,-2.75,0);
+    g.add(glass);
+    g.add(box(2.8,0.32,2.8,steel,0,-1.82,0));            // roof
+    g.add(box(0.3,1.9,0.3,steel,0,-0.85,0));             // hanger arm
+    const roller=new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.42,0.5,10),steel);
+    roller.rotation.z=Math.PI/2;g.add(roller);
+    const lamp=new THREE.Mesh(new THREE.SphereGeometry(0.22,8,8),
+      new THREE.MeshBasicMaterial({color:0xffe9a0}));
+    lamp.position.y=-4.45;g.add(lamp);
+    envGroup.add(g);
+    animated.cabins.push({g,phase:i/8,side:i%2?2.3:-2.3,dir:i%2?-1:1,posAt});
+  }
+}
 
 // GLB enhancement layer (added when models finish loading)
 function buildGLBLayer(){
@@ -896,6 +995,10 @@ function buildGLBLayer(){
   // jungle hut + ruin in forest
   placeModel(glbGroup,'hut',350,430,6.5,0.6);
   placeModel(glbGroup,'ruin',520,250,6,2.4);
+  // 🌾 farm: barn + grain silo + gate (free countryside pack GLBs)
+  if(placeModel(glbGroup,'barn',175,420,9.5,0.35))colliders.push({x:175,y:420,w:150,h:130});
+  if(placeModel(glbGroup,'grainSilo',298,412,15,0))colliders.push({x:298,y:412,w:70,h:70});
+  placeModel(glbGroup,'farmGate',352,660,4.2,0);
   // GLB trees: forest pines, park broadleaf, beach palms
   for(let i=0;i<70;i++){
     const x=80+rnd(i*21.3)*590, y=80+rnd(i*27.7)*590;
@@ -1269,6 +1372,15 @@ function frame(now){
     }
     pos.needsUpdate=true;
   }
+  if(animated.cabins)for(const cb of animated.cabins){
+    let u=(cb.phase+t*0.011)%1; if(cb.dir<0)u=1-u;
+    const p=cb.posAt(u,cb.side);
+    cb.g.position.copy(p);
+    cb.g.rotation.z=Math.sin(t*1.4+cb.phase*20)*0.045;
+    cb.g.rotation.x=Math.sin(t*1.1+cb.phase*14)*0.03;
+  }
+  if(animated.beacons)animated.beacons.forEach((b,i)=>{
+    b.material.color.setHex(Math.sin(t*3.2+i*1.3)>0?0xff2222:0x551111);});
   clouds.children.forEach((c,i)=>{
     c.position.x+=dt*(0.7+(i%4)*0.22);
     if(c.position.x>270)c.position.x=-270;
