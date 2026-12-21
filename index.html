@@ -997,6 +997,7 @@ buildEnvDetail35();
 buildEnvDetail36();
 buildEnvDetail37();
 buildEnvDetail38();
+buildEnvDetail39();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -3702,6 +3703,70 @@ function buildEnvDetail38(){
   instanced(cBox,dark,parkChips,false);
   return {wheels:wheels.length,bars:bars.length,edges:edges.length,
     chips:chips.length,caps:caps.length,parkChips:parkChips.length};
+}
+
+// ✨ جزئیات پرچین‌های موجود پارک و لبه جنگل (بدون هیچ چیز جدید، همان
+//    جای‌گذاری buildStreetDetail): بوته‌های برگ روی تاج و بدنه، برق
+//    هرس‌شده لبه بالا، سایه پای پرچین و برگ ریخته زیر همان پرچین‌ها
+function buildEnvDetail39(){
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const tops=[],sides=[],sheens=[],shadows=[],fallen=[];
+  const greens=['#2e6e3e','#3f8a4a','#57a83e','#2a5c36','#67b84e'];
+  // همان سه ردیف پرچین موجود: پارک (y=1872)، غرب پارک (x=72)، لبه جنگل (y=722)
+  const hedges=[];
+  for(let s=90;s<780;s+=46){
+    hedges.push({x:px(s),z:pz(1872),vert:false});
+    hedges.push({x:px(72),z:pz(1850+s*0.9),vert:true});
+    hedges.push({x:px(s),z:pz(722),vert:false});
+  }
+  hedges.forEach((h,hi)=>{
+    const lx=h.vert?0:1, lz=h.vert?1:0;   // جهت طول پرچین (۴٫۲)
+    const nx=h.vert?1:0, nz=h.vert?0:1;   // جهت عمود (ضخامت ۰٫۹)
+    // بوته‌های برگ روی تاج پرچین (ارتفاع موجود ۱٫۱، مرکز ۰٫۵۵)
+    for(let q=0;q<7;q++){
+      const a=-1.8+q*0.6+(rnd(hi*31+q*7)-0.5)*0.25;
+      const c=(rnd(hi*17+q*11)-0.5)*0.5, r=0.34+rnd(hi*13+q*5)*0.2;
+      tops.push({x:h.x+lx*a+nx*c,y:1.08+rnd(hi+q)*0.12,z:h.z+lz*a+nz*c,
+        ry:rnd(hi*7+q)*3,sx:r,sy:r*0.72,sz:r,
+        color:greens[Math.floor(rnd(hi*19+q*3)*greens.length)]});
+    }
+    // بوته‌های برگ دو بدنه پرچین
+    [-1,1].forEach(sd=>{for(let q=0;q<5;q++){
+      const a=-1.65+q*0.82+(rnd(hi*23+sd*3+q*9)-0.5)*0.3;
+      const r=0.26+rnd(hi*29+q+sd)*0.16;
+      sides.push({x:h.x+lx*a+nx*sd*0.46,y:0.42+rnd(hi*37+q*2+sd)*0.45,
+        z:h.z+lz*a+nz*sd*0.46,ry:rnd(hi+q*4+sd)*3,sx:r,sy:r*0.85,sz:r,
+        color:greens[Math.floor(rnd(hi*41+q*6+sd)*greens.length)]});
+    }});
+    // برق هرس‌شده روی لبه بالای تاج
+    sheens.push({x:h.x,y:1.13,z:h.z,ry:h.vert?Math.PI/2:0,
+      sx:4.05,sy:0.05,sz:0.62});
+    // نوار سایه تیره پای پرچین روی زمین موجود
+    shadows.push({x:h.x,y:0.055,z:h.z,ry:h.vert?Math.PI/2:0,
+      sx:4.35,sy:0.02,sz:1.35});
+    // برگ‌های ریخته زیر همان پرچین
+    for(let q=0;q<4;q++){
+      const a=(rnd(hi*43+q*13)-0.5)*3.9;
+      const sd=rnd(hi*47+q*7)>0.5?1:-1;
+      const c=sd*(0.55+rnd(hi*53+q)*0.45);
+      fallen.push({x:h.x+lx*a+nx*c,y:0.065,z:h.z+lz*a+nz*c,
+        ry:rnd(hi*59+q*3)*Math.PI,sx:0.22+rnd(hi+q*17)*0.2,sy:0.015,
+        sz:0.16+rnd(hi+q*19)*0.16,
+        color:['#7a9a3a','#a8b84e','#5c7a34'][q%3]});
+    }
+  });
+  const leafMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,
+    flatShading:true});
+  instanced(new THREE.IcosahedronGeometry(1,0),leafMat,tops,false);
+  instanced(new THREE.IcosahedronGeometry(1,0),leafMat,sides,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0x6fbf5a,roughness:0.9}),
+    sheens,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0x1e4028,roughness:1,
+    transparent:true,opacity:0.55}),shadows,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}),
+    fallen,false);
+  return {hedges:hedges.length,tops:tops.length,sides:sides.length,
+    sheens:sheens.length,shadows:shadows.length,fallen:fallen.length};
 }
 
 // ================= 🚠 تله‌کابین کوهستان + 🌾 مزرعه (محیط) =================
