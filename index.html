@@ -987,6 +987,7 @@ buildEnvDetail25();
 buildEnvDetail26();
 buildEnvDetail27();
 buildEnvDetail28();
+buildEnvDetail29();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -3093,6 +3094,42 @@ function buildEnvDetail28(){
   instanced(cBox,std,seams,false);
   instanced(cBox,std,stains,false);
   instanced(cBox,std,pads,false);
+}
+
+// جزئیات سایش آسفالت خیابان‌های موجود (بدون چیز جدید): رد تیره لاستیک
+// در هر دو لاین بین چهارراه‌ها، لکه فرسودگی روی خط‌های عابر و خط ایست موجود
+function buildEnvDetail29(){
+  const tracks=[],scuffs=[];
+  const len=(BLOCK-ROAD)*S;
+  // رد لاستیک: دو لاین، هر لاین دو نوار تیره در جای چرخ‌ها
+  for(let i=0;i<=WORLD/BLOCK;i++)for(let b=0;b<WORLD/BLOCK;b++){
+    const mid=b*BLOCK+BLOCK/2;
+    [-2.4,2.4].forEach(lane=>[-0.75,0.75].forEach(off=>{
+      const c=['#23272e','#262b32','#20242a'][(i+b)%3];
+      tracks.push({x:px(i*BLOCK)+(lane+off),y:0.052,z:pz(mid),
+        sx:0.55,sy:0.015,sz:len,color:c});
+      tracks.push({x:px(mid),y:0.052,z:pz(i*BLOCK)+(lane+off),
+        sx:len,sy:0.015,sz:0.55,color:c});
+    }));
+  }
+  // فرسودگی و سایش روی همان خط‌های عابر موجود چهارراه‌ها
+  for(let cx=0;cx<=WORLD/BLOCK;cx++)for(let cy=0;cy<=WORLD/BLOCK;cy++)
+    for(let z=-3;z<=3;z++){
+      if(rnd(cx*31+cy*17+z*3+29)<0.45)continue;
+      const spots=[
+        [cx*BLOCK+z*13,cy*BLOCK-ROAD/2-10],[cx*BLOCK+z*13,cy*BLOCK+ROAD/2+10],
+        [cx*BLOCK-ROAD/2-10,cy*BLOCK+z*13],[cx*BLOCK+ROAD/2+10,cy*BLOCK+z*13]];
+      spots.forEach(([x,y],k)=>{
+        if(rnd(cx*13+cy*7+z+k*5+29)<0.4)return;
+        scuffs.push({x:px(x)+(rnd(x+y+k)-0.5)*0.4,y:0.078,z:pz(y)+(rnd(y+k*3)-0.5)*0.5,
+          ry:rnd(x*k+y)*3.14,sx:0.35+rnd(x+k)*0.4,sy:0.012,sz:0.25+rnd(y+k)*0.35,
+          color:['#3a3f46','#2e333a','#454a52'][k%3]});
+      });
+    }
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const std=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1});
+  instanced(cBox,std,tracks,false);
+  instanced(cBox,std,scuffs,false);
 }
 
 // ================= 🚠 تله‌کابین کوهستان + 🌾 مزرعه (محیط) =================
