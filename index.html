@@ -995,6 +995,7 @@ buildEnvDetail33();
 buildEnvDetail34();
 buildEnvDetail35();
 buildEnvDetail36();
+buildEnvDetail37();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -3573,6 +3574,47 @@ function buildEnvDetail36(){
   instanced(cBox,light,edges,false);
   return {joints:joints.length,chips:chips.length,
     scuffs:scuffs.length,edges:edges.length};
+}
+
+// جزئیات بولاردهای موجود گوشه چهارراه‌ها (بدون چیز جدید، همان جای‌گذاری
+// buildEnvDetail): کلاهک گنبدی و بازتابنده روی آن، نوار بازتابنده دوم،
+// حلقه سایش بدنه، فلنج پایه و پیچ‌های مهار دور آن
+function buildEnvDetail37(){
+  const caps=[],dots=[],bands=[],scuffs=[],flanges=[],bolts=[];
+  const inSea=(x,y)=>x>1900&&y>2230;
+  for(let cx=0;cx<=WORLD/BLOCK;cx++)for(let cy=0;cy<=WORLD/BLOCK;cy++){
+    [[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([sx,sy])=>{
+      const x=cx*BLOCK+sx*(ROAD/2+6), y=cy*BLOCK+sy*(ROAD/2+6);
+      if(inSea(x,y))return;
+      const bx=px(x), bz=pz(y);
+      caps.push({x:bx,y:0.845,z:bz,sx:1,sy:0.55,sz:1});
+      dots.push({x:bx,y:0.935,z:bz,sx:1,sy:0.6,sz:1});
+      bands.push({x:bx,y:0.48,z:bz,sx:1,sy:1,sz:1});
+      scuffs.push({x:bx,y:0.22,z:bz,rx:Math.PI/2,sx:1,sy:1,sz:1});
+      flanges.push({x:bx,y:0.06,z:bz,sx:1,sy:1,sz:1});
+      for(let q=0;q<4;q++){
+        const a=Math.PI/4+q*Math.PI/2;
+        bolts.push({x:bx+Math.cos(a)*0.24,y:0.115,
+          z:bz+Math.sin(a)*0.24,sx:0.035,sy:0.05,sz:0.035});
+      }
+    });
+  }
+  const dark=new THREE.MeshStandardMaterial({color:0x2c3138,roughness:0.5,
+    metalness:0.35});
+  const amber=new THREE.MeshStandardMaterial({color:0xe8b23a,roughness:0.4,
+    emissive:0x6a4a08,emissiveIntensity:0.55});
+  const red=new THREE.MeshBasicMaterial({color:0xff4438});
+  const scuff=new THREE.MeshStandardMaterial({color:0x14181e,roughness:0.9});
+  const steel=new THREE.MeshStandardMaterial({color:0x8a939e,roughness:0.35,
+    metalness:0.75});
+  instanced(new THREE.SphereGeometry(0.17,10,6),dark,caps,false);
+  instanced(new THREE.SphereGeometry(0.05,8,6),red,dots,false);
+  instanced(new THREE.CylinderGeometry(0.195,0.2,0.07,12),amber,bands,false);
+  instanced(new THREE.TorusGeometry(0.205,0.018,6,14),scuff,scuffs,false);
+  instanced(new THREE.CylinderGeometry(0.3,0.34,0.07,14),dark,flanges,false);
+  instanced(new THREE.CylinderGeometry(1,1,1,6),steel,bolts,false);
+  return {caps:caps.length,dots:dots.length,bands:bands.length,
+    scuffs:scuffs.length,flanges:flanges.length,bolts:bolts.length};
 }
 
 // ================= 🚠 تله‌کابین کوهستان + 🌾 مزرعه (محیط) =================
