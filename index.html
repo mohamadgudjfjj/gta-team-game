@@ -972,6 +972,7 @@ buildEnvDetail11();
 buildEnvDetail12();
 buildEnvDetail13();
 buildEnvDetail14();
+buildEnvDetail15();
 buildCastle();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
@@ -2112,6 +2113,69 @@ function buildEnvDetail14(){
     seams,false);
   instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}),
     slabs,false);
+}
+
+// ✨ جزئیات مسیرهای موجود پارک و جنگل (بدون هیچ چیز جدید، همان چهار
+//    مسیر buildParkPaths): سنگ‌های لبه دو طرف مسیر، درزهای عرضی روی
+//    سطح مسیر و شن‌ریزه و لکه‌های ملایم رنگی روی همان سطح موجود
+function buildEnvDetail15(){
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const edgeStones=[],joints=[],speckles=[],patches=[];
+  // همان مسیرهای موجود: [x0,y0,x1,y1] در مختصات پد
+  const paths=[[60,2235,760,2265],[335,1900,365,2560],
+               [60,60,680,92],[60,60,92,680]];
+  const nearRoad=v=>{const m=((v%BLOCK)+BLOCK)%BLOCK;
+    return m<ROAD/2+8||m>BLOCK-ROAD/2-8;};
+  paths.forEach(([x0,y0,x1,y1],pi)=>{
+    const horiz=(x1-x0)>(y1-y0);
+    const len=horiz?x1-x0:y1-y0, wid=horiz?y1-y0:x1-x0;
+    const cx=(x0+x1)/2, cy=(y0+y1)/2;
+    // سنگ لبه: قطعه‌های کوتاه با رنگ و چرخش جزئی متفاوت، دو لبه مسیر
+    for(let t=14;t<len-10;t+=23){
+      const along=(horiz?x0:y0)+t;
+      if(nearRoad(along))continue; // روی تقاطع خیابان سنگ نگذار
+      [-1,1].forEach(sd=>{
+        const off=sd*(wid/2-2.5), seed=pi*977+t*1.31+sd*7;
+        const gx=horiz?along:cx+off, gy=horiz?cy+off:along;
+        edgeStones.push({x:px(gx),y:0.1,z:pz(gy),
+          ry:(horiz?0:Math.PI/2)+(rnd(seed)-0.5)*0.09,
+          sx:2.05,sy:0.17,sz:0.34,
+          color:['#b8ab8e','#a89a7c','#c4b89c','#9c8f72']
+            [Math.floor(rnd(seed*1.7)*4)]});
+      });
+    }
+    // درز عرضی روی سطح مسیر، هر چند قدم
+    for(let t=46;t<len-20;t+=46){
+      const along=(horiz?x0:y0)+t;
+      if(nearRoad(along))continue;
+      const gx=horiz?along:cx, gy=horiz?cy:along;
+      joints.push({x:px(gx),y:0.068,z:pz(gy),
+        sx:horiz?0.13:wid*S-0.35,sy:0.018,sz:horiz?wid*S-0.35:0.13});
+    }
+    // شن‌ریزه و لکه رنگی ملایم روی همان سطح مسیر موجود
+    for(let i=0;i<110;i++){
+      const seed=pi*331+i*3.77;
+      const along=(horiz?x0:y0)+16+rnd(seed)*(len-32);
+      if(nearRoad(along))continue;
+      const off=(rnd(seed*1.9)-0.5)*(wid-11);
+      const gx=horiz?along:cx+off, gy=horiz?cy+off:along;
+      const big=i%6===0;
+      (big?patches:speckles).push({x:px(gx),y:big?0.062:0.066,z:pz(gy),
+        ry:rnd(seed*2.7)*Math.PI,
+        sx:big?0.85+rnd(seed*3.1)*0.9:0.14+rnd(seed*3.1)*0.2,
+        sy:0.014,sz:big?0.5+rnd(seed*4.3)*0.6:0.1+rnd(seed*4.3)*0.16,
+        color:big?['#cdbb96','#c2ad84','#d6c7a4'][i%3]
+                 :['#a89878','#8f8064','#e2d4b2','#b5a482'][i%4]});
+    }
+  });
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}),
+    edgeStones,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0x8a7a5c,roughness:1}),
+    joints,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}),
+    speckles,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}),
+    patches,false);
 }
 
 // ================= 🚠 تله‌کابین کوهستان + 🌾 مزرعه (محیط) =================
