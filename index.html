@@ -1014,6 +1014,7 @@ buildEnvDetail52();
 buildEnvDetail53();
 buildEnvDetail54();
 buildEnvDetail55();
+buildEnvDetail56();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -4877,6 +4878,65 @@ function buildEnvDetail55(){
   return {bezels:bezels.length,leds:leds.length,frames:frames.length,
     caps:caps.length,hinges:hinges.length,conduits:conduits.length,
     clamps:clamps.length};
+}
+
+// جزئیات چراغ خیابان موجود: فلنج و پیچ پایه، دریچه دسترسی، مهار بازو،
+//    عدسی زیر سر چراغ و کلاهک حسگر نور
+function buildEnvDetail56(){
+  const flanges=[],bolts=[],panels=[],braces=[],lenses=[],lensDots=[],sensors=[];
+  const inSea=(x,y)=>x>1900&&y>2230;
+  for(let i=0;i<=WORLD/BLOCK;i++)for(let s=55;s<WORLD;s+=82){
+    const m=s%BLOCK; if(m<66||m>BLOCK-66)continue;
+    if(Math.floor(s/82)%2!==0)continue;
+    [[i*BLOCK,s,1],[s,i*BLOCK,0]].forEach(([cx,cy,vert])=>{
+      const sd=(i+Math.floor(s/82))%2?1:-1, off=sd*(ROAD/2+10);
+      const x=vert?cx+off:cx, y=vert?cy:cy+off;
+      if(inSea(x,y))return;
+      const gx=px(x), gz=pz(y);
+      const dirx=vert?-sd:0, dirz=vert?0:-sd;
+      const ry=vert?0:Math.PI/2;
+      // فلنج پایه + چهار پیچ دور آن
+      flanges.push({x:gx,y:0.09,z:gz,sx:1,sy:1,sz:1});
+      [[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([a,b])=>
+        bolts.push({x:gx+a*0.2,y:0.2,z:gz+b*0.2,sx:1,sy:1,sz:1}));
+      // دریچه دسترسی پایین تیر، رو به پیاده‌رو
+      panels.push({x:gx-dirx*0.14,y:0.85,z:gz-dirz*0.14,ry,
+        sx:0.05,sy:0.55,sz:0.24});
+      // مهار قطری بین تیر و بازوی موجود
+      braces.push({x:gx+dirx*0.55,y:5.55,z:gz+dirz*0.55,
+        rx:vert?0:dirz*0.72,rz:vert?-dirx*0.72:0,sx:1,sy:1.35,sz:1});
+      // عدسی روشن زیر سر چراغ + نقطه‌های LED روی آن
+      const hx=gx+dirx*1.6, hz=gz+dirz*1.6;
+      lenses.push({x:hx,y:5.7,z:hz,ry,sx:0.72,sy:0.05,sz:0.3});
+      [-0.24,0,0.24].forEach(t=>[-0.08,0.08].forEach(u=>
+        lensDots.push({x:hx+(vert?t:u),y:5.66,z:hz+(vert?u:t),
+          sx:1,sy:1,sz:1})));
+      // کلاهک حسگر نور روی سر چراغ
+      sensors.push({x:hx-dirx*0.25,y:5.98,z:hz-dirz*0.25,sx:1,sy:1,sz:1});
+    });
+  }
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const darkMetal=new THREE.MeshStandardMaterial({color:0x2a3038,
+    roughness:0.45,metalness:0.65});
+  instanced(new THREE.CylinderGeometry(0.32,0.38,0.18,10),darkMetal,
+    flanges,false);
+  instanced(new THREE.CylinderGeometry(0.045,0.045,0.1,6),
+    new THREE.MeshStandardMaterial({color:0x9aa4ae,roughness:0.3,
+      metalness:0.85}),bolts,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0x3a424c,
+    roughness:0.5,metalness:0.6}),panels,false);
+  instanced(new THREE.CylinderGeometry(0.035,0.035,1,5),darkMetal,
+    braces,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xfff2c8,
+    roughness:0.25,emissive:0xffd98a,emissiveIntensity:0.85}),lenses,false);
+  instanced(new THREE.SphereGeometry(0.035,6,5),
+    new THREE.MeshBasicMaterial({color:0xfff6da}),lensDots,false);
+  instanced(new THREE.CylinderGeometry(0.07,0.09,0.12,8),
+    new THREE.MeshStandardMaterial({color:0x4a6a8a,roughness:0.4}),
+    sensors,false);
+  return {flanges:flanges.length,bolts:bolts.length,panels:panels.length,
+    braces:braces.length,lenses:lenses.length,lensDots:lensDots.length,
+    sensors:sensors.length};
 }
 
 // ================= 🚠 تله‌کابین کوهستان + 🌾 مزرعه (محیط) =================
