@@ -1010,6 +1010,7 @@ buildEnvDetail48();
 buildEnvDetail49();
 buildEnvDetail50();
 buildEnvDetail51();
+buildEnvDetail52();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -4580,6 +4581,76 @@ function buildEnvDetail51(){
   instanced(cBox,mat,grain,false);
   return {arcs:arcs.length,oils:oils.length,patches:patches.length,
     tarEdges:tarEdges.length,grain:grain.length};
+}
+
+
+// ✨ جزئیات ۵۲ محیط موجود: سطح بام همان ساختمان‌های موجود شهر (همان
+//    جای‌گذاری buildCityBlocks، بدون ساختمان/چیز جدید): درزهای شبکه‌ای
+//    پوشش بام، لبه فلزی روشن دور بام، لکه آب‌ماندگی، شن‌ریزه و خروجی آب
+function buildEnvDetail52(){
+  const seams=[],flashing=[],stains=[],gravel=[],drains=[];
+  for(let bx=0;bx<WORLD/BLOCK;bx++)for(let by=0;by<WORLD/BLOCK;by++){
+    const cx=bx*BLOCK+BLOCK/2, cy=by*BLOCK+BLOCK/2;
+    const inForest=cx<700&&cy<700, inPark=cx<800&&cy>1850,
+          inBeach=cx>1900&&cy>1900, inDowntown=cx>1850&&cy<800;
+    if(inForest||inPark||inBeach)continue;
+    for(let lx=0;lx<2;lx++)for(let ly=0;ly<2;ly++){
+      const seed=bx*131+by*57+lx*17+ly*7;
+      if(inDowntown&&(lx+ly)%2===1)continue;
+      if(rnd(seed*3.1)<0.06)continue;
+      const bw=88+rnd(seed)*18, bh=88+rnd(seed*1.7)*18;
+      const x=bx*BLOCK+105+lx*115+(rnd(seed*2.3)-0.5)*8;
+      const y=by*BLOCK+105+ly*115+(rnd(seed*2.9)-0.5)*8;
+      const nearCenter=Math.hypot(cx-1300,cy-1300)<520;
+      const h=inDowntown?20+rnd(seed*4.1)*24
+             :nearCenter?13+rnd(seed*4.1)*17
+             :7+rnd(seed*4.1)*11;
+      const X=px(x), Z=pz(y), W=bw*S, D=bh*S, top=h+0.37;
+      // درزهای شبکه‌ای پوشش بام
+      for(let q=-1;q<=1;q++){
+        seams.push({x:X+q*W/4,y:top,z:Z,sx:0.09,sy:0.02,sz:D-0.5,color:'#262c36'});
+        seams.push({x:X,y:top,z:Z+q*D/4,sx:W-0.5,sy:0.02,sz:0.09,color:'#262c36'});
+      }
+      // لبه فلزی روشن دور بام موجود
+      [[0,-D/2,W,0.16],[0,D/2,W,0.16],[-W/2,0,0.16,D],[W/2,0,0.16,D]]
+        .forEach(([ox,oz,sw,sd])=>flashing.push(
+          {x:X+ox,y:top+0.02,z:Z+oz,sx:sw,sy:0.07,sz:sd,color:'#9aa6b4'}));
+      // لکه آب‌ماندگی و نم روی بام
+      for(let q=0;q<3;q++){
+        stains.push({x:X+(rnd(seed+q*13)-0.5)*W*0.7,y:top+0.012,
+          z:Z+(rnd(seed+q*17)-0.5)*D*0.7,ry:rnd(seed+q*19)*Math.PI,
+          sx:0.9+rnd(seed+q*23)*1.6,sy:0.015,sz:0.7+rnd(seed+q*29)*1.2,
+          color:q?'#2e3642':'#39434f'});
+      }
+      // شن‌ریزه روشن پخش روی پوشش بام
+      for(let q=0;q<10;q++){
+        const r=0.05+rnd(seed+q*31)*0.07;
+        gravel.push({x:X+(rnd(seed+q*37)-0.5)*(W-1),y:top+0.03,
+          z:Z+(rnd(seed+q*41)-0.5)*(D-1),ry:rnd(seed+q*43)*3,
+          sx:r,sy:r*0.6,sz:r*0.85,
+          color:['#8a939e','#a39a8a','#767f8a'][q%3]});
+      }
+      // خروجی آب گوشه بام: قاب تیره + شیارها
+      const dx=(rnd(seed*47)>0.5?1:-1)*(W/2-0.55),
+            dz=(rnd(seed*53)>0.5?1:-1)*(D/2-0.55);
+      drains.push({x:X+dx,y:top+0.02,z:Z+dz,sx:0.62,sy:0.04,sz:0.62,color:'#20262f'});
+      for(let gI=-1;gI<=1;gI++)drains.push(
+        {x:X+dx+gI*0.16,y:top+0.05,z:Z+dz,sx:0.06,sy:0.02,sz:0.48,color:'#6a7684'});
+    }
+  }
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const mat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1});
+  instanced(cBox,mat,seams,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,
+    roughness:0.45,metalness:0.55}),flashing,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,
+    roughness:0.4,transparent:true,opacity:0.6}),stains,false);
+  instanced(new THREE.DodecahedronGeometry(1,0),
+    new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,
+      flatShading:true}),gravel,false);
+  instanced(cBox,mat,drains,false);
+  return {seams:seams.length,flashing:flashing.length,stains:stains.length,
+    gravel:gravel.length,drains:drains.length};
 }
 
 // ================= 🚠 تله‌کابین کوهستان + 🌾 مزرعه (محیط) =================
