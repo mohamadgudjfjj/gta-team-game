@@ -999,6 +999,7 @@ buildEnvDetail37();
 buildEnvDetail38();
 buildEnvDetail39();
 buildEnvDetail40();
+buildEnvDetail41();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -3820,6 +3821,91 @@ function buildEnvDetail40(){
     chips,false);
   return {stripes:si,scuffs:scuffs.length,cracks:cracks.length,
     beads:beads.length,chips:chips.length};
+}
+
+// ✨ جزئیات ۴۱ محیط موجود: چراغ جلو/عقب، جلوپنجره، سپر، آینه، قالپاق،
+//    درز و دستگیره در، پلاک، شیشه جلو/عقب، سقف هم‌رنگ بدنه، نوار کناری،
+//    اگزوز و سایه زیر همان ماشین‌های پارک‌شده موجود کنار خیابان‌ها
+//    (بدون هیچ چیز جدید، همان جای‌گذاری buildStreetDetail)
+function buildEnvDetail41(){
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const heads=[],tails=[],grilles=[],bumpers=[],mirrors=[],hubs=[],
+        seams=[],handles=[],plates=[],shields=[],roofs=[],stripes=[],
+        exhausts=[],shadows=[];
+  const inSea=(x,y)=>x>1900&&y>2230;
+  const carCols=['#e63946','#457b9d','#f4a261','#2a9d8f','#e9c46a','#c9ced6','#3a4a63','#e58ab0','#8a8f98','#ffffff'];
+  let cars=0;
+  for(let i=0;i<=WORLD/BLOCK;i++)for(let s=95;s<WORLD;s+=118){
+    const m=s%BLOCK; if(m<78||m>BLOCK-78)continue;
+    [[i*BLOCK,s,1],[s,i*BLOCK,0]].forEach(([cx,cy,vert],k)=>{
+      const seed=i*733+s*0.53+k*37;
+      if(rnd(seed)>0.72)return;
+      const sd=rnd(seed*2)>0.5?1:-1, off=sd*(ROAD/2-13);
+      const x=vert?cx+off:cx, y=vert?cy:cy+off;
+      if(inSea(x,y))return;
+      cars++;
+      const ry=vert?Math.PI/2:0, col=carCols[Math.floor(rnd(seed*3)*carCols.length)];
+      const gx=px(x), gz=pz(y), cs=Math.cos(ry), sn=Math.sin(ry);
+      // مختصات محلی ماشین (lx در طول بدنه ۴٫۴، lz در عرض ۱٫۹) به جهانی
+      const put=(list,lx,yy,lz,sx,sy,sz,color)=>{
+        const it={x:gx+lx*cs+lz*sn,y:yy,z:gz-lx*sn+lz*cs,ry,sx,sy,sz};
+        if(color!==undefined)it.color=color;
+        list.push(it);
+      };
+      [-0.62,0.62].forEach(lz=>{
+        put(heads,2.21,0.68,lz,0.07,0.22,0.44);       // چراغ جلو
+        put(tails,-2.21,0.68,lz,0.07,0.2,0.44);       // چراغ عقب
+        put(mirrors,0.82,1.38,lz>0?1.04:-1.04,0.3,0.18,0.1); // آینه بغل
+      });
+      put(grilles,2.21,0.52,0,0.07,0.3,0.72);         // جلوپنجره
+      [2.24,-2.24].forEach(lx=>{
+        put(bumpers,lx,0.36,0,0.14,0.24,1.94);        // سپر جلو/عقب
+        put(plates,lx+(lx>0?0.09:-0.09),0.38,0,0.03,0.24,0.64); // پلاک
+      });
+      [[1.5,0.94],[1.5,-0.94],[-1.5,0.94],[-1.5,-0.94]].forEach(([lx,lz])=>{
+        const [wx,wz]=[gx+lx*cs+lz*sn,gz-lx*sn+lz*cs];
+        hubs.push({x:wx,y:0.42,z:wz,rx:vert?0:Math.PI/2,rz:vert?Math.PI/2:0,
+          sx:1,sy:1,sz:1});                            // قالپاق چرخ موجود
+      });
+      [-0.956,0.956].forEach(lz=>{
+        [-0.95,0.05,1.0].forEach(lx=>
+          put(seams,lx,0.62,lz,0.045,0.6,0.02));       // درز درها
+        [-0.55,0.55].forEach(lx=>
+          put(handles,lx,0.84,lz,0.3,0.06,0.035));    // دستگیره در
+        put(stripes,0,0.44,lz,3.7,0.1,0.02);          // نوار کناری بدنه
+      });
+      put(shields,0.87,1.32,0,0.05,0.52,1.42);        // شیشه جلو کابین موجود
+      put(shields,-1.27,1.32,0,0.05,0.52,1.42);       // شیشه عقب
+      put(roofs,-0.2,1.66,0,1.95,0.07,1.62,col);      // سقف هم‌رنگ بدنه
+      put(exhausts,-2.32,0.2,0.58,0.2,0.13,0.13);     // اگزوز
+      put(shadows,0,0.06,0,4.75,0.012,2.25);          // سایه زیر ماشین
+    });
+  }
+  const std=(c,r=0.8)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xfff3c4,roughness:0.25,
+    emissive:0xffdf8a,emissiveIntensity:0.55}),heads,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xd81f2a,roughness:0.3,
+    emissive:0xa30d18,emissiveIntensity:0.7}),tails,false);
+  instanced(cBox,std(0x22262c,0.6),grilles,false);
+  instanced(cBox,std(0x9aa2ac,0.45),bumpers,false);
+  instanced(cBox,std(0x2c3138,0.5),mirrors,false);
+  instanced(new THREE.CylinderGeometry(0.2,0.2,0.37,12),
+    new THREE.MeshStandardMaterial({color:0xd7dde6,roughness:0.3,metalness:0.6}),
+    hubs,false);
+  instanced(cBox,std(0x30363e,0.9),seams,false);
+  instanced(cBox,std(0xc8cfd8,0.35),handles,false);
+  instanced(cBox,std(0xf4f7fa,0.5),plates,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0x9fd4ec,roughness:0.12,
+    metalness:0.25,emissive:0x5d93b5,emissiveIntensity:0.35}),shields,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.35,
+    metalness:0.35}),roofs,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xe8edf2,roughness:0.4,
+    transparent:true,opacity:0.75}),stripes,false);
+  instanced(cBox,std(0x565e66,0.4),exhausts,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0x14181e,roughness:1,
+    transparent:true,opacity:0.42}),shadows,false);
+  return {cars,heads:heads.length,tails:tails.length,hubs:hubs.length,
+    seams:seams.length,handles:handles.length,plates:plates.length};
 }
 
 // ================= 🚠 تله‌کابین کوهستان + 🌾 مزرعه (محیط) =================
