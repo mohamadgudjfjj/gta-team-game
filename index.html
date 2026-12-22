@@ -1009,6 +1009,7 @@ buildEnvDetail47();
 buildEnvDetail48();
 buildEnvDetail49();
 buildEnvDetail50();
+buildEnvDetail51();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -4516,6 +4517,69 @@ function buildEnvDetail50(){
       flatShading:true}),grit,false);
   return {slabs:slabs.length,drains:drains.length,grates:grates.length,
     moss:moss.length,damp:damp.length,grit:grit.length};
+}
+
+// ✨ جزئیات ۵۱ محیط موجود: کف وسط همان چهارراه‌های موجود (بدون چیز
+//    جدید): رد قوسی چرخش لاستیک در چهار گوشه، لکه روغن وسط، وصله
+//    آسفالت با حاشیه قیری و دانه‌بندی روشن روی همان آسفالت چهارراه
+function buildEnvDetail51(){
+  const arcs=[],oils=[],patches=[],tarEdges=[],grain=[];
+  for(let cx=0;cx<=WORLD/BLOCK;cx++)for(let cy=0;cy<=WORLD/BLOCK;cy++){
+    const X=px(cx*BLOCK), Z=pz(cy*BLOCK), seed=cx*811+cy*397;
+    if(cx*BLOCK>1900&&cy*BLOCK>2230)continue; // دریا/ساحل موجود
+    // رد چرخش لاستیک: قوس قطعه‌قطعه دور هر گوشه چهارراه موجود
+    [[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([sx,sz],k)=>{
+      if(rnd(seed+k*7)<0.2)return;
+      const r=2.6+rnd(seed+k*11)*0.9;
+      for(let q=0;q<5;q++){
+        const a=(q+0.5)/5*Math.PI/2;
+        arcs.push({x:X+sx*(4.4-Math.cos(a)*r),y:0.06,
+          z:Z+sz*(4.4-Math.sin(a)*r),
+          ry:Math.atan2(sz*Math.cos(a),sx*Math.sin(a)),
+          sx:0.34,sy:0.012,sz:r*0.34,
+          color:q%2?'#22262d':'#2a2f37'});
+      }
+    });
+    // لکه روغن تیره وسط چهارراه، گاهی دو لکه
+    const nOil=rnd(seed*3)>0.4?2:1;
+    for(let q=0;q<nOil;q++){
+      oils.push({x:X+(rnd(seed+q*13)-0.5)*3.4,y:0.062,
+        z:Z+(rnd(seed+q*17)-0.5)*3.4,ry:rnd(seed+q*19)*Math.PI,
+        sx:0.7+rnd(seed+q*23)*0.9,sy:0.012,
+        sz:0.5+rnd(seed+q*29)*0.7,
+        color:q?'#1c2026':'#232830'});
+    }
+    // وصله آسفالت مستطیلی با حاشیه قیری، در یک ربع چهارراه
+    if(rnd(seed*5)>0.35){
+      const qx=(rnd(seed*7)>0.5?1:-1)*2.2, qz=(rnd(seed*11)>0.5?1:-1)*2.2;
+      const w=1.7+rnd(seed*13)*1.1, d=1.3+rnd(seed*17)*0.9;
+      patches.push({x:X+qx,y:0.058,z:Z+qz,sx:w,sy:0.012,sz:d,
+        color:['#31363f','#383e47','#2c313a'][Math.floor(rnd(seed*19)*3)]});
+      [[0,-d/2,w,0.09],[0,d/2,w,0.09],[-w/2,0,0.09,d],[w/2,0,0.09,d]]
+        .forEach(([ox,oz,sw,sd])=>tarEdges.push(
+          {x:X+qx+ox,y:0.066,z:Z+qz+oz,sx:sw,sy:0.012,sz:sd,
+           color:'#1d2127'}));
+    }
+    // دانه‌بندی روشن سطح آسفالت وسط چهارراه
+    for(let q=0;q<8;q++){
+      grain.push({x:X+(rnd(seed+q*31)-0.5)*7.6,y:0.064,
+        z:Z+(rnd(seed+q*37)-0.5)*7.6,ry:rnd(seed+q*41)*Math.PI,
+        sx:0.14+rnd(seed+q*43)*0.26,sy:0.012,
+        sz:0.1+rnd(seed+q*47)*0.2,
+        color:['#4a525e','#5d6672','#3d444e'][q%3]});
+    }
+  }
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const mat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1});
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,
+    roughness:1,transparent:true,opacity:0.55}),arcs,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,
+    roughness:0.35,transparent:true,opacity:0.65}),oils,false);
+  instanced(cBox,mat,patches,false);
+  instanced(cBox,mat,tarEdges,false);
+  instanced(cBox,mat,grain,false);
+  return {arcs:arcs.length,oils:oils.length,patches:patches.length,
+    tarEdges:tarEdges.length,grain:grain.length};
 }
 
 // ================= 🚠 تله‌کابین کوهستان + 🌾 مزرعه (محیط) =================
