@@ -1053,6 +1053,7 @@ buildEnvDetail91();
 buildEnvDetail92();
 buildEnvDetail93();
 buildEnvDetail94();
+buildEnvDetail95();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -7729,6 +7730,57 @@ function buildEnvDetail94(){
     roughness:0.95}),faded,false);
   instanced(cBox,new THREE.MeshBasicMaterial({color:0xffffff}),specks,false);
   return {parts:chips.length+faded.length+specks.length};
+}
+
+// جزئیات ۹۵ محیط موجود: فقط همان ۸ کابین متحرک تله‌کابین موجود
+//    (buildCableCar، چیز جدیدی اضافه نمی‌شود): قاب و میله‌های عمودی
+//    پنجره چهار طرف، نوار پایین بدنه و لبه سقف، ستون گوشه، دستگیره در
+//    و طوق بازوی آویز؛ برای هر کابین یک InstancedMesh تا روی گوشی سبک بماند
+function buildEnvDetail95(){
+  if(!animated.cabins||!animated.cabins.length)return {parts:0};
+  const dark='#26303a', light='#f2f5f7', steel='#8a95a2';
+  const parts=[];
+  const add=(x,y,z,sx,sy,sz,color)=>parts.push({x,y,z,sx,sy,sz,color});
+  // نوار پایین بدنه و لبه روشن سقف همان کابین
+  add(0,-4.08,0,2.58,0.2,2.58,dark);
+  add(0,-4.22,0,2.34,0.1,2.34,steel);
+  add(0,-1.94,0,2.88,0.1,2.88,light);
+  // ریل بالا و آستانه پایین نوار شیشه‌ای موجود (مرکز ۲٫۷۵-)
+  add(0,-2.2,0,2.62,0.09,2.62,dark);
+  add(0,-3.3,0,2.62,0.09,2.62,dark);
+  // میله‌های عمودی پنجره و ستون گوشه‌ها، هر چهار طرف
+  [-1,1].forEach(sd=>{
+    [-0.62,0,0.62].forEach(off=>{
+      add(off,-2.75,sd*1.29,0.07,1.02,0.05,dark);
+      add(sd*1.29,-2.75,off,0.05,1.02,0.07,dark);
+    });
+    [-1,1].forEach(sd2=>{
+      add(sd*1.24,-3.1,sd2*1.24,0.13,2.26,0.13,dark);
+    });
+    // درز در و دستگیره روی دو طرف روبه‌رو
+    add(0,-3.68,sd*1.27,0.05,0.72,0.04,dark);
+    add(0.22,-3.62,sd*1.3,0.3,0.06,0.06,light);
+  });
+  // طوق بازوی آویز و درپوش دو سر قرقره موجود
+  add(0,-1.35,0,0.44,0.22,0.44,steel);
+  add(-0.28,0,0,0.08,0.3,0.3,light);
+  add(0.28,0,0,0.08,0.3,0.3,light);
+  const geo=new THREE.BoxGeometry(1,1,1);
+  const mat=new THREE.MeshStandardMaterial({color:0xffffff,
+    roughness:0.45,metalness:0.35});
+  const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),
+        v=new THREE.Vector3(),sc=new THREE.Vector3(),col=new THREE.Color();
+  animated.cabins.forEach(cb=>{
+    const m=new THREE.InstancedMesh(geo,mat,parts.length);
+    parts.forEach((p,i)=>{
+      v.set(p.x,p.y,p.z);sc.set(p.sx,p.sy,p.sz);
+      m4.compose(v,q,sc);m.setMatrixAt(i,m4);
+      m.setColorAt(i,col.set(p.color));
+    });
+    if(m.instanceColor)m.instanceColor.needsUpdate=true;
+    m.castShadow=true;cb.g.add(m);
+  });
+  return {parts:parts.length*animated.cabins.length};
 }
 
 function buildFarm(){
