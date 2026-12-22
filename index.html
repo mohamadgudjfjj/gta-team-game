@@ -1055,6 +1055,7 @@ buildEnvDetail93();
 buildEnvDetail94();
 buildEnvDetail95();
 buildEnvDetail96();
+buildEnvDetail97();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -7852,6 +7853,78 @@ function buildEnvDetail96(){
   instanced(cBox,std(0xe8edf2,0.4),dividers,false);
   return {cars,pillars:pillars.length,chrome:chrome.length,
     arches:arches.length,sidewalls:sidewalls.length};
+}
+
+// ✨ جزئیات ۹۷ محیط موجود: محوطه پای همان ۱۲ خانه موجود جنوب شهر
+//    (همان جای‌گذاری buildGLBLayer، بدون هیچ چیز جدید): سنگفرش
+//    قطعه‌قطعه با سایه‌های گرم متناوب، درزها، قاب جدول دور محوطه،
+//    سنگ‌های گوشه، آب‌روهای ریز لبه، برگ ریخته، بوته‌چمن لبه‌ها،
+//    خرده‌سنگ و سایه نرم زیر محوطه هر خانه
+function buildEnvDetail97(){
+  const slabs=[],joints=[],borders=[],corners=[],drains=[],
+        leaves=[],tufts=[],grit=[],shadows=[];
+  const shades=['#c9bda6','#bcae94','#d6cbb4','#b0a186'];
+  const leafCols=['#c98a3a','#a86a2e','#d9a84e','#8a9a4a'];
+  for(let i=0;i<12;i++){
+    const x=150+(i%6)*118, y=2010+Math.floor(i/6)*450;
+    const cx=px(x), cz=pz(y), H=5.6;
+    shadows.push({x:cx+0.35,y:0.032,z:cz+0.35,sx:H*2+0.9,sy:0.02,sz:H*2+0.9});
+    for(let a=0;a<4;a++)for(let b=0;b<4;b++)
+      slabs.push({x:cx-H+(a+0.5)*(H*2/4),y:0.05,z:cz-H+(b+0.5)*(H*2/4),
+        sx:H*2/4-0.09,sy:0.055,sz:H*2/4-0.09,
+        color:shades[(a+b+i)%4]});
+    for(let k=1;k<4;k++){
+      const off=-H+k*(H*2/4);
+      joints.push({x:cx+off,y:0.082,z:cz,sx:0.07,sy:0.02,sz:H*2-0.2});
+      joints.push({x:cx,y:0.082,z:cz+off,sx:H*2-0.2,sy:0.02,sz:0.07});
+    }
+    [[0,-H,0],[0,H,0],[-H,0,1],[H,0,1]].forEach(([dx,dz,vert])=>
+      borders.push({x:cx+dx,y:0.11,z:cz+dz,ry:vert?Math.PI/2:0,
+        sx:H*2+0.55,sy:0.22,sz:0.42}));
+    [[-H,-H],[H,-H],[-H,H],[H,H]].forEach(([dx,dz])=>
+      corners.push({x:cx+dx,y:0.2,z:cz+dz,ry:Math.PI/4,
+        sx:0.72,sy:0.4,sz:0.72}));
+    for(let k=-3;k<=3;k++){
+      const off=k*(H*2/7);
+      drains.push({x:cx+off,y:0.23,z:cz-H,sx:0.5,sy:0.03,sz:0.3});
+      drains.push({x:cx+off,y:0.23,z:cz+H,sx:0.5,sy:0.03,sz:0.3});
+      drains.push({x:cx-H,y:0.23,z:cz+off,sx:0.3,sy:0.03,sz:0.5});
+      drains.push({x:cx+H,y:0.23,z:cz+off,sx:0.3,sy:0.03,sz:0.5});
+    }
+    for(let k=0;k<26;k++)
+      leaves.push({x:cx-H+0.4+rnd(i*71+k*7)*(H*2-0.8),y:0.1,
+        z:cz-H+0.4+rnd(i*53+k*11)*(H*2-0.8),ry:rnd(k*3+i)*3.1,
+        sx:0.34+rnd(k+i)*0.24,sy:0.04,sz:0.22,
+        color:leafCols[k%4]});
+    for(let k=0;k<22;k++){
+      const side=k%4, off=-H+0.5+rnd(i*37+k*13)*(H*2-1);
+      const gx=side<2?cx+off:cx+(side===2?-H-0.45:H+0.45);
+      const gz=side<2?cz+(side===0?-H-0.45:H+0.45):cz+off;
+      tufts.push({x:gx,y:0.22,z:gz,ry:rnd(k*5+i)*3.1,
+        sx:0.42,sy:0.44,sz:0.42,
+        color:k%3?'#5d8a3c':'#7aa84e'});
+    }
+    for(let k=0;k<18;k++)
+      grit.push({x:cx-H+0.5+rnd(i*61+k*17)*(H*2-1),y:0.1,
+        z:cz-H+0.5+rnd(i*43+k*19)*(H*2-1),ry:rnd(k+i*2)*3,
+        sx:0.16+rnd(k*3+i)*0.22,sy:0.05,sz:0.16,
+        color:k%3?'#8a7d68':'#d8d2c2'});
+  }
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const std=(c,r=0.95)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+  instanced(cBox,new THREE.MeshBasicMaterial({color:0x1a2028,
+    transparent:true,opacity:0.22}),shadows,false);
+  instanced(cBox,std(0xffffff,0.92),slabs,false);
+  instanced(cBox,std(0x6a5f4c,1),joints,false);
+  instanced(cBox,std(0x7d7260,0.95),borders,false);
+  instanced(cBox,std(0x9a8d76,0.9),corners,false);
+  instanced(cBox,std(0x3a352c,0.7),drains,false);
+  instanced(cBox,std(0xffffff,1),leaves,false);
+  instanced(new THREE.ConeGeometry(0.5,1,6),std(0xffffff,1),tufts,false);
+  instanced(cBox,std(0xffffff,1),grit,false);
+  return {houses:12,parts:slabs.length+joints.length+borders.length+
+    corners.length+drains.length+leaves.length+tufts.length+
+    grit.length+shadows.length};
 }
 
 function buildFarm(){
