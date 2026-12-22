@@ -1062,6 +1062,7 @@ buildEnvDetail100();
 buildEnvDetail101();
 buildEnvDetail102();
 buildEnvDetail103();
+buildEnvDetail104();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -8328,6 +8329,122 @@ function buildEnvDetail103(){
   instanced(new THREE.ConeGeometry(0.22,0.45,6),std,tufts,false);
   return {joints:joints.length,patches:patches.length,
     pebbles:pebbles.length,leaves:leaves.length,tufts:tufts.length};
+}
+
+// جزئیات ۱۰۴ محیط موجود: فقط همان تیرهای برق موجود دو خیابان اصلی
+// (buildStreetDetail) — بازوی چوبی و مهاربند، مقره، سیم‌های آویخته بین
+// همان تیرها، نوار هشدار، طوق بتنی و پیچ پایه، سنگریزه و سایه پای تیر؛
+// هیچ تیر یا چیز جدیدی اضافه نمی‌شود.
+function buildEnvDetail104(){
+  const arms=[],braces=[],insulators=[],caps=[],bands=[],collars=[],
+        bolts=[],wires=[],gravel=[],shadows=[],tufts=[];
+  // همان چهار ردیف تیر موجود: دو خیابان ۶۵۰ و ۱۹۵۰، هر ۱۹۰ واحد
+  const lines=[];
+  [650,1950].forEach(ax=>{
+    const v=[],h=[];
+    for(let s=120;s<WORLD;s+=190){
+      v.push({x:px(ax+ROAD/2+16),z:pz(s),vert:true});
+      h.push({x:px(s),z:pz(ax-ROAD/2-16),vert:false});
+    }
+    lines.push(v,h);
+  });
+  lines.forEach((line,li)=>{
+    line.forEach((p,pi)=>{
+      const seed=li*100+pi*7.31;
+      // دو بازوی چوبی عمود بر جهت ردیف + مهاربند مورب زیر بازوی بالا
+      arms.push({x:p.x,y:7.9,z:p.z,ry:p.vert?0:Math.PI/2,
+        sx:2.5,sy:0.16,sz:0.18,color:'#5a4630'});
+      arms.push({x:p.x,y:7.15,z:p.z,ry:p.vert?0:Math.PI/2,
+        sx:1.8,sy:0.13,sz:0.15,color:'#4e3c28'});
+      [-1,1].forEach(sd=>{
+        braces.push({x:p.x+(p.vert?sd*0.55:0),y:7.45,
+          z:p.z+(p.vert?0:sd*0.55),
+          rz:p.vert?sd*0.72:0,rx:p.vert?0:-sd*0.72,
+          sx:0.07,sy:1.45,sz:0.07,color:'#3a3f46'});
+      });
+      // مقره‌های شیشه‌ای روی دو سر و وسط بازوها
+      [-1.05,0,1.05].forEach(off=>{
+        insulators.push({x:p.x+(p.vert?off:0),y:8.12,
+          z:p.z+(p.vert?0:off),sx:1,sy:1,sz:1,
+          color:pi%2?'#7fc4c9':'#9ad4d8'});
+      });
+      [-0.75,0.75].forEach(off=>{
+        insulators.push({x:p.x+(p.vert?off:0),y:7.34,
+          z:p.z+(p.vert?0:off),sx:0.8,sy:0.8,sz:0.8,
+          color:'#8ac9ce'});
+      });
+      // درپوش بالای تیر و نوار هشدار زرد روی تنه
+      caps.push({x:p.x,y:8.48,z:p.z,sx:1,sy:1,sz:1,color:'#2e2620'});
+      bands.push({x:p.x,y:2.1,z:p.z,sx:1,sy:1,sz:1,color:'#e8b81e'});
+      bands.push({x:p.x,y:1.82,z:p.z,sx:1,sy:0.45,sz:1,color:'#22262c'});
+      // طوق بتنی پایه + پیچ‌های دور آن
+      collars.push({x:p.x,y:0.22,z:p.z,sx:1,sy:1,sz:1,
+        color:pi%2?'#9aa0a6':'#8b9299'});
+      for(let b=0;b<4;b++){
+        const a=b*Math.PI/2+0.4;
+        bolts.push({x:p.x+Math.cos(a)*0.34,y:0.48,
+          z:p.z+Math.sin(a)*0.34,sx:1,sy:1,sz:1,color:'#3a3f46'});
+      }
+      // سنگریزه، سایه نرم و چمن پای همان تیر
+      shadows.push({x:p.x+0.25,y:0.045,z:p.z+0.18,
+        sx:1.5,sy:0.02,sz:1.5,color:'#2c4a2e'});
+      for(let k=0;k<6;k++){
+        const a=rnd(seed+k*3.7)*6.28, r=0.45+rnd(seed+k*5.1)*0.55;
+        gravel.push({x:p.x+Math.cos(a)*r,y:0.07,z:p.z+Math.sin(a)*r,
+          ry:rnd(seed+k)*3.1,sx:0.14+rnd(seed+k*7)*0.14,sy:0.07,
+          sz:0.11+rnd(seed+k*11)*0.12,
+          color:['#9a8d76','#b0a186','#85765e'][k%3]});
+        if(k%2===0)tufts.push({x:p.x+Math.cos(a+1.2)*0.8,y:0.16,
+          z:p.z+Math.sin(a+1.2)*0.8,ry:rnd(seed+k*13)*3.1,
+          sx:0.7,sy:0.65+rnd(seed+k*17)*0.45,sz:0.7,
+          color:['#4c7a34','#5c8a3a','#6a9a42'][k%3]});
+      }
+      // سیم‌های آویخته بین این تیر و تیر بعدی همان ردیف (۵ سیم، با شکم)
+      const n=line[pi+1];
+      if(n){
+        const wireDefs=[[-1.05,8.24],[0,8.24],[1.05,8.24],
+                        [-0.75,7.46],[0.75,7.46]];
+        wireDefs.forEach(([off,wy])=>{
+          const SEG=10;
+          for(let sg=0;sg<SEG;sg++){
+            const u0=sg/SEG,u1=(sg+1)/SEG;
+            const sag=u=>wy-Math.sin(u*Math.PI)*0.55;
+            const x0=p.x+(n.x-p.x)*u0+(p.vert?off:0);
+            const z0=p.z+(n.z-p.z)*u0+(p.vert?0:off);
+            const x1=p.x+(n.x-p.x)*u1+(p.vert?off:0);
+            const z1=p.z+(n.z-p.z)*u1+(p.vert?0:off);
+            const dy=sag(u1)-sag(u0);
+            const len=Math.hypot(x1-x0,z1-z0,dy)+0.03;
+            wires.push({x:(x0+x1)/2,y:(sag(u0)+sag(u1))/2,
+              z:(z0+z1)/2,
+              rx:p.vert?-Math.atan2(dy,z1-z0):0,
+              rz:p.vert?0:Math.atan2(dy,x1-x0),
+              sx:p.vert?0.035:len,sy:0.035,sz:p.vert?len:0.035,
+              color:'#1c2026'});
+          }
+        });
+      }
+    });
+  });
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const std=new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.9});
+  instanced(cBox,std,arms,false);
+  instanced(cBox,std,braces,false);
+  instanced(new THREE.CylinderGeometry(0.09,0.13,0.26,8),
+    new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.25,
+      metalness:0.1}),insulators,false);
+  instanced(new THREE.ConeGeometry(0.2,0.24,8),std,caps,false);
+  instanced(new THREE.CylinderGeometry(0.155,0.165,0.3,8),std,bands,false);
+  instanced(new THREE.CylinderGeometry(0.42,0.5,0.44,10),std,collars,false);
+  instanced(new THREE.CylinderGeometry(0.045,0.045,0.1,6),std,bolts,false);
+  instanced(cBox,new THREE.MeshBasicMaterial({color:0xffffff}),wires,false);
+  instanced(cBox,std,gravel,false);
+  instanced(new THREE.CylinderGeometry(0.5,0.5,1,14),
+    new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,
+      transparent:true,opacity:0.35}),shadows,false);
+  instanced(new THREE.ConeGeometry(0.22,0.45,6),std,tufts,false);
+  return {arms:arms.length,insulators:insulators.length,
+    wires:wires.length,collars:collars.length};
 }
 
 function buildFarm(){
