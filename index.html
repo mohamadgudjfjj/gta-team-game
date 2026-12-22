@@ -1034,6 +1034,7 @@ buildEnvDetail72();
 buildEnvDetail73();
 buildEnvDetail74();
 buildEnvDetail75();
+buildEnvDetail76();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -6552,6 +6553,87 @@ function buildEnvDetail75(){
       flatShading:true}),tufts,false);
   return {kept,parts:mulch.length+collars.length+stones.length+
     leaves.length+tufts.length+shadows.length};
+}
+
+// ✨ جزئیات ۷۶ محیط موجود: همان ۸ کوه برفی شمال و ۵ تپه غربی buildMountains
+//    (بدون چیز جدید): نوارهای لایه سنگی دور دامنه، لکه‌های برف زیر کلاهک،
+//    شیارهای سایه‌روشن دامنه و سنگریزه و خاک پای کوه و تپه
+function buildEnvDetail76(){
+  const bands=[],snowPatches=[],grooves=[],scree=[],aprons=[];
+  const bandCols=['#6e7680','#7d8590','#5f666f','#8a919b'];
+  const screeCols=['#8d877f','#9a948c','#7a746c','#ada69c'];
+  const grassCols=['#3f6d3a','#55854c','#477a40','#5f9152'];
+  // ۸ کوه شمالی: همان x و h و r و چرخش buildMountains
+  for(let m=0;m<8;m++){
+    const x=80+m*350, h=17+(m%3)*6, r=17+(m%2)*5;
+    const cx=px(x), cz=pz(55), rot=rnd(m)*3;
+    // نوار لایه سنگی: دیسک نازک کمی بزرگ‌تر از سطح مخروط در آن ارتفاع
+    [0.22,0.42,0.6].forEach((f,k)=>{
+      const rad=r*(1-f)+0.28;
+      bands.push({x:cx,y:h*f-0.5,z:cz,ry:rot+k*0.22,
+        sx:rad*2,sy:0.55,sz:rad*2,color:bandCols[(m+k)%4]});
+    });
+    // لکه برف روی دامنه زیر کلاهک موجود، چسبیده به شیب
+    for(let k=0;k<9;k++){
+      const a=rot+k/9*Math.PI*2+rnd(m*7+k)*0.4;
+      const f=0.55+rnd(m*13+k*3)*0.24;           // کسر ارتفاع
+      const rad=r*(1-f)*0.99;
+      snowPatches.push({x:cx+Math.cos(a)*rad,y:h*f-0.35,
+        z:cz+Math.sin(a)*rad,ry:-a+Math.PI/2,rx:0.62,
+        sx:1.5+rnd(m+k)*1.6,sy:0.16,sz:2.1+rnd(m*3+k)*1.4,
+        color:k%3?'#f4f8fc':'#e2ecf6'});
+    }
+    // شیار تیره دامنه (سایه‌روشن سنگ) از میانه تا پا
+    for(let k=0;k<7;k++){
+      const a=rot+0.45+k/7*Math.PI*2;
+      const f=0.3, rad=r*(1-f)*0.995;
+      grooves.push({x:cx+Math.cos(a)*rad,y:h*f-0.4,
+        z:cz+Math.sin(a)*rad,ry:-a+Math.PI/2,rx:0.98,
+        sx:0.55,sy:0.14,sz:h*0.52,color:'#565d66'});
+    }
+    // پیش‌بند خاک و سنگریزه دور پای کوه
+    aprons.push({x:cx,y:0.05,z:cz,sx:(r+2.6)*2,sy:0.09,sz:(r+2.6)*2,
+      color:'#7c7264'});
+    for(let k=0;k<15;k++){
+      const a=rnd(m*31+k*7)*6.28, d=r*(0.82+rnd(m*17+k)*0.34);
+      const sc=0.4+rnd(m*5+k*11)*0.85;
+      scree.push({x:cx+Math.cos(a)*d,y:sc*0.32,z:cz+Math.sin(a)*d,
+        ry:rnd(m+k*3)*3,rx:rnd(k+m)*0.8,sx:sc,sy:sc*0.75,sz:sc,
+        color:screeCols[(k+m)%4]});
+    }
+  }
+  // ۵ تپه غربی: همان h و جای buildMountains؛ نوار چمن روشن‌تر و سنگریزه پا
+  for(let m=0;m<5;m++){
+    const h=9+(m%3)*3, r=13;
+    const cx=px(45), cz=pz(500+m*430);
+    [0.3,0.55].forEach((f,k)=>{
+      const rad=r*(1-f)+0.24;
+      bands.push({x:cx,y:h*f-0.4,z:cz,ry:k*0.3+m,
+        sx:rad*2,sy:0.45,sz:rad*2,color:grassCols[(m+k)%4]});
+    });
+    aprons.push({x:cx,y:0.05,z:cz,sx:(r+2.2)*2,sy:0.09,sz:(r+2.2)*2,
+      color:'#5d7a4c'});
+    for(let k=0;k<10;k++){
+      const a=rnd(m*41+k*9)*6.28, d=r*(0.85+rnd(m*19+k)*0.3);
+      const sc=0.35+rnd(m*7+k*13)*0.7;
+      scree.push({x:cx+Math.cos(a)*d,y:sc*0.3,z:cz+Math.sin(a)*d,
+        ry:rnd(m*2+k)*3,sx:sc,sy:sc*0.7,sz:sc,
+        color:k%3?screeCols[(k+m)%4]:'#4a7a44'});
+    }
+  }
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const std=(c,r=1)=>new THREE.MeshStandardMaterial({color:c,roughness:r,
+    flatShading:true});
+  instanced(new THREE.CylinderGeometry(0.5,0.53,1,28),std(0xffffff),
+    aprons,false);
+  instanced(new THREE.CylinderGeometry(0.47,0.53,1,28),std(0xffffff,0.95),
+    bands,false);
+  instanced(cBox,std(0xffffff,0.85),snowPatches,false);
+  instanced(cBox,std(0xffffff),grooves,false);
+  instanced(new THREE.DodecahedronGeometry(0.55,0),std(0xffffff,0.95),
+    scree,false);
+  return {parts:bands.length+snowPatches.length+grooves.length+
+    scree.length+aprons.length};
 }
 
 function buildFarm(){
