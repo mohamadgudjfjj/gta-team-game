@@ -1000,6 +1000,7 @@ buildEnvDetail38();
 buildEnvDetail39();
 buildEnvDetail40();
 buildEnvDetail41();
+buildEnvDetail42();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -3906,6 +3907,112 @@ function buildEnvDetail41(){
     transparent:true,opacity:0.42}),shadows,false);
   return {cars,heads:heads.length,tails:tails.length,hubs:hubs.length,
     seams:seams.length,handles:handles.length,plates:plates.length};
+}
+
+// ✨ جزئیات ۴۲ محیط موجود: حلقه‌های تنه، نوک روشن برگ و نارگیل زیر تاج و
+//    برگ ریخته پای همان نخل‌های ساحل موجود + خزه و گلسنگ و ترک و وجه روشن
+//    و سایه پایه همان صخره‌های پراکنده موجود (بدون هیچ چیز جدید، همان
+//    جای‌گذاری scatterTrees)
+function buildEnvDetail42(){
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const rings=[],tips=[],nuts=[],fallen=[],mounds=[],
+        moss=[],lichen=[],cracks=[],facets=[],shadows=[],chips=[];
+  const greens=['#57a83e','#67b84e','#3f9a52','#8ab84a'];
+  // نخل‌های موجود ساحل جنوب‌شرق
+  let palms=0;
+  for(let i=0;i<26;i++){
+    const x=1960+rnd(i*6.1)*580, y=1960+rnd(i*8.3)*210;
+    if(x%BLOCK<60||x%BLOCK>BLOCK-60)continue;
+    palms++;
+    const h=5+rnd(i)*2.4, ry=rnd(i*4)*6.28;
+    const gx=px(x), gz=pz(y), cs=Math.cos(ry), sn=Math.sin(ry);
+    const put=(list,lx,yy,lz,sx,sy,sz,extra)=>{
+      const it={x:gx+lx*cs+lz*sn,y:yy,z:gz-lx*sn+lz*cs,ry,sx,sy,sz};
+      if(extra)Object.assign(it,extra);
+      list.push(it);
+    };
+    // حلقه‌های برجسته دور تنه خمیده موجود
+    for(let q=0;q<7;q++){
+      const yy=0.55+q*(h-1.1)/6;
+      put(rings,-0.141*(yy-h/2),yy,0,1,1,1);
+    }
+    // نوک روشن‌تر هر برگ موجود + نارگیل‌های زیر همان تاج
+    for(let q=0;q<7;q++){
+      const a=q/7*Math.PI*2;
+      put(tips,Math.cos(a)*h*0.4+0.8,h-0.42,Math.sin(a)*h*0.4,
+        h*0.17,0.16,h*0.17,{color:greens[(i+q)%4]});
+    }
+    [[0.62,0.12],[0.95,-0.14],[0.78,0.3]].forEach(([lx,lz])=>
+      put(nuts,lx,h-0.28,lz,1,1,1));
+    // تپه ماسه و برگ‌های ریخته پای همان نخل
+    put(mounds,0,0.07,0,1.7,0.14,1.7);
+    for(let q=0;q<3;q++){
+      const a=rnd(i*13+q*7)*6.28;
+      fallen.push({x:gx+Math.cos(a)*1.15,y:0.09,z:gz+Math.sin(a)*1.15,
+        ry:-a,sx:1.5,sy:0.05,sz:0.34,color:greens[(i+q)%4]});
+    }
+  }
+  // صخره‌های پراکنده موجود جنگل و جنوب
+  let rocks=0;
+  for(let i=0;i<36;i++){
+    const inForest=i<18;
+    const x=inForest?80+rnd(i*12)*580:120+rnd(i*12)*2300;
+    const y=inForest?80+rnd(i*17)*580:1500+rnd(i*17)*950;
+    if(x%BLOCK<58||x%BLOCK>BLOCK-58||y%BLOCK<58||y%BLOCK>BLOCK-58)continue;
+    rocks++;
+    const r=0.7+rnd(i)*1.3, gx=px(x), gz=pz(y);
+    // کلاهک خزه روی سطح بالای همان صخره
+    moss.push({x:gx+(rnd(i*3)-0.5)*r*0.5,y:0.45+r*0.82,
+      z:gz+(rnd(i*5)-0.5)*r*0.5,ry:rnd(i*7)*3,
+      sx:r*0.62,sy:r*0.16,sz:r*0.55,
+      color:['#4a7a3a','#5c8a44','#3d6e34'][i%3]});
+    // لکه‌های گلسنگ روشن روی بدنه
+    for(let q=0;q<4;q++){
+      const a=rnd(i*11+q*3)*6.28;
+      lichen.push({x:gx+Math.cos(a)*r*0.82,y:0.45+r*(0.15+rnd(i+q)*0.55),
+        z:gz+Math.sin(a)*r*0.82,sx:1,sy:0.55,sz:1,
+        color:['#c8d4a8','#a8c48a','#d8e0b8'][q%3]});
+    }
+    // ترک تیره و وجه روشن روی سطح صخره
+    for(let q=0;q<2;q++)
+      cracks.push({x:gx+(rnd(i*17+q)-0.5)*r*0.7,y:0.45+r*(0.62+q*0.2),
+        z:gz+(rnd(i*19+q)-0.5)*r*0.7,ry:rnd(i*23+q)*3,
+        sx:r*0.85,sy:0.045,sz:0.07});
+    facets.push({x:gx+r*0.34,y:0.45+r*0.66,z:gz-r*0.2,ry:rnd(i*29)*3,
+      sx:r*0.55,sy:0.05,sz:r*0.4});
+    // سایه پایه و خرده‌سنگ پای همان صخره
+    shadows.push({x:gx,y:0.055,z:gz,sx:r*2.35,sy:0.012,sz:r*2.35});
+    for(let q=0;q<3;q++){
+      const a=rnd(i*31+q*5)*6.28, cr=0.14+rnd(i*37+q)*0.16;
+      chips.push({x:gx+Math.cos(a)*r*1.08,y:cr*0.6,
+        z:gz+Math.sin(a)*r*1.08,ry:rnd(i+q)*3,sx:cr,sy:cr*0.75,sz:cr});
+    }
+  }
+  const std=(c,r=0.95)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+  instanced(new THREE.CylinderGeometry(0.24,0.26,0.1,7),std(0x6a4a30,1),
+    rings,false);
+  instanced(new THREE.IcosahedronGeometry(1,0),
+    new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,
+      flatShading:true}),tips,false);
+  instanced(new THREE.SphereGeometry(0.19,8,6),std(0x5c7a2e,0.85),nuts,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,
+    transparent:true,opacity:0.8}),fallen,false);
+  instanced(new THREE.CylinderGeometry(0.5,0.62,1,10),std(0xdcc488,1),
+    mounds,false);
+  instanced(new THREE.IcosahedronGeometry(1,0),
+    new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,
+      flatShading:true}),moss,false);
+  instanced(new THREE.SphereGeometry(0.13,7,5),
+    new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}),
+    lichen,false);
+  instanced(cBox,std(0x2e333a,1),cracks,false);
+  instanced(cBox,std(0x9aa4b2,0.9),facets,false);
+  instanced(new THREE.CylinderGeometry(0.5,0.5,1,14),
+    new THREE.MeshStandardMaterial({color:0x14181e,roughness:1,
+      transparent:true,opacity:0.34}),shadows,false);
+  instanced(new THREE.DodecahedronGeometry(1,0),std(0x7a828e,1),chips,false);
+  return {palms,rocks,rings:rings.length,tips:tips.length,nuts:nuts.length,
+    moss:moss.length,lichen:lichen.length,cracks:cracks.length};
 }
 
 // ================= 🚠 تله‌کابین کوهستان + 🌾 مزرعه (محیط) =================
