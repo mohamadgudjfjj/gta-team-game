@@ -1026,6 +1026,7 @@ buildEnvDetail64();
 buildEnvDetail65();
 buildEnvDetail66();
 buildEnvDetail67();
+buildEnvDetail68();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -5949,6 +5950,74 @@ function buildEnvDetail67(){
   return {parts:caps.length+midRails.length+postCaps.length+bolts.length+
     grooves.length+stripes.length+scuppers.length+pierBands.length+
     algae.length+wear.length+reflectors.length};
+}
+
+
+// جزئیات مزرعه موجود (buildFarm): شیار و بوته ردیف‌های کشت، نوار چمن‌زنی
+// و بوته زمین دوم، کاه پخش و سایه پای عدل‌ها، کلاهک و میخ و رگه چوب حصار
+function buildEnvDetail68(){
+  const furrows=[],tufts=[],mow=[],grass=[],shadows=[],straw=[],
+        caps=[],nails=[],grain=[],gravel=[];
+  // همان ۱۰ ردیف کشت موجود: سه شیار خاک در هر ردیف
+  for(let i=0;i<10;i++){
+    const y0=462+i*19;
+    [-3.6,0,3.6].forEach(dy=>furrows.push({x:px(245),y:0.095,
+      z:pz(y0+6+dy),sx:27.6,sy:0.03,sz:0.14,
+      color:i%2?'#5d7a34':'#a8842f'}));
+    // بوته‌های ریز روی همان ردیف، هم‌رنگ کشت همان ردیف
+    for(let j=0;j<28;j++){
+      const x=112+j*9.8+(rnd(i*91+j*7)-0.5)*4;
+      tufts.push({x:px(x),y:0.3,z:pz(y0+6+(rnd(i*57+j*13)-0.5)*7),
+        sx:0.85,sy:0.55+rnd(i*31+j)*0.35,sz:0.85,ry:rnd(i+j*3)*3,
+        color:i%2?'#8fc24e':'#ecc95e'});
+    }
+  }
+  // زمین چمن موجود کنار کشت: نوارهای یکی‌درمیان چمن‌زنی و بوته پراکنده
+  for(let i=0;i<8;i++)
+    mow.push({x:px(507.5),y:0.085,z:pz(467+i*24.4),sx:20.2,sy:0.025,sz:1.22,
+      color:i%2?'#7d9a42':'#97ad54'});
+  for(let j=0;j<120;j++)
+    grass.push({x:px(415+rnd(j*17+3)*185),y:0.22,
+      z:pz(463+rnd(j*23+5)*178),sx:0.6,sy:0.4+rnd(j*7)*0.3,sz:0.6,
+      ry:rnd(j*11)*3,color:j%3?'#7fae4a':'#b5c46a'});
+  // همان ۸ عدل کاه موجود (همان جای‌گذاری buildFarm): سایه نرم و کاه پخش
+  for(let i=0;i<8;i++){
+    const bx=440+rnd(i*7)*140, by=480+rnd(i*11)*140;
+    shadows.push({x:px(bx)+0.35,y:0.09,z:pz(by)+0.3,rx:-Math.PI/2,
+      sx:3.1,sy:2.5,sz:1});
+    for(let j=0;j<9;j++)
+      straw.push({x:px(bx)+(rnd(i*41+j*7)-0.5)*3.4,y:0.12,
+        z:pz(by)+(rnd(i*53+j*11)-0.5)*3.2,sx:0.85,sy:0.045,sz:0.09,
+        ry:rnd(i*67+j*13)*Math.PI,color:j%2?'#e8d27a':'#c9a84a'});
+  }
+  // همان حصار جنوبی موجود: کلاهک پایه‌ها، میخ روی ریل‌ها، رگه چوب، شن پای پایه
+  for(let x=95;x<=610;x+=26){
+    caps.push({x:px(x),y:1.31,z:pz(652),sx:0.34,sy:0.12,sz:0.34});
+    [0.55,1.05].forEach(h=>nails.push({x:px(x),y:h,z:pz(652)+0.09,
+      sx:1,sy:1,sz:1}));
+    gravel.push({x:px(x),y:0.08,z:pz(652),rx:-Math.PI/2,sx:0.85,sy:0.85,sz:1});
+    if(x+26<=610)[0.48,0.62,0.98,1.12].forEach(h=>
+      grain.push({x:px(x+13),y:h,z:pz(652)+0.06,sx:2.45,sy:0.035,sz:0.03}));
+  }
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const std=(c,r=0.95)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+  instanced(cBox,std(0xffffff,1),furrows,false);
+  instanced(new THREE.ConeGeometry(0.5,1,6),std(0xffffff,1),tufts,false);
+  instanced(cBox,std(0xffffff,1),mow,false);
+  instanced(new THREE.ConeGeometry(0.45,1,5),std(0xffffff,1),grass,false);
+  instanced(new THREE.CircleGeometry(0.5,18),
+    new THREE.MeshBasicMaterial({color:0x2c2416,transparent:true,opacity:0.32}),
+    shadows,false);
+  instanced(cBox,std(0xffffff,1),straw,false);
+  instanced(cBox,std(0x6e5232,0.95),caps,false);
+  instanced(new THREE.SphereGeometry(0.05,6,5),
+    new THREE.MeshStandardMaterial({color:0x3a3f46,roughness:0.4,metalness:0.7}),
+    nails,false);
+  instanced(cBox,std(0x75582f,1),grain,false);
+  instanced(new THREE.CircleGeometry(0.5,12),std(0xb8a888,1),gravel,false);
+  return {parts:furrows.length+tufts.length+mow.length+grass.length+
+    shadows.length+straw.length+caps.length+nails.length+grain.length+
+    gravel.length};
 }
 
 // ================= 🚠 تله‌کابین کوهستان + 🌾 مزرعه (محیط) =================
