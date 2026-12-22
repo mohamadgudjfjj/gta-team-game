@@ -1021,6 +1021,7 @@ buildEnvDetail59();
 buildEnvDetail60();
 buildEnvDetail61();
 buildEnvDetail62();
+buildEnvDetail63();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -5482,6 +5483,116 @@ function buildEnvDetail62(){
   return {parts:rails.length+trims.length+seams.length+screws.length+struts.length+
     braces.length+collars.length+flanges.length+bolts.length+ladder.length+arms.length+
     heads.length+lenses.length+walks.length+brackets.length+shadows.length};
+}
+
+function buildEnvDetail63(){
+  // فقط تیرهای برق موجود دو خیابان اصلی: کراس‌آرم و مقره، سیم‌های آویزان بین
+  // تیرهای پشت سر هم، ترانس روی بعضی تیرها، مهار انتهایی، پله و پلاک و پایه
+  const arms=[],braces=[],insul=[],insulCaps=[],wires=[],cans=[],canLids=[],
+        bushings=[],brackets=[],guys=[],anchors=[],pegs=[],bands=[],plates=[],
+        collars=[],gravel=[];
+  const seg=(list,ax,ay,az,bx,by,bz,vert)=>{
+    const dx=bx-ax,dy=by-ay,dz=bz-az,len=Math.hypot(dx,dy,dz);
+    const it={x:(ax+bx)/2,y:(ay+by)/2,z:(az+bz)/2,sx:1,sy:len,sz:1};
+    if(vert)it.rx=Math.atan2(dz,dy);else it.rz=Math.atan2(-dx,dy);
+    list.push(it);
+  };
+  [650,1950].forEach(ax=>{
+    // دو ردیف موجود: عمودی (x ثابت) و افقی (y ثابت)، تیرها هر ۱۹۰ واحد
+    [[1,ax+ROAD/2+16],[0,ax-ROAD/2-16]].forEach(([vert,fixed])=>{
+      const pts=[];
+      for(let s=120;s<WORLD;s+=190)pts.push(s);
+      pts.forEach((s,idx)=>{
+        const gx=vert?px(fixed):px(s), gz=vert?pz(s):pz(fixed);
+        const offs=[-0.9,0,0.9];
+        // کراس‌آرم چوبی نزدیک سر تیر + دو مهار قطری زیر آن
+        arms.push(vert?{x:gx,y:7.9,z:gz,sx:2.2,sy:0.14,sz:0.16}
+                       :{x:gx,y:7.9,z:gz,sx:0.16,sy:0.14,sz:2.2});
+        [-1,1].forEach(sd=>{
+          if(vert)seg(braces,gx,7.15,gz,gx+sd*0.85,7.86,gz,false);
+          else seg(braces,gx,7.15,gz,gx,7.86,gz+sd*0.85,true);
+        });
+        // سه مقره روی کراس‌آرم با کلاهک
+        offs.forEach(o=>{
+          const ix=vert?gx+o:gx, iz=vert?gz:gz+o;
+          insul.push({x:ix,y:8.08,z:iz,sx:1,sy:1,sz:1});
+          insulCaps.push({x:ix,y:8.2,z:iz,sx:1,sy:1,sz:1});
+        });
+        // سیم‌های آویزان تا تیر بعدی (سه سیم، هر کدام سه تکه با شکم وسط)
+        if(idx<pts.length-1){
+          const s2=pts[idx+1];
+          offs.forEach(o=>{
+            let prev=null;
+            for(let t=0;t<=3;t++){
+              const f=t/3, ss=s+(s2-s)*f, yy=8.24-0.55*Math.sin(Math.PI*f);
+              const p=vert?[px(fixed)+o,yy,pz(ss)]:[px(ss),yy,pz(fixed)+o];
+              if(prev)seg(wires,prev[0],prev[1],prev[2],p[0],p[1],p[2],vert);
+              prev=p;
+            }
+          });
+        }
+        // ترانس روی هر چهارمین تیر موجود، سمت خیابان
+        if(idx%4===2){
+          const tx=vert?gx-0.5:gx, tz=vert?gz:gz+0.5;
+          cans.push({x:tx,y:6.75,z:tz,sx:1,sy:1,sz:1});
+          canLids.push({x:tx,y:7.24,z:tz,sx:1,sy:1,sz:1});
+          [-0.15,0.15].forEach(o=>bushings.push(
+            {x:vert?tx+o:tx,y:7.42,z:vert?tz:tz+o,sx:1,sy:1,sz:1}));
+          [6.45,7.05].forEach(yy=>brackets.push(vert
+            ?{x:gx-0.25,y:yy,z:gz,sx:0.55,sy:0.08,sz:0.1}
+            :{x:gx,y:yy,z:gz+0.25,sx:0.1,sy:0.08,sz:0.55}));
+        }
+        // سیم مهار و بلوک لنگر در تیر اول و آخر هر ردیف
+        if(idx===0||idx===pts.length-1){
+          const dir=idx===0?-1:1, back=2.4*dir;
+          const axx=vert?gx:px(s-back*10), azz=vert?pz(s-back*10):gz;
+          seg(guys,gx,7.5,gz,axx,0.15,azz,vert);
+          anchors.push({x:axx,y:0.14,z:azz,sx:0.55,sy:0.28,sz:0.55});
+        }
+        // پله‌های بالا رفتن، نوارهای فلزی، پلاک شماره رو به خیابان
+        for(let i=0;i<8;i++){
+          const yy=1.1+i*0.8, sd=i%2?1:-1;
+          pegs.push(vert?{x:gx+sd*0.17,y:yy,z:gz,sx:0.3,sy:0.05,sz:0.06}
+                         :{x:gx,y:yy,z:gz+sd*0.17,sx:0.06,sy:0.05,sz:0.3});
+        }
+        [0.45,7.55].forEach(yy=>bands.push({x:gx,y:yy,z:gz,sx:1,sy:1,sz:1}));
+        plates.push(vert?{x:gx-0.16,y:2.3,z:gz,sx:0.04,sy:0.34,sz:0.24}
+                         :{x:gx,y:2.3,z:gz+0.16,sx:0.24,sy:0.34,sz:0.04});
+        // طوق بتنی و حلقه شن پای تیر موجود
+        collars.push({x:gx,y:0.16,z:gz,sx:1,sy:1,sz:1});
+        gravel.push({x:gx,y:0.025,z:gz,rx:-Math.PI/2,sx:0.62,sy:0.62,sz:1});
+      });
+    });
+  });
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const wood=new THREE.MeshStandardMaterial({color:0x5a4230,roughness:0.95});
+  const steel=new THREE.MeshStandardMaterial({color:0x8a939e,roughness:0.45,metalness:0.6});
+  const dark=new THREE.MeshStandardMaterial({color:0x23272e,roughness:0.6,metalness:0.4});
+  instanced(cBox,wood,arms,false);
+  instanced(new THREE.CylinderGeometry(0.035,0.035,1,6),steel,braces,false);
+  instanced(new THREE.CylinderGeometry(0.07,0.09,0.22,8),
+    new THREE.MeshStandardMaterial({color:0x7a4a3a,roughness:0.5}),insul,false);
+  instanced(new THREE.SphereGeometry(0.075,8,6),dark,insulCaps,false);
+  instanced(new THREE.CylinderGeometry(0.022,0.022,1,5),dark,wires,false);
+  instanced(new THREE.CylinderGeometry(0.34,0.34,0.92,12),
+    new THREE.MeshStandardMaterial({color:0x6b7a72,roughness:0.5,metalness:0.45}),cans,false);
+  instanced(new THREE.CylinderGeometry(0.37,0.37,0.09,12),steel,canLids,false);
+  instanced(new THREE.CylinderGeometry(0.045,0.06,0.3,7),
+    new THREE.MeshStandardMaterial({color:0x7a4a3a,roughness:0.5}),bushings,false);
+  instanced(cBox,steel,brackets,false);
+  instanced(new THREE.CylinderGeometry(0.018,0.018,1,5),steel,guys,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0x9aa0a8,roughness:0.95}),anchors,false);
+  instanced(cBox,steel,pegs,false);
+  instanced(new THREE.CylinderGeometry(0.165,0.165,0.09,10),dark,bands,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xf2f4f6,roughness:0.5}),plates,false);
+  instanced(new THREE.CylinderGeometry(0.3,0.36,0.32,10),
+    new THREE.MeshStandardMaterial({color:0xa8adb5,roughness:0.95}),collars,false);
+  instanced(new THREE.CircleGeometry(1,18),new THREE.MeshStandardMaterial({
+    color:0x8d8578,roughness:1}),gravel,false);
+  return {parts:arms.length+braces.length+insul.length+insulCaps.length+
+    wires.length+cans.length+canLids.length+bushings.length+brackets.length+
+    guys.length+anchors.length+pegs.length+bands.length+plates.length+
+    collars.length+gravel.length};
 }
 
 // ================= 🚠 تله‌کابین کوهستان + 🌾 مزرعه (محیط) =================
