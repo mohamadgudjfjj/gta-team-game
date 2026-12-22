@@ -1017,6 +1017,7 @@ buildEnvDetail55();
 buildEnvDetail56();
 buildEnvDetail57();
 buildEnvDetail58();
+buildEnvDetail59();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -5135,6 +5136,111 @@ function buildEnvDetail58(){
   return {plinths:plinths.length,posts:posts.length,glass:glass.length,
     counters:counters.length,signDots:signDots.length,
     posters:posters.length,doors:doors.length,eaves:eaves.length};
+}
+
+// ✨ جزئیات ۵۹ محیط موجود: تجهیزات موجود بام همان ساختمان‌های شهر (همان
+//    جای‌گذاری buildCityBlocks، بدون ساختمان/چیز جدید): فن و دریچه و لوله
+//    کولرهای بام، بند و درپوش و نردبان مخزن‌های آب، بازوهای افقی و چراغ
+//    نوک آنتن‌ها، در و دریچه و لبه بام خرپشته‌ها
+function buildEnvDetail59(){
+  const fanDiscs=[],fanBars=[],acVents=[],acPipes=[],tankBands=[],tankLids=[],
+        ladderRails=[],ladderRungs=[],antBars=[],antTips=[],hutDoors=[],
+        hutHandles=[],hutVents=[],hutTrims=[];
+  for(let bx=0;bx<WORLD/BLOCK;bx++)for(let by=0;by<WORLD/BLOCK;by++){
+    const cx=bx*BLOCK+BLOCK/2, cy=by*BLOCK+BLOCK/2;
+    const inForest=cx<700&&cy<700, inPark=cx<800&&cy>1850,
+          inBeach=cx>1900&&cy>1900, inDowntown=cx>1850&&cy<800;
+    if(inForest||inPark||inBeach)continue;
+    for(let lx=0;lx<2;lx++)for(let ly=0;ly<2;ly++){
+      const seed=bx*131+by*57+lx*17+ly*7;
+      if(inDowntown&&(lx+ly)%2===1)continue;
+      if(rnd(seed*3.1)<0.06)continue;
+      const bw=88+rnd(seed)*18, bh=88+rnd(seed*1.7)*18;
+      const x=bx*BLOCK+105+lx*115+(rnd(seed*2.3)-0.5)*8;
+      const y=by*BLOCK+105+ly*115+(rnd(seed*2.9)-0.5)*8;
+      const nearCenter=Math.hypot(cx-1300,cy-1300)<520;
+      const h=inDowntown?20+rnd(seed*4.1)*24
+             :nearCenter?13+rnd(seed*4.1)*17
+             :7+rnd(seed*4.1)*11;
+      const X=px(x), Z=pz(y);
+      // کولرهای موجود بام: صفحه فن روی سقف کولر + ضربدری روی آن،
+      // سه لت دریچه جلوی بدنه و لوله باریک کنار آن تا سطح بام
+      const nAC=1+Math.floor(rnd(seed*7)*3);
+      for(let i=0;i<nAC;i++){
+        const ax=X+(rnd(seed+i*3)-0.5)*bw*S*0.6;
+        const az=Z+(rnd(seed+i*5)-0.5)*bh*S*0.6;
+        fanDiscs.push({x:ax,y:h+0.97,z:az,sx:1,sy:1,sz:1});
+        fanBars.push({x:ax,y:h+1.0,z:az,sx:0.62,sy:0.03,sz:0.07});
+        fanBars.push({x:ax,y:h+1.0,z:az,sx:0.07,sy:0.03,sz:0.62});
+        for(let k=0;k<3;k++)acVents.push({x:ax,y:h+0.5+k*0.16,z:az+0.46,
+          sx:0.85,sy:0.06,sz:0.03});
+        acPipes.push({x:ax+0.62,y:h+0.62,z:az+0.3,sx:1,sy:1,sz:1});
+      }
+      // مخزن آب موجود بام: سه بند دور بدنه، درپوش مخروطی روی آن و
+      // نردبان باریک چسبیده به بدنه رو به جنوب
+      if(rnd(seed*8.3)>0.55){
+        const tx=X+bw*S*0.28, tz=Z-bh*S*0.25;
+        [0.45,1.15,1.85].forEach(dy=>tankBands.push(
+          {x:tx,y:h+dy,z:tz,rx:Math.PI/2,sx:1,sy:1,sz:1}));
+        tankLids.push({x:tx,y:h+2.46,z:tz,sx:1,sy:1,sz:1});
+        [-0.22,0.22].forEach(o=>ladderRails.push(
+          {x:tx+o,y:h+1.15,z:tz+1.0,sx:0.05,sy:2.3,sz:0.05}));
+        for(let k=0;k<6;k++)ladderRungs.push(
+          {x:tx,y:h+0.25+k*0.38,z:tz+1.0,sx:0.44,sy:0.04,sz:0.04});
+      }
+      // آنتن موجود بام: سه بازوی افقی کوتاه‌شونده نزدیک نوک و
+      // چراغ قرمز ریز روی نوک همان میله
+      if(rnd(seed*9.7)>0.5){
+        const ax=X-bw*S*0.3, az=Z+bh*S*0.3;
+        [[3.15,1.5],[3.65,1.15],[4.05,0.8]].forEach(([dy,w])=>{
+          antBars.push({x:ax,y:h+dy,z:az,sx:w,sy:0.045,sz:0.045});
+          antBars.push({x:ax-w/2,y:h+dy-0.14,z:az,sx:0.04,sy:0.28,sz:0.04});
+          antBars.push({x:ax+w/2,y:h+dy-0.14,z:az,sx:0.04,sy:0.28,sz:0.04});
+        });
+        antTips.push({x:ax,y:h+4.28,z:az,sx:0.11,sy:0.11,sz:0.11});
+      }
+      // خرپشته موجود بام: در روی نمای جنوبی با دستگیره، لت‌های
+      // دریچه روی نمای شرقی و لبه باریک دور سقف آن
+      if(rnd(seed*10.9)>0.6){
+        const hx=X-bw*S*0.22, hz=Z-bh*S*0.2;
+        hutDoors.push({x:hx,y:h+0.72,z:hz+1.01,sx:0.72,sy:1.44,sz:0.04});
+        hutHandles.push({x:hx+0.26,y:h+0.72,z:hz+1.05,sx:0.05,sy:0.24,sz:0.04});
+        for(let k=0;k<3;k++)hutVents.push({x:hx+1.11,y:h+1.05+k*0.17,z:hz,
+          sx:0.04,sy:0.07,sz:0.7});
+        hutTrims.push({x:hx,y:h+1.64,z:hz,sx:2.36,sy:0.09,sz:2.16});
+      }
+    }
+  }
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const darkMetal=new THREE.MeshStandardMaterial({color:0x2c3138,
+    roughness:0.45,metalness:0.65});
+  const steel=new THREE.MeshStandardMaterial({color:0x8a949e,
+    roughness:0.35,metalness:0.8});
+  instanced(new THREE.CylinderGeometry(0.34,0.34,0.05,14),darkMetal,
+    fanDiscs,false);
+  instanced(cBox,steel,fanBars,false);
+  instanced(cBox,darkMetal,acVents,false);
+  instanced(new THREE.CylinderGeometry(0.045,0.045,0.55,6),steel,
+    acPipes,false);
+  instanced(new THREE.TorusGeometry(0.96,0.035,6,20),darkMetal,
+    tankBands,false);
+  instanced(new THREE.ConeGeometry(1.02,0.34,14),
+    new THREE.MeshStandardMaterial({color:0x5a646e,roughness:0.6,
+      metalness:0.4}),tankLids,false);
+  instanced(cBox,steel,ladderRails,false);
+  instanced(cBox,steel,ladderRungs,false);
+  instanced(cBox,steel,antBars,false);
+  instanced(new THREE.SphereGeometry(1,8,6),
+    new THREE.MeshStandardMaterial({color:0xff2222,
+      emissive:0xff2222,emissiveIntensity:1.4}),antTips,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0x4a5560,
+    roughness:0.7}),hutDoors,false);
+  instanced(cBox,steel,hutHandles,false);
+  instanced(cBox,darkMetal,hutVents,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0x3a4150,
+    roughness:0.9}),hutTrims,false);
+  return {fans:fanDiscs.length,tanks:tankLids.length,
+    antennas:antTips.length,huts:hutDoors.length};
 }
 
 // ================= 🚠 تله‌کابین کوهستان + 🌾 مزرعه (محیط) =================
