@@ -1018,6 +1018,7 @@ buildEnvDetail56();
 buildEnvDetail57();
 buildEnvDetail58();
 buildEnvDetail59();
+buildEnvDetail60();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -5241,6 +5242,85 @@ function buildEnvDetail59(){
     roughness:0.9}),hutTrims,false);
   return {fans:fanDiscs.length,tanks:tankLids.length,
     antennas:antTips.length,huts:hutDoors.length};
+}
+
+
+// ✨ جزئیات کولرهای نمای موجود ساختمان‌ها (بدون هیچ چیز جدید، همان
+//    facadeAC در buildCityBlocks): قاب و لت‌های دریچه جلو، دایره فن،
+//    لبه چکه‌گیر بالا، بازوی نگهدارنده زیر بدنه و لوله تخلیه کنار آن
+function buildEnvDetail60(){
+  const frames=[],slats=[],fans=[],drips=[],arms=[],drains=[],screws=[];
+  for(let bx=0;bx<WORLD/BLOCK;bx++)for(let by=0;by<WORLD/BLOCK;by++){
+    const cx=bx*BLOCK+BLOCK/2, cy=by*BLOCK+BLOCK/2;
+    const inForest=cx<700&&cy<700, inPark=cx<800&&cy>1850,
+          inBeach=cx>1900&&cy>1900, inDowntown=cx>1850&&cy<800;
+    if(inForest||inPark||inBeach)continue;
+    for(let lx=0;lx<2;lx++)for(let ly=0;ly<2;ly++){
+      const seed=bx*131+by*57+lx*17+ly*7;
+      if(inDowntown&&(lx+ly)%2===1)continue;
+      if(rnd(seed*3.1)<0.06)continue;
+      const bw=88+rnd(seed)*18, bh=88+rnd(seed*1.7)*18;
+      const x=bx*BLOCK+105+lx*115+(rnd(seed*2.3)-0.5)*8;
+      const y=by*BLOCK+105+ly*115+(rnd(seed*2.9)-0.5)*8;
+      const nearCenter=Math.hypot(cx-1300,cy-1300)<520;
+      const h=inDowntown?20+rnd(seed*4.1)*24
+             :nearCenter?13+rnd(seed*4.1)*17
+             :7+rnd(seed*4.1)*11;
+      if(h>=17)continue;
+      const faces=[[lx?1:-1,0],[0,ly?1:-1]];
+      faces.forEach(([fx,fz],fi)=>{
+        const ry=fx?Math.PI/2:0;
+        const gx=px(x)+fx*(bw*S/2+0.06), gz=pz(y)+fz*(bh*S/2+0.06);
+        for(let f=0;f<Math.floor((h-4)/2.9);f++){
+          const off=(rnd(seed+f*7+fi)-0.5)*bw*S*0.45;
+          if(rnd(seed+f+fi)<=0.45)continue;
+          // مرکز همان کولر موجود (۰٫۸۵×۰٫۶×۰٫۵) و جهت روبه‌خیابان آن
+          const ax=gx+fx*0.3+(fz?-off:0), az=gz+fz*0.3+(fx?-off:0);
+          const ay=4.1+f*2.9;
+          const put=(list,u,v,yy,sx,sy,sz)=>{
+            list.push({x:ax+(fx?v:u),y:yy,z:az+(fz?v:u),ry,
+              sx:fx?sz:sx,sy,sz:fx?sx:sz});
+          };
+          // قاب دور دریچه جلو + چهار لت افقی داخل آن
+          put(frames,0,0.26,ay+0.24,0.72,0.05,0.03);
+          put(frames,0,0.26,ay-0.24,0.72,0.05,0.03);
+          put(frames,-0.36,0.26,ay,0.05,0.52,0.03);
+          put(frames,0.36,0.26,ay,0.05,0.52,0.03);
+          for(let k=0;k<4;k++)
+            put(slats,0,0.27,ay-0.16+k*0.11,0.64,0.035,0.02);
+          // دایره فن وسط دریچه (استوانه خوابیده رو به خیابان)
+          fans.push({x:ax+fx*0.28,y:ay,z:az+fz*0.28,
+            rx:fz?Math.PI/2:0,rz:fx?Math.PI/2:0,sx:1,sy:1,sz:1});
+          // لبه چکه‌گیر روی سقف کولر + پیچ‌های گوشه قاب
+          put(drips,0,0.05,ay+0.33,0.92,0.05,0.58);
+          [[-0.36,0.24],[0.36,0.24],[-0.36,-0.24],[0.36,-0.24]]
+            .forEach(([u,dy])=>put(screws,u,0.285,ay+dy,0.045,0.045,0.02));
+          // دو بازوی نگهدارنده زیر بدنه تا دیوار + لوله تخلیه کنار آن
+          [-0.3,0.3].forEach(u=>put(arms,u,0.02,ay-0.42,0.06,0.3,0.5));
+          drains.push({x:ax+(fx?0.1:0.48),y:ay-0.55,
+            z:az+(fz?0.1:0.48),sx:1,sy:1,sz:1});
+        }
+      });
+    }
+  }
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const frameMat=new THREE.MeshStandardMaterial({color:0xb8bec6,
+    roughness:0.55,metalness:0.35});
+  const darkMat=new THREE.MeshStandardMaterial({color:0x3a4048,
+    roughness:0.7,metalness:0.3});
+  const steel=new THREE.MeshStandardMaterial({color:0x8a949e,
+    roughness:0.4,metalness:0.7});
+  instanced(cBox,frameMat,frames,false);
+  instanced(cBox,darkMat,slats,false);
+  instanced(new THREE.CylinderGeometry(0.17,0.17,0.03,14),darkMat,
+    fans,false);
+  instanced(cBox,frameMat,drips,false);
+  instanced(cBox,steel,arms,false);
+  instanced(new THREE.CylinderGeometry(0.03,0.03,0.55,6),steel,
+    drains,false);
+  instanced(cBox,steel,screws,false);
+  return {units:fans.length,parts:frames.length+slats.length+fans.length+
+    drips.length+arms.length+drains.length+screws.length};
 }
 
 // ================= 🚠 تله‌کابین کوهستان + 🌾 مزرعه (محیط) =================
