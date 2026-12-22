@@ -1029,6 +1029,7 @@ buildEnvDetail67();
 buildEnvDetail68();
 buildEnvDetail69();
 buildEnvDetail70();
+buildEnvDetail71();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -6260,6 +6261,66 @@ function buildEnvDetail70(){
   return {parts:bands.length+rings.length+dentils.length+caps.length+
     frames.length+eaves.length+voussoirs.length+collars.length+
     baseStones.length+finials.length};
+}
+
+
+// ✨ جزئیات پای همان ۸ برج موجود مرکز شهر: سنگفرش قطعه‌قطعه دور پایه،
+//    قاب جدول دور محوطه، سنگ گوشه، آب‌روی لبه، سایه نرم و خرده‌سنگ
+function buildEnvDetail71(){
+  const slabs=[],joints=[],borders=[],corners=[],drains=[],grit=[],shadows=[];
+  const shades=['#aeb6bf','#9aa3ae','#bcc3cc','#8f99a5'];
+  let idx=0;
+  for(let bx=6;bx<8;bx++)for(let by=0;by<2;by++)for(let i=0;i<2;i++){
+    const x=bx*BLOCK+(i?105:220), y=by*BLOCK+(i?220:105);
+    const cx=px(x), cz=pz(y), H=6.4; // نیم‌ضلع محوطه سنگفرش پای برج
+    // سایه نرم زیر محوطه
+    shadows.push({x:cx+0.35,y:0.032,z:cz+0.35,sx:H*2+0.9,sy:0.02,sz:H*2+0.9});
+    // سنگفرش ۴×۴ با سایه‌های متناوب
+    for(let a=0;a<4;a++)for(let b=0;b<4;b++)
+      slabs.push({x:cx-H+(a+0.5)*(H*2/4),y:0.05,z:cz-H+(b+0.5)*(H*2/4),
+        sx:H*2/4-0.09,sy:0.055,sz:H*2/4-0.09,
+        color:shades[(a+b+idx)%4]});
+    // درزهای بین قطعه‌ها
+    for(let k=1;k<4;k++){
+      const off=-H+k*(H*2/4);
+      joints.push({x:cx+off,y:0.082,z:cz,sx:0.07,sy:0.02,sz:H*2-0.2});
+      joints.push({x:cx,y:0.082,z:cz+off,sx:H*2-0.2,sy:0.02,sz:0.07});
+    }
+    // قاب جدول تیره دور محوطه + سنگ‌های گوشه
+    [[0,-H,0],[0,H,0],[-H,0,1],[H,0,1]].forEach(([dx,dz,vert])=>
+      borders.push({x:cx+dx,y:0.11,z:cz+dz,ry:vert?Math.PI/2:0,
+        sx:H*2+0.55,sy:0.22,sz:0.42}));
+    [[-H,-H],[H,-H],[-H,H],[H,H]].forEach(([dx,dz])=>
+      corners.push({x:cx+dx,y:0.2,z:cz+dz,ry:Math.PI/4,
+        sx:0.72,sy:0.4,sz:0.72}));
+    // آب‌روهای ریز روی قاب، در هر چهار ضلع
+    for(let k=-3;k<=3;k++){
+      const off=k*(H*2/7);
+      drains.push({x:cx+off,y:0.23,z:cz-H,sx:0.5,sy:0.03,sz:0.3});
+      drains.push({x:cx+off,y:0.23,z:cz+H,sx:0.5,sy:0.03,sz:0.3});
+      drains.push({x:cx-H,y:0.23,z:cz+off,sx:0.3,sy:0.03,sz:0.5});
+      drains.push({x:cx+H,y:0.23,z:cz+off,sx:0.3,sy:0.03,sz:0.5});
+    }
+    // خرده‌سنگ و گرد روی سنگفرش
+    for(let k=0;k<20;k++)
+      grit.push({x:cx-H+0.5+rnd(idx*61+k*7)*(H*2-1),y:0.1,
+        z:cz-H+0.5+rnd(idx*43+k*11)*(H*2-1),ry:rnd(k+idx)*3,
+        sx:0.16+rnd(k*3+idx)*0.22,sy:0.05,sz:0.16,
+        color:k%3?'#7d8590':'#c8ccd2'});
+    idx++;
+  }
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const std=(c,r=0.95)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+  instanced(cBox,new THREE.MeshBasicMaterial({color:0x1a2028,
+    transparent:true,opacity:0.22}),shadows,false);
+  instanced(cBox,std(0xffffff,0.92),slabs,false);
+  instanced(cBox,std(0x565e68,1),joints,false);
+  instanced(cBox,std(0x6b727d,0.95),borders,false);
+  instanced(cBox,std(0x8d939e,0.9),corners,false);
+  instanced(cBox,std(0x2e343c,0.7),drains,false);
+  instanced(cBox,std(0xffffff,1),grit,false);
+  return {parts:slabs.length+joints.length+borders.length+corners.length+
+    drains.length+grit.length+shadows.length};
 }
 
 function buildFarm(){
