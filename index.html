@@ -1035,6 +1035,7 @@ buildEnvDetail73();
 buildEnvDetail74();
 buildEnvDetail75();
 buildEnvDetail76();
+buildEnvDetail77();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -6634,6 +6635,52 @@ function buildEnvDetail76(){
     scree,false);
   return {parts:bands.length+snowPatches.length+grooves.length+
     scree.length+aprons.length};
+}
+
+// ✨ جزئیات ۷۷ محیط موجود: کف خاکستری همان مرکز شهر شمال‌شرق
+//    (padRect 1850,0 تا 2600,800 در buildGroundAndRoads، بدون چیز جدید):
+//    دال‌های سنگفرش قطعه‌قطعه با سایه‌روشن یکی‌درمیان، درزهای تیره بین
+//    دال‌ها، لکه نم و سایش و دانه‌بندی ریز روی همان کف موجود
+function buildEnvDetail77(){
+  const slabs=[],seams=[],stains=[],speckles=[];
+  const slabCols=['#9399a1','#878e97','#9ca2ab','#8d949e'];
+  const stainCols=['#767d87','#6e757f','#7f868f'];
+  const nearRoad=v=>{const m=((v%BLOCK)+BLOCK)%BLOCK;
+    return m<66||m>BLOCK-66;};
+  for(let gx=1885;gx<=2575;gx+=38)for(let gy=35;gy<=775;gy+=38){
+    if(nearRoad(gx)||nearRoad(gy))continue;
+    const seed=gx*1.37+gy*2.91;
+    const cx=px(gx), cz=pz(gy);
+    // دال سنگفرش با تن یکی‌درمیان شطرنجی
+    const checker=((gx/38|0)+(gy/38|0))%2;
+    slabs.push({x:cx,y:0.028,z:cz,sx:3.62,sy:0.016,sz:3.62,
+      color:slabCols[(checker*2+((gx+gy)/38|0)%2)%4]});
+    // درز تیره لبه دال (راست و پایین)
+    seams.push({x:cx+1.86,y:0.03,z:cz,sx:0.09,sy:0.018,sz:3.7});
+    seams.push({x:cx,y:0.03,z:cz+1.86,sx:3.7,sy:0.018,sz:0.09});
+    // لکه نم/سایش روی بعضی دال‌ها
+    if(rnd(seed*3.1)>0.55)stains.push({
+      x:cx+(rnd(seed)-0.5)*1.6,y:0.04,z:cz+(rnd(seed*1.7)-0.5)*1.6,
+      ry:rnd(seed*2.3)*3,sx:0.9+rnd(seed*4.1)*1.5,sy:0.012,
+      sz:0.7+rnd(seed*5.3)*1.1,
+      color:stainCols[Math.floor(rnd(seed*6.7)*3)]});
+    // دانه‌بندی ریز سنگ روی دال
+    for(let k=0;k<3;k++){
+      const s2=seed+k*17.3;
+      speckles.push({x:cx+(rnd(s2)-0.5)*3.1,y:0.042,
+        z:cz+(rnd(s2*1.9)-0.5)*3.1,ry:rnd(s2*2.7)*3,
+        sx:0.16+rnd(s2*3.3)*0.22,sy:0.012,sz:0.12+rnd(s2*4.9)*0.18,
+        color:k%2?'#a8aeb7':'#7c838d'});
+    }
+  }
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const std=new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.95});
+  instanced(cBox,std,slabs,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0x5f666f,
+    roughness:1}),seams,false);
+  instanced(cBox,std,stains,false);
+  instanced(cBox,std,speckles,false);
+  return {parts:slabs.length+seams.length+stains.length+speckles.length};
 }
 
 function buildFarm(){
