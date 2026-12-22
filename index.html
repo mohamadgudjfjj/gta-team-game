@@ -1040,6 +1040,7 @@ buildEnvDetail78();
 buildEnvDetail79();
 buildEnvDetail80();
 buildEnvDetail81();
+buildEnvDetail82();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -6924,6 +6925,71 @@ function buildEnvDetail81(){
   instanced(cBox,std,grit,false);
   instanced(cBox,std,leaves,false);
   return {parts:joints.length+inlay.length+worn.length+
+    grit.length+leaves.length};
+}
+
+// ✨ جزئیات ۸۲ محیط موجود: سطح همان سکوی میدان مرکزی buildPlaza
+//    (استوانه شعاع ۱۲٫۵ دور حوض فواره، بدون چیز جدید): درز شعاعی و
+//    حلقه‌های هم‌مرکز قطعه‌قطعه، نوار لبه، لکه ساییدگی، شن‌ریزه و برگ
+function buildEnvDetail82(){
+  const joints=[],rings=[],rim=[],worn=[],grit=[],leaves=[];
+  const cx=px(1300), cz=pz(1300), topY=0.36;
+  const ringCols=['#c9ced6','#a7aeb9','#bcc3cd','#98a1ad'];
+  const wornCols=['#8f969e','#b4bac2','#7e868f'];
+  const leafCols=['#7a9a3e','#a8a03e','#5c8a3a','#c2b04a'];
+  // درزهای شعاعی از پای حوض تا لبه همان سکو
+  for(let i=0;i<36;i++){
+    const a=i/36*Math.PI*2;
+    joints.push({x:cx+Math.cos(a)*9.55,y:topY+0.008,z:cz+Math.sin(a)*9.55,
+      ry:-a,sx:5.7,sy:0.016,sz:0.07,color:'#6e757e'});
+  }
+  // حلقه‌های هم‌مرکز قطعه‌قطعه روی همان سطح سکو
+  [7.6,9.5,11.4].forEach((r,ri)=>{
+    const n=40+ri*8;
+    for(let i=0;i<n;i++){
+      const a=(i+0.5)/n*Math.PI*2;
+      rings.push({x:cx+Math.cos(a)*r,y:topY+0.006,z:cz+Math.sin(a)*r,
+        ry:-a,sx:0.55,sy:0.014,
+        sz:Math.min(1.3,2*Math.PI*r/n*0.8),
+        color:ringCols[(i+ri)%4]});
+    }
+  });
+  // قطعه‌های نوار لبه دور دیواره همان سکو + کلاهک لبه بالا
+  for(let i=0;i<44;i++){
+    const a=i/44*Math.PI*2;
+    rim.push({x:cx+Math.cos(a)*12.52,y:0.18,z:cz+Math.sin(a)*12.52,
+      ry:-a,sx:0.1,sy:0.3,sz:1.68,
+      color:i%2?'#9aa2ae':'#868f9c'});
+    rim.push({x:cx+Math.cos(a)*12.3,y:topY+0.01,z:cz+Math.sin(a)*12.3,
+      ry:-a,sx:0.42,sy:0.03,sz:1.68,
+      color:i%2?'#c3c9d2':'#aab2be'});
+  }
+  // لکه ساییدگی، شن‌ریزه و برگ روی همان سطح، بین حوض و لبه
+  for(let i=0;i<180;i++){
+    const seed=i*7.31+3.7;
+    const a=rnd(seed)*Math.PI*2, r=6.8+rnd(seed*1.9)*5.3;
+    const x=cx+Math.cos(a)*r, z=cz+Math.sin(a)*r;
+    if(i%3===0)worn.push({x,y:topY+0.012,z,ry:rnd(seed*2.7)*3,
+      sx:0.45+rnd(seed*3.9)*0.5,sy:0.012,sz:0.4+rnd(seed*5.3)*0.45,
+      color:wornCols[i%3]});
+    grit.push({x:x+(rnd(seed*6.1)-0.5)*0.8,y:topY+0.02,
+      z:z+(rnd(seed*7.7)-0.5)*0.8,ry:rnd(seed*8.9)*3,
+      sx:0.08+rnd(seed*9.7)*0.07,sy:0.03,sz:0.07,
+      color:i%2?'#e2e6ea':'#8a929c'});
+    if(rnd(seed*11.3)>0.55)leaves.push({
+      x:x+(rnd(seed*12.7)-0.5)*0.9,y:topY+0.018,
+      z:z+(rnd(seed*14.1)-0.5)*0.9,ry:rnd(seed*15.9)*3,
+      sx:0.24,sy:0.02,sz:0.16,color:leafCols[i%4]});
+  }
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const std=new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.95});
+  instanced(cBox,std,joints,false);
+  instanced(cBox,std,rings,false);
+  instanced(cBox,std,rim,false);
+  instanced(cBox,std,worn,false);
+  instanced(cBox,std,grit,false);
+  instanced(cBox,std,leaves,false);
+  return {parts:joints.length+rings.length+rim.length+worn.length+
     grit.length+leaves.length};
 }
 
