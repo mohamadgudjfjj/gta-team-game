@@ -1011,6 +1011,7 @@ buildEnvDetail49();
 buildEnvDetail50();
 buildEnvDetail51();
 buildEnvDetail52();
+buildEnvDetail53();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -4651,6 +4652,92 @@ function buildEnvDetail52(){
   instanced(cBox,mat,drains,false);
   return {seams:seams.length,flashing:flashing.length,stains:stains.length,
     gravel:gravel.length,drains:drains.length};
+}
+
+
+// ✨ جزئیات ۵۳ محیط موجود: سایبان همان مغازه‌های موجود شهر (همان
+//    جای‌گذاری buildCityBlocks، بدون چیز جدید): دامن جلویی آویزان با لبه
+//    موج‌دار، نوارهای روشن روی سطح سایبان، بازوهای نگهدارنده فلزی و
+//    درپوش کناری، روی همان سایبان‌های رنگی موجود
+function buildEnvDetail53(){
+  const valances=[],scallops=[],stripes=[],arms=[],endCaps=[];
+  for(let bx=0;bx<WORLD/BLOCK;bx++)for(let by=0;by<WORLD/BLOCK;by++){
+    const cx=bx*BLOCK+BLOCK/2, cy=by*BLOCK+BLOCK/2;
+    const inForest=cx<700&&cy<700, inPark=cx<800&&cy>1850,
+          inBeach=cx>1900&&cy>1900, inDowntown=cx>1850&&cy<800;
+    if(inForest||inPark||inBeach)continue;
+    for(let lx=0;lx<2;lx++)for(let ly=0;ly<2;ly++){
+      const seed=bx*131+by*57+lx*17+ly*7;
+      if(inDowntown&&(lx+ly)%2===1)continue;
+      if(rnd(seed*3.1)<0.06)continue;
+      const bw=88+rnd(seed)*18, bh=88+rnd(seed*1.7)*18;
+      const x=bx*BLOCK+105+lx*115+(rnd(seed*2.3)-0.5)*8;
+      const y=by*BLOCK+105+ly*115+(rnd(seed*2.9)-0.5)*8;
+      [[lx?1:-1,0],[0,ly?1:-1]].forEach(([fx,fz],fi)=>{
+        const ry=fx?Math.PI/2:0;
+        const rx=fz?-fz*0.42:0, rz=fx?fx*0.42:0;
+        const gx=px(x)+fx*(bw*S/2+0.06), gz=pz(y)+fz*(bh*S/2+0.06);
+        const W=bw*S*0.86; // پهنای همان سایبان موجود
+        const col=NEON[Math.floor(rnd(seed*12+fi)*NEON.length)];
+        const center=new THREE.Vector3(gx+fx*0.75,3.05,gz+fz*0.75);
+        const euler=new THREE.Euler(rx,ry,rz);
+        const frontSign=fx||fz; // جهت لبه جلویی در محور محلی سایبان
+        const front=center.clone().add(
+          new THREE.Vector3(0,0,frontSign*0.85).applyEuler(euler));
+        const tangent=fx?new THREE.Vector3(0,0,1):new THREE.Vector3(1,0,0);
+        // دامن جلویی آویزان هم‌رنگ سایبان
+        valances.push({x:front.x,y:front.y-0.26,z:front.z,ry,
+          sx:W,sy:0.52,sz:0.07,color:col});
+        // لبه موج‌دار پایین دامن: نیم‌کره‌های تخت کنار هم
+        const nSc=Math.max(8,Math.round(W/0.62));
+        for(let q=0;q<nSc;q++){
+          const t=-W/2+(q+0.5)*W/nSc;
+          scallops.push({x:front.x+tangent.x*t,y:front.y-0.52,
+            z:front.z+tangent.z*t,ry,sx:0.3,sy:0.17,sz:0.09,
+            color:q%2?'#f4f1e8':col});
+        }
+        // نوارهای روشن روی سطح شیب‌دار سایبان
+        for(let q=0;q<7;q++){
+          const t=-W/2+(q+0.5)*W/7;
+          const pos=center.clone().add(
+            new THREE.Vector3(t,0.09,0).applyEuler(euler));
+          stripes.push({x:pos.x,y:pos.y,z:pos.z,ry,rx,rz,
+            sx:W/14,sy:0.035,sz:1.66,color:'#f4f1e8'});
+        }
+        // بازوهای نگهدارنده فلزی از دیوار تا زیر لبه جلویی
+        [-W/2+0.5,0,W/2-0.5].forEach(t=>{
+          const wall=new THREE.Vector3(gx+tangent.x*t,2.15,gz+tangent.z*t);
+          const tip=new THREE.Vector3(front.x+tangent.x*t,front.y-0.12,
+            front.z+tangent.z*t);
+          const mid=wall.clone().add(tip).multiplyScalar(0.5);
+          const len=wall.distanceTo(tip);
+          arms.push({x:mid.x,y:mid.y,z:mid.z,
+            rx:fz?Math.atan2(fz*1.45,0.55):0,
+            rz:fx?Math.atan2(-fx*1.45,0.55):0,
+            sx:1,sy:len,sz:1});
+        });
+        // درپوش کناری دو سر سایبان
+        [-1,1].forEach(e=>{
+          const pos=center.clone().add(
+            new THREE.Vector3(e*W/2,0,0).applyEuler(euler));
+          endCaps.push({x:pos.x,y:pos.y-0.1,z:pos.z,ry,rx,rz,
+            sx:0.09,sy:0.42,sz:1.7,color:col});
+        });
+      });
+    }
+  }
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const mat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.8});
+  instanced(cBox,mat,valances,false);
+  instanced(new THREE.SphereGeometry(1,10,6),mat,scallops,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,
+    roughness:0.85,transparent:true,opacity:0.85}),stripes,false);
+  instanced(new THREE.CylinderGeometry(0.045,0.045,1,6),
+    new THREE.MeshStandardMaterial({color:0x39404a,roughness:0.45,
+      metalness:0.65}),arms,false);
+  instanced(cBox,mat,endCaps,false);
+  return {valances:valances.length,scallops:scallops.length,
+    stripes:stripes.length,arms:arms.length,endCaps:endCaps.length};
 }
 
 // ================= 🚠 تله‌کابین کوهستان + 🌾 مزرعه (محیط) =================
