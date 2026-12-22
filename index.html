@@ -1003,6 +1003,7 @@ buildEnvDetail41();
 buildEnvDetail42();
 buildEnvDetail43();
 buildEnvDetail44();
+buildEnvDetail45();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -4118,6 +4119,83 @@ function buildEnvDetail44(){
     transparent:true,opacity:0.28}),shadows,false);
   return {wet:wet.length,foam:foam.length,stones:stones.length,
     tufts:tufts.length,shadows:shadows.length};
+}
+
+
+// جزئیات پای خانه‌های حومه‌ای موجود (همان ۱۲ خانه buildGLBLayer، چیز جدیدی
+// اضافه نمی‌شود): حاشیه خاک باغچه دور خانه، سنگ لبه، بوته‌چمن، برگ ریخته،
+// سنگریزه و سایه نرم زیر خانه
+function buildEnvDetail45(){
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const mulch=[],edging=[],tufts=[],leaves=[],pebbles=[],shadows=[];
+  const greens=['#4c9448','#67b84e','#3f8a44','#7ab84a'];
+  const leafCols=['#c98a3a','#a86a2c','#d8a84a','#8a5a34'];
+  for(let i=0;i<12;i++){
+    const hx=px(150+(i%6)*118), hz=pz(2010+Math.floor(i/6)*450);
+    const hw=5.7, hd=4.7; // نیم‌ابعاد حاشیه دور همان خانه موجود
+    // سایه نرم زیر خانه، کمی کشیده به سمت مخالف خورشید
+    shadows.push({x:hx+0.7,y:0.045,z:hz+0.5,ry:0,
+      sx:hw*2+1.6,sy:0.012,sz:hd*2+1.4});
+    // نوار خاک باغچه چسبیده به چهار طرف خانه
+    mulch.push({x:hx,y:0.06,z:hz-hd,ry:0,sx:hw*2,sy:0.05,sz:0.85,
+      color:i%2?'#5d4630':'#6a5138'});
+    mulch.push({x:hx,y:0.06,z:hz+hd,ry:0,sx:hw*2,sy:0.05,sz:0.85,
+      color:i%2?'#6a5138':'#5d4630'});
+    mulch.push({x:hx-hw,y:0.06,z:hz,ry:0,sx:0.85,sy:0.05,sz:hd*2,
+      color:i%2?'#5d4630':'#66503a'});
+    mulch.push({x:hx+hw,y:0.06,z:hz,ry:0,sx:0.85,sy:0.05,sz:hd*2,
+      color:i%2?'#66503a':'#5d4630'});
+    // سنگ‌های لبه قطعه‌قطعه روی مرز بیرونی همان حاشیه
+    for(let k=0;k<15;k++){
+      const t=-hw+ (k+0.5)*(hw*2/15);
+      [-1,1].forEach(sd=>edging.push({
+        x:hx+t,y:0.11,z:hz+sd*(hd+0.5),ry:(rnd(i*31+k*3+sd)-0.5)*0.25,
+        sx:0.62,sy:0.2,sz:0.34,
+        color:['#9aa0a8','#b0aca0','#8a919c'][(k+i)%3]}));
+    }
+    for(let k=0;k<11;k++){
+      const t=-hd+(k+0.5)*(hd*2/11);
+      [-1,1].forEach(sd=>edging.push({
+        x:hx+sd*(hw+0.5),y:0.11,z:hz+t,ry:Math.PI/2+(rnd(i*37+k*5+sd)-0.5)*0.25,
+        sx:0.62,sy:0.2,sz:0.34,
+        color:['#b0aca0','#8a919c','#9aa0a8'][(k+i)%3]}));
+    }
+    // بوته‌چمن و برگ ریخته و سنگریزه روی همان حاشیه خاک
+    for(let k=0;k<20;k++){
+      const side=k%4, t=rnd(i*41+k*7)*2-1;
+      const ex=side<2?hx+t*hw:hx+(side===2?-hw:hw);
+      const ez=side<2?hz+(side===0?-hd:hd):hz+t*hd;
+      if(k%5!==4)tufts.push({x:ex+(rnd(i+k*3)-0.5)*0.5,y:0.26,
+        z:ez+(rnd(i*2+k*5)-0.5)*0.5,ry:rnd(i*3+k)*3,
+        sx:0.42+rnd(i+k)*0.3,sy:0.5+rnd(i*2+k)*0.35,sz:0.42,
+        color:greens[(k+i)%4]});
+      if(k%2===0)leaves.push({x:ex+(rnd(i*5+k)-0.5)*1.4,y:0.095,
+        z:ez+(rnd(i*6+k*2)-0.5)*1.2,ry:rnd(i*7+k)*3,
+        sx:0.3+rnd(i+k*2)*0.25,sy:0.025,sz:0.24,
+        color:leafCols[(k+i)%4]});
+      if(k%3===0){const r=0.1+rnd(i*8+k)*0.14;
+        pebbles.push({x:ex+(rnd(i*9+k)-0.5)*1.2,y:0.09+r*0.4,
+          z:ez+(rnd(i*10+k*2)-0.5)*1.1,ry:rnd(i+k)*3,
+          sx:r,sy:r*0.65,sz:r*0.85,
+          color:['#a8a090','#8a919c','#c0b8a8'][(k+i)%3]});}
+    }
+  }
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0x14181e,roughness:1,
+    transparent:true,opacity:0.26}),shadows,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}),
+    mulch,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,
+    flatShading:true}),edging,false);
+  instanced(new THREE.ConeGeometry(0.5,1,6),
+    new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,flatShading:true}),
+    tufts,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}),
+    leaves,false);
+  instanced(new THREE.DodecahedronGeometry(1,0),
+    new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,flatShading:true}),
+    pebbles,false);
+  return {mulch:mulch.length,edging:edging.length,tufts:tufts.length,
+    leaves:leaves.length,pebbles:pebbles.length,shadows:shadows.length};
 }
 
 // ================= 🚠 تله‌کابین کوهستان + 🌾 مزرعه (محیط) =================
