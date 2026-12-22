@@ -1005,6 +1005,7 @@ buildEnvDetail43();
 buildEnvDetail44();
 buildEnvDetail45();
 buildEnvDetail46();
+buildEnvDetail47();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -4249,6 +4250,74 @@ function buildEnvDetail46(){
     grit,false);
   return {joints:joints.length,seams:seams.length,wear:wear.length,
     grit:grit.length};
+}
+
+// ✨ جزئیات ۴۷ محیط موجود: حلقه تنه، ریشه‌نما، برگ ریخته و بوته‌چمن پای
+//    همان درخت‌های عمومی/پارک scatterTrees و حلقه تنه و برگ افتاده پای
+//    همان نخل‌های ساحل موجود (بدون هیچ چیز جدید، همان بذر و فیلترها)
+function buildEnvDetail47(){
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const cCyl=new THREE.CylinderGeometry(1,1,1,7);
+  const cCone=new THREE.ConeGeometry(1,1,7);
+  const bands=[],roots=[],litter=[],tufts=[],fronds=[];
+  // همان درخت‌های عمومی و پارک موجود
+  for(let i=0;i<120;i++){
+    const x=60+rnd(i*4.3+50)*2480, y=60+rnd(i*9.1+50)*2480;
+    if(x%BLOCK<64||x%BLOCK>BLOCK-64||y%BLOCK<64||y%BLOCK>BLOCK-64)continue;
+    if(x>1900&&y>1900)continue;
+    const h=3.8+rnd(i+9)*2.6, cx=px(x), cz=pz(y);
+    [0.1,0.22,0.34].forEach((f,k)=>{
+      const r=0.21-k*0.025;
+      bands.push({x:cx,y:h*f,z:cz,sx:r,sy:0.09,sz:r,
+        color:k%2?'#5d422a':'#77563a'});
+    });
+    for(let k=0;k<3;k++){
+      const a=rnd(i*21+k*9)*Math.PI*2;
+      roots.push({x:cx+Math.cos(a)*0.3,y:0.08,z:cz+Math.sin(a)*0.3,
+        ry:-a,rz:0.3,sx:0.62,sy:0.15,sz:0.17,color:'#63482e'});
+    }
+    litter.push({x:cx,y:0.055,z:cz,ry:rnd(i*27)*3,
+      sx:1.5+rnd(i*31)*1.0,sy:0.03,sz:1.25+rnd(i*37)*0.8,
+      color:['#7a5c34','#6a7a3a','#8a6a3a','#5c7038'][i%4]});
+    for(let k=0;k<2;k++){
+      const a=rnd(i*41+k*13)*Math.PI*2, rr=0.75+rnd(i+k*3)*0.55;
+      tufts.push({x:cx+Math.cos(a)*rr,y:0.2,z:cz+Math.sin(a)*rr,
+        sx:0.3+rnd(i*43+k)*0.22,sy:0.4+rnd(i*47+k)*0.28,
+        sz:0.3+rnd(i*53+k)*0.22,
+        color:['#3f9448','#57b06a','#2f7a3e'][(i+k)%3]});
+    }
+  }
+  // همان نخل‌های ساحل موجود: حلقه‌های تنه کج و برگ خشک افتاده پایشان
+  for(let i=0;i<26;i++){
+    const x=1960+rnd(i*6.1)*580, y=1960+rnd(i*8.3)*210;
+    if(x%BLOCK<60||x%BLOCK>BLOCK-60)continue;
+    const h=5+rnd(i)*2.4, cx=px(x), cz=pz(y), rot=rnd(i*4)*6.28;
+    // تنه نخل در procPalm با شیب rz=0.14 و چرخش گروه ساخته شده؛ حلقه‌ها
+    // روی همان محور کج، با جابه‌جایی افقی متناسب با ارتفاع
+    for(let k=0;k<5;k++){
+      const f=0.14+k*0.18, off=Math.sin(0.14)*h*f;
+      bands.push({x:cx+Math.cos(rot)*off,y:h*f,
+        z:cz-Math.sin(rot)*off,ry:rot,rz:0.14,
+        sx:0.2-k*0.012,sy:0.1,sz:0.2-k*0.012,
+        color:k%2?'#8a6a44':'#a07a4e'});
+    }
+    for(let k=0;k<2;k++){
+      const a=rnd(i*59+k*17)*Math.PI*2;
+      fronds.push({x:cx+Math.cos(a)*0.85,y:0.07,z:cz+Math.sin(a)*0.85,
+        ry:-a,rz:0.06,sx:1.5+rnd(i*61+k)*0.7,sy:0.05,sz:0.34,
+        color:['#9a8a4a','#7a8a42'][k%2]});
+    }
+    litter.push({x:cx,y:0.05,z:cz,ry:rnd(i*67)*3,
+      sx:1.7,sy:0.03,sz:1.45,color:'#c9ad72'});
+  }
+  const std=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,flatShading:true});
+  instanced(cCyl,std,bands,false);
+  instanced(cBox,std,roots,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}),litter,false);
+  instanced(cCone,std,tufts,false);
+  instanced(cBox,std,fronds,false);
+  return {bands:bands.length,roots:roots.length,litter:litter.length,
+    tufts:tufts.length,fronds:fronds.length};
 }
 
 // ================= 🚠 تله‌کابین کوهستان + 🌾 مزرعه (محیط) =================
