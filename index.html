@@ -1038,6 +1038,7 @@ buildEnvDetail76();
 buildEnvDetail77();
 buildEnvDetail78();
 buildEnvDetail79();
+buildEnvDetail80();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -6802,6 +6803,74 @@ function buildEnvDetail79(){
   instanced(cBox,std,leaves,false);
   return {parts:stripes.length+worn.length+clover.length+
     flowers.length+leaves.length};
+}
+
+
+// ✨ جزئیات ۸۰ محیط موجود: ماسه همان ساحل جنوب‌شرق
+//    (padRect 1900,1900 تا 2600,2600، بخش خشک قبل از دریا، بدون چیز جدید):
+//    موج بادی ماسه، لکه خشک روشن/تیره، دانه و صدف ریز و ردپا روی همان ماسه
+function buildEnvDetail80(){
+  const ripples=[],patches=[],grains=[],prints=[],shellBits=[];
+  const patchCols=['#f0dcab','#e2c98f','#f6e8c0','#dcc184'];
+  const shellCols=['#fff3e0','#ffd9c9','#f2e4f0','#ffe9b8'];
+  const nearRoad=v=>{const m=((v%BLOCK)+BLOCK)%BLOCK;
+    return m<64||m>BLOCK-64;};
+  for(let gx=1945;gx<=2565;gx+=28)for(let gy=1945;gy<=2195;gy+=28){
+    if(nearRoad(gx)||nearRoad(gy))continue;
+    const seed=gx*2.11+gy*2.83;
+    const cx=px(gx+(rnd(seed)-0.5)*10), cz=pz(gy+(rnd(seed*1.3)-0.5)*10);
+    const ang=-0.35+(rnd(seed*1.7)-0.5)*0.35;
+    // لکه ماسه خشک روشن/تیره روی همان ساحل
+    patches.push({x:cx,y:0.032,z:cz,ry:ang,
+      sx:2.5+rnd(seed*2.3)*1.2,sy:0.012,sz:2.2+rnd(seed*3.1)*1.0,
+      color:patchCols[Math.floor(rnd(seed*3.7)*4)]});
+    // موج‌های بادی: برجستگی‌های باریک موازی با سایه روشن کنارشان
+    for(let k=0;k<3;k++){
+      const off=(k-1)*0.75, s2=seed+k*17.3;
+      ripples.push({
+        x:cx+Math.sin(ang)*off,y:0.05,z:cz+Math.cos(ang)*off,
+        ry:ang+(rnd(s2)-0.5)*0.12,
+        sx:1.7+rnd(s2*1.9)*1.1,sy:0.055,sz:0.16,
+        color:k%2?'#f7eac2':'#e8d29a'});
+      ripples.push({
+        x:cx+Math.sin(ang)*(off+0.22),y:0.04,
+        z:cz+Math.cos(ang)*(off+0.22),ry:ang,
+        sx:1.6+rnd(s2*2.7)*1.0,sy:0.02,sz:0.12,
+        color:'#cdb078'});
+    }
+    // دانه‌های درشت و خرده‌صدف روی ماسه موجود
+    for(let k=0;k<4;k++){
+      const s2=seed+k*23.9;
+      grains.push({x:cx+(rnd(s2)-0.5)*2.6,y:0.055,
+        z:cz+(rnd(s2*1.7)-0.5)*2.6,ry:rnd(s2*2.3)*3,
+        sx:0.09+rnd(s2*3.1)*0.08,sy:0.04,sz:0.08,
+        color:k%2?'#fff3d0':'#c9ad72'});
+      if(rnd(s2*4.3)>0.55)shellBits.push({
+        x:cx+(rnd(s2*5.1)-0.5)*2.6,y:0.06,
+        z:cz+(rnd(s2*6.7)-0.5)*2.6,ry:rnd(s2*7.9)*3,
+        sx:0.22,sy:0.035,sz:0.16,
+        color:shellCols[Math.floor(rnd(s2*8.3)*4)]});
+    }
+    // ردپای فرورفته روی ماسه، در مسیرهای رفت‌وآمد همان ساحل
+    if(rnd(seed*9.1)>0.68){
+      for(let k=0;k<3;k++){
+        const along=(k-1)*0.85, side=k%2?0.28:-0.28;
+        prints.push({
+          x:cx+Math.cos(ang)*along+Math.sin(ang)*side,y:0.042,
+          z:cz-Math.sin(ang)*along+Math.cos(ang)*side,ry:ang+Math.PI/2,
+          sx:0.24,sy:0.018,sz:0.52,color:'#c4a76e'});
+      }
+    }
+  }
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const std=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1});
+  instanced(cBox,std,patches,false);
+  instanced(cBox,std,ripples,false);
+  instanced(cBox,std,grains,false);
+  instanced(cBox,std,shellBits,false);
+  instanced(cBox,std,prints,false);
+  return {parts:patches.length+ripples.length+grains.length+
+    shellBits.length+prints.length};
 }
 
 function buildFarm(){
