@@ -1015,6 +1015,7 @@ buildEnvDetail53();
 buildEnvDetail54();
 buildEnvDetail55();
 buildEnvDetail56();
+buildEnvDetail57();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -4937,6 +4938,99 @@ function buildEnvDetail56(){
   return {flanges:flanges.length,bolts:bolts.length,panels:panels.length,
     braces:braces.length,lenses:lenses.length,lensDots:lensDots.length,
     sensors:sensors.length};
+}
+
+
+// جزئیات ایستگاه‌های اتوبوس موجود (بدون چیز جدید، همان جای‌گذاری
+//    buildStreetDetail): دنده زیر سقف و ناودان لبه جلو، فلنج و پیچ و طوق
+//    پایه‌ها، ریل بالا/پایین و نوار مات شیشه پشتی، تابلوی ساعت حرکت روی
+//    همان شیشه، دسته و تقسیم‌کننده و پایه نیمکت، سایه نرم زیر سرپناه
+function buildEnvDetail57(){
+  const ribs=[],gutters=[],flanges=[],bolts=[],collars=[],rails=[],
+        frost=[],brackets=[],ttFrame=[],ttPaper=[],ttLines=[],
+        arms=[],armPosts=[],legs=[],stems=[],caps=[],shadows=[];
+  const inSea=(x,y)=>x>1900&&y>2230;
+  const nearLake=(x,y)=>Math.hypot(x-350,y-2250)<215;
+  for(let i=1;i<WORLD/BLOCK;i++)for(let s=200;s<WORLD;s+=650){
+    [[i*BLOCK+ROAD/2+14,s,1],[s,i*BLOCK-ROAD/2-14,0]].forEach(([x,y,vert])=>{
+      if(inSea(x,y)||nearLake(x,y))return;
+      const gx=px(x), gz=pz(y), ry=vert?Math.PI/2:0;
+      const lx=vert?0:1, lz=vert?1:0;      // جهت طول سرپناه
+      const dx=vert?1:0, dz=vert?0:-1;     // جهت عمق، رو به شیشه پشتی
+      const put=(list,a,h,b,sx,sy,sz)=>list.push({
+        x:gx+lx*a+dx*b,y:h,z:gz+lz*a+dz*b,ry,sx,sy,sz});
+      // دنده‌های زیر سقف موجود + ناودان لبه جلوی سقف و درپوش دو سر آن
+      for(let a=-2;a<=2;a++)put(ribs,a,2.58,0,0.09,0.08,1.6);
+      put(gutters,0,2.66,-0.9,4.7,0.1,0.12);
+      [-2.36,2.36].forEach(a=>put(caps,a,2.66,-0.9,0.1,0.13,0.15));
+      // فلنج و چهار پیچ و طوق بالای دو پایه موجود
+      [-1.9,1.9].forEach(a=>{
+        put(flanges,a,0.04,0,1,1,1);
+        [[-0.11,-0.11],[0.11,-0.11],[-0.11,0.11],[0.11,0.11]]
+          .forEach(([u,v])=>put(bolts,a+u,0.1,v,1,1,1));
+        put(collars,a,2.42,0,1,1,1);
+      });
+      // ریل بالا و پایین شیشه پشتی + نوار مات وسط آن + بست گوشه‌ها
+      put(rails,0,2.44,0.72,4.28,0.1,0.13);
+      put(rails,0,0.3,0.72,4.28,0.12,0.13);
+      put(frost,0,1.08,0.69,4.14,0.24,0.03);
+      [-2.05,2.05].forEach(a=>{
+        put(brackets,a,2.28,0.7,0.1,0.24,0.1);
+        put(brackets,a,0.48,0.7,0.1,0.24,0.1);
+      });
+      // تابلوی ساعت حرکت روی همان شیشه پشتی: قاب، برگه و خط‌های جدول
+      put(ttFrame,1.55,1.62,0.66,0.64,0.88,0.05);
+      put(ttPaper,1.55,1.62,0.63,0.54,0.78,0.03);
+      for(let k=0;k<5;k++)
+        put(ttLines,1.55,1.86-k*0.13,0.61,0.44,0.04,0.02);
+      // دسته دو سر و تقسیم‌کننده وسط نیمکت موجود + پایه‌های فلزی آن
+      [-1.58,0,1.58].forEach(a=>{
+        put(arms,a,1.14,0,0.09,0.07,0.68);
+        [-0.26,0.26].forEach(b=>put(armPosts,a,1.0,b,0.07,0.24,0.07));
+      });
+      [-1.42,1.42].forEach(a=>[-0.26,0.26].forEach(b=>
+        put(legs,a,0.22,b,0.09,0.44,0.09)));
+      // ساقه و کلاهک تابلوی گرد موجود بالای سرپناه
+      put(stems,-1.9,2.9,0,1,1,1);
+      put(caps,-1.9,3.46,0,0.13,0.13,0.13);
+      // سایه نرم زیر همان سرپناه روی پیاده‌روی موجود
+      put(shadows,0,0.02,0,4.9,0.02,2.1);
+    });
+  }
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const darkMetal=new THREE.MeshStandardMaterial({color:0x2c3138,
+    roughness:0.45,metalness:0.65});
+  const steel=new THREE.MeshStandardMaterial({color:0x8a949e,
+    roughness:0.35,metalness:0.8});
+  instanced(cBox,darkMetal,ribs,false);
+  instanced(cBox,steel,gutters,false);
+  instanced(new THREE.CylinderGeometry(0.17,0.19,0.08,10),darkMetal,
+    flanges,false);
+  instanced(new THREE.CylinderGeometry(0.03,0.03,0.06,6),steel,bolts,false);
+  instanced(new THREE.CylinderGeometry(0.105,0.105,0.13,8),steel,
+    collars,false);
+  instanced(cBox,darkMetal,rails,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xeaf6fa,
+    roughness:0.4,transparent:true,opacity:0.55}),frost,false);
+  instanced(cBox,steel,brackets,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0x1f6f63,
+    roughness:0.55}),ttFrame,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xf6f2e4,
+    roughness:0.9}),ttPaper,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0x4a5560,
+    roughness:0.9}),ttLines,false);
+  instanced(cBox,steel,arms,false);
+  instanced(cBox,darkMetal,armPosts,false);
+  instanced(cBox,darkMetal,legs,false);
+  instanced(new THREE.CylinderGeometry(0.04,0.04,0.38,6),darkMetal,
+    stems,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xe8b93a,
+    roughness:0.5}),caps,false);
+  instanced(cBox,new THREE.MeshBasicMaterial({color:0x10151c,
+    transparent:true,opacity:0.16}),shadows,false);
+  return {ribs:ribs.length,gutters:gutters.length,flanges:flanges.length,
+    bolts:bolts.length,rails:rails.length,ttLines:ttLines.length,
+    arms:arms.length,legs:legs.length,shadows:shadows.length};
 }
 
 // ================= 🚠 تله‌کابین کوهستان + 🌾 مزرعه (محیط) =================
