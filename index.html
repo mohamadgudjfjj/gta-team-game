@@ -1052,6 +1052,7 @@ buildEnvDetail90();
 buildEnvDetail91();
 buildEnvDetail92();
 buildEnvDetail93();
+buildEnvDetail94();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -7671,6 +7672,63 @@ function buildEnvDetail93(){
   band(44,36,0xffedb8,0.12,sunTheta-0.65,1.3);
   band(84,44,0xfff3cc,0.07,sunTheta-0.45,0.9);
   return {parts};
+}
+
+// جزئیات ۹۴ محیط موجود: فقط همان خط‌کشی‌های سفید موجود (خط عابر، خط ایست
+// و خط لبه خیابان در buildGroundAndRoads، چیز جدیدی اضافه نمی‌شود):
+// پریدگی رنگ و دیده‌شدن آسفالت، لکه رنگ‌پریده و برق ذرات بازتابی روی همان خط‌ها
+function buildEnvDetail94(){
+  const chips=[],faded=[],specks=[];
+  const chipCols=['#33383f','#3d434b','#2b3038'];
+  const fadeCols=['#cfd4d8','#bcc2c8','#d8dde0'];
+  const wear=(cx,cz,sx,sz,top,seed,n)=>{
+    for(let q=0;q<n;q++){
+      const s2=seed+q*17.31;
+      const ox=(rnd(s2)-0.5)*Math.max(0.1,sx-0.22);
+      const oz=(rnd(s2*1.7)-0.5)*Math.max(0.1,sz-0.22);
+      if(rnd(s2*2.3)<0.45)chips.push({x:cx+ox,y:top+0.007,z:cz+oz,
+        ry:rnd(s2*2.9)*3,sx:0.1+rnd(s2*3.7)*0.2,sy:0.012,
+        sz:0.08+rnd(s2*4.3)*0.16,color:chipCols[(q+Math.floor(seed))%3]});
+      if(rnd(s2*5.1)<0.3)faded.push({x:cx-ox*0.7,y:top+0.004,z:cz-oz*0.7,
+        ry:rnd(s2*5.7)*3,sx:0.22+rnd(s2*6.1)*0.3,sy:0.008,
+        sz:0.16+rnd(s2*6.7)*0.24,color:fadeCols[(q+Math.floor(seed*1.3))%3]});
+      if(rnd(s2*7.3)<0.3)specks.push({x:cx+ox*0.5,y:top+0.012,z:cz+oz*0.5,
+        ry:rnd(s2*7.9)*3,sx:0.05,sy:0.01,sz:0.05,color:'#ffffff'});
+    }
+  };
+  // همان نوارهای خط عابر چهار طرف هر چهارراه موجود
+  for(let cx=0;cx<=WORLD/BLOCK;cx++)for(let cy=0;cy<=WORLD/BLOCK;cy++){
+    for(let z=-3;z<=3;z++){
+      const seed=cx*131+cy*57+z*7;
+      wear(px(cx*BLOCK+z*13),pz(cy*BLOCK-ROAD/2-10),0.8,1.15,0.075,seed,1);
+      wear(px(cx*BLOCK+z*13),pz(cy*BLOCK+ROAD/2+10),0.8,1.15,0.075,seed+31,1);
+      wear(px(cx*BLOCK-ROAD/2-10),pz(cy*BLOCK+z*13),1.15,0.8,0.075,seed+67,1);
+      wear(px(cx*BLOCK+ROAD/2+10),pz(cy*BLOCK+z*13),1.15,0.8,0.075,seed+97,1);
+    }
+    // همان دو خط ایست موجود هر چهارراه
+    wear(px(cx*BLOCK+24),pz(cy*BLOCK-ROAD/2-20),4.4,0.45,0.08,cx*211+cy*83,4);
+    wear(px(cx*BLOCK-ROAD/2-20),pz(cy*BLOCK-24),0.45,4.4,0.08,cx*223+cy*89,4);
+  }
+  // همان خط‌های لبه بلند موجود، قطعه‌قطعه در طول خودشان
+  for(let i=0;i<=WORLD/BLOCK;i++)for(let b=0;b<WORLD/BLOCK;b++){
+    const mid=b*BLOCK+BLOCK/2;
+    [-1,1].forEach(sd=>{
+      for(let t=-4;t<=4;t++){
+        const along=mid+t*(BLOCK-ROAD)/9;
+        wear(px(i*BLOCK+sd*(ROAD/2-3)),pz(along),0.22,2.2,0.075,
+          i*307+b*41+sd*13+t*3,1);
+        wear(px(along),pz(i*BLOCK+sd*(ROAD/2-3)),2.2,0.22,0.075,
+          i*311+b*43+sd*17+t*5,1);
+      }
+    });
+  }
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,
+    roughness:1}),chips,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,
+    roughness:0.95}),faded,false);
+  instanced(cBox,new THREE.MeshBasicMaterial({color:0xffffff}),specks,false);
+  return {parts:chips.length+faded.length+specks.length};
 }
 
 function buildFarm(){
