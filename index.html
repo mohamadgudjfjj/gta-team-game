@@ -1032,6 +1032,7 @@ buildEnvDetail70();
 buildEnvDetail71();
 buildEnvDetail72();
 buildEnvDetail73();
+buildEnvDetail74();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -6455,6 +6456,39 @@ function buildEnvDetail73(){
     tufts,false);
   return {parts:slabs.length+borders.length+shadows.length+grit.length+
     tufts.length+rings.length+stones.length,spots:spots.length};
+}
+
+// جزئیات آسمان موجود (چیز جدیدی اضافه نمی‌شود): هاله‌های گرم هم‌مرکز و
+// حلقه لبه و هسته روشن‌تر دور همان قرص خورشید موجود (180,190,-330 شعاع ۱۶)
+function buildEnvDetail74(){
+  const C=new THREE.Vector3(180,190,-330);
+  const dir=C.clone().normalize(); // جهت از مبدأ به مرکز قرص موجود
+  const layers=[
+    // [شعاع, رنگ, شفافیت, جابه‌جایی در راستای دید؛ مثبت یعنی پشت قرص]
+    [44,0xffe9a8,0.05,3.2],[32,0xffedb5,0.09,2.4],[24,0xfff3c4,0.15,1.6],
+    [19,0xfff8d8,0.22,0.8]
+  ];
+  let parts=0;
+  layers.forEach(([r,color,opacity,back])=>{
+    const halo=new THREE.Mesh(new THREE.CircleGeometry(r,40),
+      new THREE.MeshBasicMaterial({color,transparent:true,opacity,
+        fog:false,depthWrite:false}));
+    halo.position.copy(C).addScaledVector(dir,back);
+    halo.lookAt(0,0,0);scene.add(halo);parts++;
+  });
+  // حلقه روشن چسبیده به لبه همان قرص
+  const rim=new THREE.Mesh(new THREE.RingGeometry(16.1,17.4,48),
+    new THREE.MeshBasicMaterial({color:0xfffbe8,transparent:true,
+      opacity:0.5,fog:false,depthWrite:false,side:THREE.DoubleSide}));
+  rim.position.copy(C).addScaledVector(dir,-0.4);
+  rim.lookAt(0,0,0);scene.add(rim);parts++;
+  // هسته روشن‌تر وسط همان قرص، کمی جلوتر از سطح آن
+  const core=new THREE.Mesh(new THREE.CircleGeometry(10.5,36),
+    new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,
+      opacity:0.45,fog:false,depthWrite:false}));
+  core.position.copy(C).addScaledVector(dir,-0.8);
+  core.lookAt(0,0,0);scene.add(core);parts++;
+  return {parts};
 }
 
 function buildFarm(){
