@@ -1031,6 +1031,7 @@ buildEnvDetail69();
 buildEnvDetail70();
 buildEnvDetail71();
 buildEnvDetail72();
+buildEnvDetail73();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -6385,6 +6386,75 @@ function buildEnvDetail72(){
   return {parts:bands.length+caps.length+bases.length+collars.length+
     flanges.length+bolts.length+rings.length+grit.length+shadows.length,
     cones:14,stopSigns:n};
+}
+
+// ✨ جزئیات ۷۳ محیط موجود: پای همان انبار و سیلو و دروازه مزرعه و کلبه و
+//    ویرانه جنگل و ایستگاه پلیس و اداره موجود (همان جای‌گذاری buildGLBLayer،
+//    بدون چیز جدید): سنگفرش و قاب جدول و سایه و خرده‌سنگ و علف پای آن‌ها،
+//    طوق بتنی و حلقه‌های بدنه سیلو، سنگ‌های مسیر دروازه
+function buildEnvDetail73(){
+  const slabs=[],borders=[],shadows=[],grit=[],tufts=[],rings=[],stones=[];
+  const shades=['#a8a29a','#98928a','#b5aea4','#8d877f'];
+  // [x,y,نیم‌ضلع محوطه,چرخش مدل]
+  const spots=[[175,420,8.2,0.35],[352,660,3.4,0],[350,430,4.2,0.6],
+    [520,250,4.6,2.4],[1625,1050,7.4,Math.PI/2],[975,1625,6.8,0]];
+  spots.forEach(([x,y,H,ry],idx)=>{
+    const cx=px(x), cz=pz(y), cs=Math.cos(ry), sn=Math.sin(ry);
+    const put=(list,lx,yy,lz,sx,sy,sz,color)=>{
+      const it={x:cx+lx*cs+lz*sn,y:yy,z:cz-lx*sn+lz*cs,ry,sx,sy,sz};
+      if(color!==undefined)it.color=color; list.push(it);
+    };
+    put(shadows,0.4,0.03,0.4,H*2+1,0.02,H*2+1);
+    for(let a=0;a<4;a++)for(let b=0;b<4;b++)
+      put(slabs,-H+(a+0.5)*(H*2/4),0.05,-H+(b+0.5)*(H*2/4),
+        H*2/4-0.1,0.055,H*2/4-0.1,shades[(a+b+idx)%4]);
+    [[0,-H,0],[0,H,0],[-H,0,1],[H,0,1]].forEach(([dx,dz,v])=>{
+      const it={x:cx+dx*cs+dz*sn,y:0.11,z:cz-dx*sn+dz*cs,
+        ry:ry+(v?Math.PI/2:0),sx:H*2+0.5,sy:0.22,sz:0.4};
+      borders.push(it);
+    });
+    for(let k=0;k<22;k++){
+      const a=rnd(idx*71+k*7)*6.28, r=H*(0.85+rnd(idx*37+k*11)*0.45);
+      grit.push({x:cx+Math.cos(a)*r,y:0.07,z:cz+Math.sin(a)*r,
+        ry:rnd(k+idx)*3,sx:0.14+rnd(k*3+idx)*0.2,sy:0.05,sz:0.14,
+        color:k%3?'#7d766c':'#c9c2b6'});
+      if(k%2===0)tufts.push({x:cx+Math.cos(a+0.4)*(H+0.7),y:0.22,
+        z:cz+Math.sin(a+0.4)*(H+0.7),ry:rnd(k)*3,sx:0.5,sy:0.45,sz:0.5,
+        color:k%4?'#4a8a3e':'#67b84e'});
+    }
+  });
+  // سیلو موجود (298,412 ارتفاع ۱۵): طوق بتنی، حلقه‌های بدنه، سایه، شن
+  const sx0=px(298), sz0=pz(412);
+  shadows.push({x:sx0+0.4,y:0.03,z:sz0+0.4,sx:7.6,sy:0.02,sz:7.6});
+  rings.push({x:sx0,y:0.28,z:sz0,sx:6.4,sy:0.56,sz:6.4,color:'#a8aeb6'});
+  [2.2,5.2,8.2,11.2,13.9].forEach((h,i)=>
+    rings.push({x:sx0,y:h,z:sz0,sx:5.15,sy:0.22,sz:5.15,
+      color:i%2?'#8d939e':'#b9bfc8'}));
+  for(let k=0;k<18;k++){
+    const a=rnd(k*13+5)*6.28, r=3.6+rnd(k*7)*1.6;
+    grit.push({x:sx0+Math.cos(a)*r,y:0.07,z:sz0+Math.sin(a)*r,
+      ry:rnd(k)*3,sx:0.15+rnd(k*3)*0.2,sy:0.05,sz:0.15,
+      color:k%3?'#7d8590':'#c8ccd2'});
+  }
+  // سنگ‌های تخت مسیر زیر دروازه مزرعه موجود تا جاده
+  for(let k=0;k<7;k++)
+    stones.push({x:px(352)+(k%2?0.55:-0.55),y:0.06,z:pz(668+k*16),
+      ry:rnd(k*9)*0.5,sx:1.15,sy:0.09,sz:0.95,
+      color:k%2?'#9a948c':'#ada69c'});
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const std=(c,r=0.95)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+  instanced(cBox,new THREE.MeshBasicMaterial({color:0x1a2028,
+    transparent:true,opacity:0.2}),shadows,false);
+  instanced(cBox,std(0xffffff,0.92),slabs,false);
+  instanced(cBox,std(0x6b655c,0.95),borders,false);
+  instanced(new THREE.CylinderGeometry(0.5,0.5,1,20),std(0xffffff,0.7),rings,false);
+  instanced(cBox,std(0xffffff,1),stones,false);
+  instanced(cBox,std(0xffffff,1),grit,false);
+  instanced(new THREE.IcosahedronGeometry(0.5,0),
+    new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,flatShading:true}),
+    tufts,false);
+  return {parts:slabs.length+borders.length+shadows.length+grit.length+
+    tufts.length+rings.length+stones.length,spots:spots.length};
 }
 
 function buildFarm(){
