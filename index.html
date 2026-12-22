@@ -1004,6 +1004,7 @@ buildEnvDetail42();
 buildEnvDetail43();
 buildEnvDetail44();
 buildEnvDetail45();
+buildEnvDetail46();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -4196,6 +4197,58 @@ function buildEnvDetail45(){
     pebbles,false);
   return {mulch:mulch.length,edging:edging.length,tufts:tufts.length,
     leaves:leaves.length,pebbles:pebbles.length,shadows:shadows.length};
+}
+
+// جزئیات سنگفرش پیاده‌روهای موجود (بدون چیز جدید، همان نوارهای
+// buildGroundAndRoads): درز انبساط عرضی و درز طولی وسط، لکه سایش روشن،
+// لبه پریده و شن‌ریزه روی همان پیاده‌روها
+function buildEnvDetail46(){
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const joints=[],seams=[],wear=[],grit=[];
+  const inSea=(x,y)=>x>1900&&y>2230;
+  const nearLake=(x,y)=>Math.hypot(x-350,y-2250)<215;
+  for(let i=0;i<=WORLD/BLOCK;i++)for(let s=40;s<WORLD;s+=65){
+    const m=s%BLOCK; if(m<70||m>BLOCK-70)continue; // دور از چهارراه موجود
+    [[i*BLOCK,s,1],[s,i*BLOCK,0]].forEach(([cx,cy,vert],k)=>{
+      [-1,1].forEach(sd=>{
+        const off=sd*(ROAD/2+4.5); // وسط همان نوار پیاده‌روی موجود
+        const x=vert?cx+off:cx, y=vert?cy:cy+off;
+        if(inSea(x,y)||nearLake(x,y))return;
+        const seed=i*977+s*0.61+k*131+sd*17;
+        // درز عرضی تیره روی عرض پیاده‌رو
+        joints.push({x:px(x),y:0.052,z:pz(y),ry:vert?0:Math.PI/2,
+          sx:0.86,sy:0.018,sz:0.07,
+          color:rnd(seed)>0.5?'#565d66':'#646b74'});
+        // درز طولی وسط بین دو درز عرضی
+        seams.push({x:px(x)+(vert?0:3.25),y:0.05,z:pz(y)+(vert?3.25:0),
+          ry:vert?0:Math.PI/2,sx:0.06,sy:0.016,sz:6.4,color:'#6d747e'});
+        // لکه سایش روشن و لبه پریده گاه‌به‌گاه روی همان سنگفرش
+        if(rnd(seed*2)>0.45)wear.push({
+          x:px(x)+(rnd(seed*3)-0.5)*0.4,y:0.054,
+          z:pz(y)+(rnd(seed*5)-0.5)*3.4,ry:rnd(seed*7)*3,
+          sx:0.5+rnd(seed*11)*0.35,sy:0.014,sz:0.9+rnd(seed*13)*1.3,
+          color:['#c3c8cf','#b4bac2','#d0d4da'][Math.floor(rnd(seed*17)*3)]});
+        if(rnd(seed*19)>0.6)for(let g=0;g<3;g++){
+          const r=0.05+rnd(seed+g*7)*0.06;
+          grit.push({x:px(x)+(rnd(seed+g*3)-0.5)*0.7,y:0.06+r*0.4,
+            z:pz(y)+(rnd(seed+g*5)-0.5)*5,ry:rnd(seed+g)*3,
+            sx:r,sy:r*0.6,sz:r*0.85,
+            color:['#8a919c','#a8a090','#7e858e'][g%3]});
+        }
+      });
+    });
+  }
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}),
+    joints,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}),
+    seams,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,
+    transparent:true,opacity:0.55}),wear,false);
+  instanced(new THREE.DodecahedronGeometry(1,0),
+    new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,flatShading:true}),
+    grit,false);
+  return {joints:joints.length,seams:seams.length,wear:wear.length,
+    grit:grit.length};
 }
 
 // ================= 🚠 تله‌کابین کوهستان + 🌾 مزرعه (محیط) =================
