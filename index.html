@@ -1025,6 +1025,7 @@ buildEnvDetail63();
 buildEnvDetail64();
 buildEnvDetail65();
 buildEnvDetail66();
+buildEnvDetail67();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -5883,6 +5884,71 @@ function buildEnvDetail66(){
     new THREE.MeshStandardMaterial({color:0x3a332a,roughness:0.9}),knots,false);
   return {parts:cords.length+hems.length+stripes.length+stitches.length+
     grommets.length+tips.length+knots.length};
+}
+
+
+// جزئیات سه پل موجود روی رود: کلاهک نرده و پایه‌ها، شیار و پیچ و ریل میانی
+//    روی نرده، نوار بازتابنده لبه عرشه و رد لاستیک، آب‌رو کناری، طوق و جلبک پایه‌ها
+function buildEnvDetail67(){
+  const caps=[],midRails=[],postCaps=[],bolts=[],grooves=[],stripes=[],
+        scuppers=[],pierBands=[],algae=[],wear=[],reflectors=[];
+  [325,975,1625].forEach(by=>{
+    const cx=px(1787), cz=pz(by);
+    [-1,1].forEach(sd=>{
+      const rz=cz+sd*4.9;
+      // کلاهک روشن روی همان نرده موجود و ریل میانی سمت جاده
+      caps.push({x:cx,y:1.99,z:rz,sx:21.2,sy:0.12,sz:0.52});
+      midRails.push({x:cx,y:1.5,z:cz+sd*4.66,sx:21,sy:0.14,sz:0.12});
+      // کلاهک و پیچ هر پایه نرده موجود
+      for(let i=-4;i<=4;i++){
+        postCaps.push({x:cx+i*2.4,y:1.93,z:rz,sx:0.46,sy:0.1,sz:0.56});
+        bolts.push({x:cx+i*2.4,y:1.68,z:cz+sd*4.68,sx:1,sy:1,sz:1});
+      }
+      // شیارهای عمودی روی صورت داخلی همان دیوار نرده، بین پایه‌ها
+      for(let i=0;i<24;i++)
+        grooves.push({x:cx-9.2+i*0.8,y:1.5,z:cz+sd*4.71,
+          sx:0.06,sy:0.68,sz:0.03});
+      // نوار بازتابنده یکی‌درمیان زرد و سفید لبه عرشه کنار نرده
+      for(let i=0;i<12;i++)
+        stripes.push({x:cx-9.63+i*1.75,y:1.12,z:cz+sd*4.42,
+          sx:0.92,sy:0.03,sz:0.2,color:i%2?'#f4f4f4':'#ffd23f'});
+      // آب‌روهای تیره روی پهلوی همان عرشه
+      for(let i=0;i<6;i++)
+        scuppers.push({x:cx-8.75+i*3.5,y:0.72,z:cz+sd*5.28,
+          sx:0.52,sy:0.3,sz:0.08});
+      // بازتابنده قرمز دو سر همان نرده
+      [-1,1].forEach(e=>reflectors.push({x:cx+e*10.35,y:1.62,z:rz,
+        sx:0.1,sy:0.24,sz:0.3}));
+      // رد تیره لاستیک روی همان عرشه
+      wear.push({x:cx,y:1.115,z:cz+sd*2.2,sx:20.6,sy:0.025,sz:1.15});
+    });
+    // طوق سنگی و نوار جلبک خط آب دور همان دو پایه پل
+    [-7,7].forEach(xo=>{
+      pierBands.push({x:cx+xo,y:0.58,z:cz,sx:1.78,sy:0.18,sz:9.18});
+      algae.push({x:cx+xo,y:0.05,z:cz,sx:1.72,sy:0.24,sz:9.12});
+    });
+  });
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const std=(c,r=0.9)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+  instanced(cBox,std(0xd8dde2,0.7),caps,false);
+  instanced(cBox,std(0x8a929c,0.55),midRails,false);
+  instanced(cBox,std(0x6a7078,0.8),postCaps,false);
+  instanced(new THREE.SphereGeometry(0.06,7,5),
+    new THREE.MeshStandardMaterial({color:0xc9a24a,roughness:0.35,metalness:0.7}),
+    bolts,false);
+  instanced(cBox,std(0x565d66,0.95),grooves,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.5,
+    emissive:0x555544,emissiveIntensity:0.35}),stripes,false);
+  instanced(cBox,std(0x2e343c,0.95),scuppers,false);
+  instanced(cBox,std(0x7d848e,0.95),pierBands,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0x3f7a4a,roughness:1,
+    transparent:true,opacity:0.8}),algae,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0x33373d,roughness:1,
+    transparent:true,opacity:0.45}),wear,false);
+  instanced(cBox,new THREE.MeshBasicMaterial({color:0xff2a2a}),reflectors,false);
+  return {parts:caps.length+midRails.length+postCaps.length+bolts.length+
+    grooves.length+stripes.length+scuppers.length+pierBands.length+
+    algae.length+wear.length+reflectors.length};
 }
 
 // ================= 🚠 تله‌کابین کوهستان + 🌾 مزرعه (محیط) =================
