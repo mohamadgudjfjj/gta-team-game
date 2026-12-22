@@ -1047,6 +1047,7 @@ buildEnvDetail85();
 buildEnvDetail86();
 buildEnvDetail87();
 buildEnvDetail88();
+buildEnvDetail89();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -7365,6 +7366,66 @@ function buildEnvDetail88(){
       opacity:0.22}),shadows,false);
   return {trees:trees.length,parts:soil.length+stones.length+
     collars.length+litter.length+tufts.length+shadows.length};
+}
+
+// ✨ جزئیات ۸۹ محیط موجود: چمن عمومی همان صفحه چمن پایه buildGroundAndRoads
+//    بیرون از چهار ناحیه موجود (جنگل/مرکز شهر/پارک/ساحل) و دور از خیابان و
+//    پیاده‌رو و میدان و رود، بدون چیز جدید: لکه چمن روشن/تیره، خاک ساییده،
+//    شبدر، گل ریز و برگ ریخته روی همان چمن موجود
+function buildEnvDetail89(){
+  const light=[],dark=[],worn=[],clover=[],flowers=[],leaves=[];
+  const lightCols=['#4c8a42','#559a48','#47823e'];
+  const darkCols=['#356b32','#2f612e','#3a7236'];
+  const wornCols=['#8a7a4e','#7d6f46','#96855a'];
+  const flowerCols=['#ffffff','#ffd23f','#ff9ecb','#c9a8ff'];
+  const leafCols=['#a8843e','#c96f2e','#7a9a3e'];
+  let placed=0;
+  for(let i=0;i<5200&&placed<1500;i++){
+    const seed=i*13.73+2.9;
+    const x=40+rnd(seed)*2520, y=40+rnd(seed*1.7)*2520;
+    // بیرون از چهار ناحیه موجود؛ فقط چمن عمومی بین آن‌ها
+    if(x<730&&y<730)continue;              // جنگل شمال‌غرب
+    if(x>1820&&y<830)continue;             // مرکز شهر شمال‌شرق
+    if(x<830&&y>1820)continue;             // پارک جنوب‌غرب
+    if(x>1870&&y>1870)continue;            // ساحل جنوب‌شرق
+    // دور از خیابان و پیاده‌رو موجود هر بلوک
+    const mx=x%BLOCK, my=y%BLOCK;
+    if(mx<ROAD/2+22||mx>BLOCK-ROAD/2-22)continue;
+    if(my<ROAD/2+22||my>BLOCK-ROAD/2-22)continue;
+    if(Math.hypot(x-1300,y-1300)<190)continue; // میدان مرکزی
+    const riverX=1787+Math.sin(y/2240*Math.PI*2.2)*55;
+    if(y<2280&&Math.abs(x-riverX)<85)continue; // رود موجود
+    placed++;
+    const X=px(x), Z=pz(y), ry=rnd(seed*2.3)*3;
+    const kind=placed%10;
+    if(kind<3)light.push({x:X,y:0.035,z:Z,ry,
+      sx:1.4+rnd(seed*3.1)*2.2,sy:0.02,sz:1.0+rnd(seed*3.7)*1.6,
+      color:lightCols[placed%3]});
+    else if(kind<6)dark.push({x:X,y:0.033,z:Z,ry,
+      sx:1.2+rnd(seed*3.1)*2.0,sy:0.02,sz:0.9+rnd(seed*3.7)*1.5,
+      color:darkCols[placed%3]});
+    else if(kind===6)worn.push({x:X,y:0.037,z:Z,ry,
+      sx:0.7+rnd(seed*3.1)*1.1,sy:0.02,sz:0.55+rnd(seed*3.7)*0.9,
+      color:wornCols[placed%3]});
+    else if(kind===7)clover.push({x:X,y:0.09,z:Z,ry,
+      sx:1,sy:0.7+rnd(seed*3.1)*0.6,sz:1});
+    else if(kind===8)flowers.push({x:X,y:0.13,z:Z,ry,
+      sx:1,sy:1,sz:1,color:flowerCols[placed%4]});
+    else leaves.push({x:X,y:0.04,z:Z,ry,
+      sx:0.3,sy:0.02,sz:0.18,color:leafCols[placed%3]});
+  }
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const std=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1});
+  instanced(cBox,std,light,false);
+  instanced(cBox,std,dark,false);
+  instanced(cBox,std,worn,false);
+  instanced(new THREE.ConeGeometry(0.16,0.3,6),
+    new THREE.MeshStandardMaterial({color:0x4c9448,roughness:1}),
+    clover,false);
+  instanced(new THREE.SphereGeometry(0.09,6,5),std,flowers,false);
+  instanced(cBox,std,leaves,false);
+  return {placed,parts:light.length+dark.length+worn.length+
+    clover.length+flowers.length+leaves.length};
 }
 
 function buildFarm(){
