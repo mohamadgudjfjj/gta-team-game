@@ -1001,6 +1001,7 @@ buildEnvDetail39();
 buildEnvDetail40();
 buildEnvDetail41();
 buildEnvDetail42();
+buildEnvDetail43();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -4013,6 +4014,57 @@ function buildEnvDetail42(){
   instanced(new THREE.DodecahedronGeometry(1,0),std(0x7a828e,1),chips,false);
   return {palms,rocks,rings:rings.length,tips:tips.length,nuts:nuts.length,
     moss:moss.length,lichen:lichen.length,cracks:cracks.length};
+}
+
+// ✨ جزئیات ۴۳ محیط موجود: نوار ماسه خیس، لبه کف موج قطعه‌قطعه، برق آب و
+//    سنگریزه/صدف روی همان حاشیه شنی دور جزیره موجود (بدون هیچ چیز جدید)
+function buildEnvDetail43(){
+  const wet=[],foam=[],sparkle=[],pebbles=[],shells=[];
+  const E=132.2; // لبه بیرونی همان صفحه ماسه موجود (۲۶۸×۲۶۸)
+  const sides=[[0,-1],[0,1],[-1,0],[1,0]];
+  sides.forEach(([sx,sz],si)=>{
+    for(let t=-128;t<=128;t+=4.3){
+      const j=(rnd(si*91+t*1.7)-0.5)*0.9;
+      const x=sx? sx*E : t, z=sz? sz*E : t;
+      const alongX=!sx;
+      // ماسه خیس تیره‌تر چسبیده به لبه آب
+      wet.push({x:x+(sx?j*0.3:0),y:-0.105,z:z+(sz?j*0.3:0),
+        sx:alongX?4.35:2.5,sy:0.025,sz:alongX?2.5:4.35,
+        color:['#c9ad72','#bfa066','#d4b87e'][(si+Math.abs(Math.round(t)))%3]});
+      // کف موج: قطعه‌های سفید نامنظم روی خط آب
+      if(rnd(si*37+t*2.3)>0.22)foam.push({
+        x:x+sx*1.55+(alongX?j:0),y:-0.065,z:z+sz*1.55+(alongX?0:j),
+        ry:rnd(si+t)*0.7-0.35,sx:alongX?2.6+rnd(t+si)*2.2:0.85,
+        sy:0.03,sz:alongX?0.85:2.6+rnd(t+si)*2.2});
+      // برق روی آب کنار ساحل
+      if(rnd(si*53+t*3.1)>0.45)sparkle.push({
+        x:x+sx*3.4+(alongX?j*1.6:0),y:-0.05,z:z+sz*3.4+(alongX?0:j*1.6),
+        ry:rnd(si*7+t)*0.9-0.45,sx:alongX?1.5+rnd(t)*1.8:0.28,
+        sy:0.025,sz:alongX?0.28:1.5+rnd(t)*1.8});
+      // سنگریزه و صدف روی ماسه خشک‌تر، داخل‌تر از خط آب
+      if(rnd(si*71+t*4.7)>0.35){
+        const d=2.6+rnd(si*13+t)*1.3, r=0.13+rnd(si+t*2)*0.2;
+        pebbles.push({x:x-sx*d+(alongX?j*1.8:0),y:-0.09+r*0.4,
+          z:z-sz*d+(alongX?0:j*1.8),ry:rnd(si+t)*3,
+          sx:r,sy:r*0.6,sz:r*0.85,
+          color:['#9aa0a8','#b8a888','#7e858e','#c9b896'][(si+Math.abs(Math.round(t)))%4]});
+      }
+      if(rnd(si*83+t*5.9)>0.62)shells.push({
+        x:x-sx*1.9+(alongX?j*2:0),y:-0.075,z:z-sz*1.9+(alongX?0:j*2),
+        rx:-Math.PI/2,ry:rnd(si+t)*3.14,sx:0.42,sy:0.3,sz:1,
+        color:['#fff3e0','#ffd9c9','#f2e4f0'][(si+Math.abs(Math.round(t)))%3]});
+    }
+  });
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}),wet,false);
+  instanced(cBox,new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.82}),foam,false);
+  instanced(cBox,new THREE.MeshBasicMaterial({color:0xdff4ff,transparent:true,opacity:0.75}),sparkle,false);
+  instanced(new THREE.DodecahedronGeometry(1,0),
+    new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,flatShading:true}),pebbles,false);
+  instanced(new THREE.CircleGeometry(0.5,7),
+    new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.7,side:THREE.DoubleSide}),shells,false);
+  return {wet:wet.length,foam:foam.length,sparkle:sparkle.length,
+    pebbles:pebbles.length,shells:shells.length};
 }
 
 // ================= 🚠 تله‌کابین کوهستان + 🌾 مزرعه (محیط) =================
