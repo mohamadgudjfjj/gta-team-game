@@ -1046,6 +1046,7 @@ buildEnvDetail84();
 buildEnvDetail85();
 buildEnvDetail86();
 buildEnvDetail87();
+buildEnvDetail88();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -7282,6 +7283,88 @@ function buildEnvDetail87(){
   instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,
     roughness:0.35,transparent:true,opacity:0.45}),deep,false);
   return {parts:ripples.length+foam.length+sparkle.length+deep.length};
+}
+
+// ✨ جزئیات ۸۸ محیط موجود: پای همان درخت‌های مدل‌دار buildGLBLayer
+//    (کاج‌های جنگل شمال‌غرب، درخت‌های پارک جنوب‌غرب و نخل‌های ساحل،
+//    همان حلقه‌ها و فیلترهای جای‌گذاری، بدون چیز جدید): دایره خاک‌پوش،
+//    لبه سنگی قطعه‌قطعه، طوق تیره تنه، برگ/سوزن ریخته، بوته‌چمن و سایه
+function buildEnvDetail88(){
+  const soil=[],stones=[],collars=[],litter=[],tufts=[],shadows=[];
+  const soilCols=['#5a4630','#4c3a28','#665234'];
+  const stoneCols=['#9aa2ae','#868f9c','#aeb6c0','#7e868f'];
+  const litterCols={forest:['#7a5a34','#8a6a3a','#5c7a3a','#a8843e'],
+    park:['#7a9a3e','#a8a03e','#c96f2e','#5c8a3a'],
+    palm:['#c9b078','#a8a03e','#7a9a3e','#e0c88a']};
+  const tuftCols=['#4c7a34','#5c8a3a','#6a9a42','#3e6a2c'];
+  const trees=[];
+  // همان کاج‌های مدل‌دار جنگل (حلقه ۷۰تایی buildGLBLayer)
+  for(let i=0;i<70;i++){
+    const x=80+rnd(i*21.3)*590, y=80+rnd(i*27.7)*590;
+    if(x%BLOCK<64||x%BLOCK>BLOCK-64||y%BLOCK<64||y%BLOCK>BLOCK-64)continue;
+    if(Math.hypot(x-380,y-228)<205)continue;
+    trees.push([x,y,'forest',i]);
+  }
+  // همان درخت‌های مدل‌دار پارک (حلقه ۵۲تایی buildGLBLayer)
+  for(let i=0;i<52;i++){
+    const x=90+rnd(i*31.1+7)*640, y=1920+rnd(i*37.7+7)*600;
+    if(x%BLOCK<64||x%BLOCK>BLOCK-64||y%BLOCK<64||y%BLOCK>BLOCK-64)continue;
+    if(Math.hypot(x-350,y-2250)<210)continue;
+    trees.push([x,y,'park',i+100]);
+  }
+  // همان نخل‌های مدل‌دار ساحل (حلقه ۳۰تایی buildGLBLayer)
+  for(let i=0;i<30;i++){
+    const x=1970+rnd(i*41.3)*560, y=1980+rnd(i*47.7)*190;
+    if(x%BLOCK<60||x%BLOCK>BLOCK-60)continue;
+    trees.push([x,y,'palm',i+200]);
+  }
+  trees.forEach(([tx,ty,kind,idx])=>{
+    const cx=px(tx), cz=pz(ty), seed=idx*17.31+4.7;
+    const r=kind==='palm'?1.15:1.35;
+    // دایره خاک‌پوش و سایه نرم پای همان درخت موجود
+    soil.push({x:cx,y:0.055,z:cz,sx:r,sy:1,sz:r,
+      color:kind==='palm'?'#b89a62':soilCols[idx%3]});
+    shadows.push({x:cx+0.55,y:0.045,z:cz+0.4,sx:r*1.55,sy:1,sz:r*1.3});
+    // طوق تیره دور تنه همان درخت
+    collars.push({x:cx,y:0.16,z:cz,sx:1,sy:1,sz:1});
+    // لبه سنگی قطعه‌قطعه دور دایره خاک
+    for(let k=0;k<9;k++){
+      const a=k/9*Math.PI*2+rnd(seed+k)*0.18;
+      stones.push({x:cx+Math.cos(a)*r,y:0.09,z:cz+Math.sin(a)*r,
+        ry:-a,sx:0.34,sy:0.13,sz:0.62+rnd(seed*1.3+k)*0.2,
+        color:stoneCols[(idx+k)%4]});
+    }
+    // برگ/سوزن ریخته و بوته‌چمن روی همان خاک‌پوش
+    for(let k=0;k<5;k++){
+      const s2=seed+k*7.9, a=rnd(s2)*Math.PI*2;
+      const rr=0.35+rnd(s2*1.7)*(r-0.25);
+      litter.push({x:cx+Math.cos(a)*rr,y:0.085,z:cz+Math.sin(a)*rr,
+        ry:rnd(s2*2.3)*3,sx:kind==='forest'?0.34:0.24,sy:0.02,
+        sz:kind==='forest'?0.07:0.16,
+        color:litterCols[kind][(idx+k)%4]});
+    }
+    for(let k=0;k<3;k++){
+      const s2=seed+31.7+k*11.3, a=rnd(s2)*Math.PI*2;
+      const rr=r*(0.75+rnd(s2*1.9)*0.45);
+      tufts.push({x:cx+Math.cos(a)*rr,y:0.16,z:cz+Math.sin(a)*rr,
+        ry:rnd(s2*2.7)*3,sx:1,sy:0.8+rnd(s2*3.1)*0.5,sz:1,
+        color:tuftCols[(idx+k)%4]});
+    }
+  });
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const std=new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.95});
+  instanced(new THREE.CylinderGeometry(1,1.06,0.05,18),std,soil,false);
+  instanced(cBox,std,stones,false);
+  instanced(new THREE.CylinderGeometry(0.34,0.44,0.26,10),
+    new THREE.MeshStandardMaterial({color:0x4a3826,roughness:1}),
+    collars,false);
+  instanced(cBox,std,litter,false);
+  instanced(new THREE.ConeGeometry(0.17,0.42,6),std,tufts,false);
+  instanced(new THREE.CylinderGeometry(1,1,0.02,18),
+    new THREE.MeshBasicMaterial({color:0x24301e,transparent:true,
+      opacity:0.22}),shadows,false);
+  return {trees:trees.length,parts:soil.length+stones.length+
+    collars.length+litter.length+tufts.length+shadows.length};
 }
 
 function buildFarm(){
