@@ -1008,6 +1008,7 @@ buildEnvDetail46();
 buildEnvDetail47();
 buildEnvDetail48();
 buildEnvDetail49();
+buildEnvDetail50();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -4437,6 +4438,84 @@ function buildEnvDetail49(){
   instanced(cBox,mat,cracks,false);
   return {joints:joints.length,seams:seams.length,
     grain:grain.length,cracks:cracks.length};
+}
+
+
+// ✨ جزئیات ۵۰ محیط موجود: کف گذر باریک بین همان ساختمان‌های موجود هر بلوک
+//    (همان جای‌گذاری buildCityBlocks، بدون ساختمان/چیز جدید): دال‌های
+//    سنگفرش قطعه‌قطعه، جوی باریک وسط با دریچه‌های ریز، خزه لبه دیوارها،
+//    لکه نم و شن‌ریزه روی همان کف موجود بین ساختمان‌ها
+function buildEnvDetail50(){
+  const slabs=[],drains=[],grates=[],moss=[],damp=[],grit=[];
+  for(let bx=0;bx<WORLD/BLOCK;bx++)for(let by=0;by<WORLD/BLOCK;by++){
+    const cx=bx*BLOCK+BLOCK/2, cy=by*BLOCK+BLOCK/2;
+    if((cx<700&&cy<700)||(cx<800&&cy>1850)||(cx>1900&&cy>1900))continue;
+    // دو گذر موجود بین چهار قطعه ساختمان: عمودی و افقی، وسط بلوک
+    [[bx*BLOCK+162.5,cy,1],[cx,by*BLOCK+162.5,0]].forEach(([ax,ay,vert],k)=>{
+      const X=px(ax), Z=pz(ay), seed=bx*733+by*389+k*97;
+      // دال‌های سنگفرش در طول گذر، با تنوع رنگ ملایم
+      for(let q=0;q<14;q++){
+        const t=-9.75+q*1.5;
+        slabs.push({x:X+(vert?0:t),y:0.034,z:Z+(vert?t:0),
+          sx:vert?1.35:1.42,sy:0.016,sz:vert?1.42:1.35,
+          color:['#9aa0a8','#8b929c','#a6abb3','#939aa2'][(q+bx+by)%4]});
+        // درز تیره بین دال‌ها
+        if(q<13)drains.push({x:X+(vert?0:t+0.75),y:0.044,
+          z:Z+(vert?t+0.75:0),sx:vert?1.35:0.07,sy:0.012,
+          sz:vert?0.07:1.35,color:'#4c535c'});
+      }
+      // جوی باریک وسط گذر و دریچه‌های ریز روی آن
+      drains.push({x:X,y:0.046,z:Z,sx:vert?0.22:20.6,sy:0.012,
+        sz:vert?20.6:0.22,color:'#3d444e'});
+      for(let q=0;q<5;q++){
+        const t=-8+q*4;
+        grates.push({x:X+(vert?0:t),y:0.052,z:Z+(vert?t:0),
+          sx:vert?0.34:0.5,sy:0.014,sz:vert?0.5:0.34,color:'#2c3138'});
+        for(let gI=-1;gI<=1;gI++)grates.push({
+          x:X+(vert?gI*0.09:t),y:0.06,z:Z+(vert?t:gI*0.09),
+          sx:vert?0.035:0.4,sy:0.01,sz:vert?0.4:0.035,color:'#6a727e'});
+      }
+      // خزه و نم کنار دیوارهای دو طرف گذر
+      [-0.62,0.62].forEach((off,oi)=>{
+        for(let q=0;q<6;q++){
+          if(rnd(seed+q*7+oi*3)<0.3)continue;
+          const t=-8.5+q*3.4+(rnd(seed+q+oi)-0.5)*1.4;
+          moss.push({x:X+(vert?off:t),y:0.048,z:Z+(vert?t:off),
+            ry:rnd(seed+q*11+oi)*Math.PI,
+            sx:vert?0.16:0.9+rnd(seed+q*13)*0.9,sy:0.012,
+            sz:vert?0.9+rnd(seed+q*13)*0.9:0.16,
+            color:['#4a7a44','#5c8a4a','#3d6e3e'][q%3]});
+        }
+      });
+      // لکه نم تیره و شن‌ریزه روی دال‌ها
+      for(let q=0;q<4;q++){
+        const t=(rnd(seed+q*17)-0.5)*18, off=(rnd(seed+q*19)-0.5)*0.8;
+        damp.push({x:X+(vert?off:t),y:0.05,z:Z+(vert?t:off),
+          ry:rnd(seed+q*23)*Math.PI,sx:0.55+rnd(seed+q*29)*0.6,
+          sy:0.01,sz:0.8+rnd(seed+q*31)*1.1,color:'#5a626c'});
+      }
+      for(let q=0;q<8;q++){
+        const t=(rnd(seed+q*37)-0.5)*19, off=(rnd(seed+q*41)-0.5)*1.1;
+        const r=0.04+rnd(seed+q*43)*0.05;
+        grit.push({x:X+(vert?off:t),y:0.055,z:Z+(vert?t:off),
+          ry:rnd(seed+q*47)*3,sx:r,sy:r*0.6,sz:r*0.85,
+          color:['#8a919c','#a8a090','#7e858e'][q%3]});
+      }
+    });
+  }
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const mat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1});
+  instanced(cBox,mat,slabs,false);
+  instanced(cBox,mat,drains,false);
+  instanced(cBox,mat,grates,false);
+  instanced(cBox,mat,moss,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,
+    roughness:0.55,transparent:true,opacity:0.5}),damp,false);
+  instanced(new THREE.DodecahedronGeometry(1,0),
+    new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,
+      flatShading:true}),grit,false);
+  return {slabs:slabs.length,drains:drains.length,grates:grates.length,
+    moss:moss.length,damp:damp.length,grit:grit.length};
 }
 
 // ================= 🚠 تله‌کابین کوهستان + 🌾 مزرعه (محیط) =================
