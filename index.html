@@ -1028,6 +1028,7 @@ buildEnvDetail66();
 buildEnvDetail67();
 buildEnvDetail68();
 buildEnvDetail69();
+buildEnvDetail70();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -6149,6 +6150,118 @@ function buildEnvDetail69(){
 }
 
 // ================= 🚠 تله‌کابین کوهستان + 🌾 مزرعه (محیط) =================
+// جزئیات قلعه موجود (buildCastle): بند سنگی و حلقه سفال سقف و دندانه لبه
+//    برج‌های گوشه و برجک‌های برج اصلی، قاب مربعی سفال و لبه بام برج اصلی،
+//    کلاهک روشن کنگره دیوارها، سنگ‌های طاق و کلید طاق دروازه و بند برج‌های
+//    دروازه، طوق آهنی و سنگ پای مشعل‌های موجود حیاط و دروازه
+function buildEnvDetail70(){
+  const bands=[],rings=[],dentils=[],caps=[],frames=[],eaves=[],
+        voussoirs=[],collars=[],baseStones=[],finials=[];
+  const cx=px(380), cz=pz(228), W=8.8;
+  // چهار برج گوشه موجود: بند سنگی بدنه، دندانه زیر طوق، حلقه سفال سقف
+  [[-W,-W],[W,-W],[-W,W],[W,W]].forEach(([dx,dz])=>{
+    [4.6,7.6,10.6,13.1].forEach(y=>{
+      const r=2.75-0.4*(y-1.75)/12.5+0.07;
+      bands.push({x:cx+dx,y:y,z:cz+dz,sx:r,sy:0.3,sz:r});
+    });
+    for(let k=0;k<16;k++){
+      const a=k/16*Math.PI*2;
+      dentils.push({x:cx+dx+Math.cos(a)*2.88,y:14.12,
+        z:cz+dz+Math.sin(a)*2.88,ry:-a,sx:0.42,sy:0.34,sz:0.3});
+    }
+    [0.18,0.42,0.66].forEach(f=>{
+      const r=3.15*(1-f)+0.08;
+      rings.push({x:cx+dx,y:15.05+f*4.6,z:cz+dz,sx:r,sy:0.22,sz:r,
+        color:f<0.4?'#8a3644':'#6e2836'});
+    });
+    finials.push({x:cx+dx,y:19.45,z:cz+dz,sx:1,sy:1,sz:1});
+  });
+  // چهار برجک گوشه برج اصلی موجود: بند بدنه و حلقه سفال سقف مخروطی
+  [[-4.6,-5.4],[4.6,-5.4],[-4.6,3.8],[4.6,3.8]].forEach(([dx,dz])=>{
+    [6.5,11,15.5].forEach(y=>{
+      const r=1.25-0.2*(y-1.75)/17.5+0.06;
+      bands.push({x:cx+dx,y:y,z:cz+dz,sx:r,sy:0.26,sz:r});
+    });
+    [0.25,0.55].forEach(f=>{
+      const r=1.6*(1-f)+0.07;
+      rings.push({x:cx+dx,y:19.25+f*3,z:cz+dz,sx:r,sy:0.2,sz:r,
+        color:'#8a3644'});
+    });
+  });
+  // برج اصلی موجود (مرکز cz-0.8): لبه روشن دال بام و قاب‌های مربعی سفال
+  const kz=cz-0.8;
+  [[0,-5.18,0],[0,5.18,0],[-5.18,0,1],[5.18,0,1]].forEach(([dx,dz,vert])=>
+    eaves.push({x:cx+dx,y:17.32,z:kz+dz,ry:vert?Math.PI/2:0,
+      sx:10.55,sy:0.28,sz:0.34}));
+  [18.35,19.55,20.75].forEach(y=>{
+    const half=4.53*(1-(y-17.25)/5.6)+0.09;
+    [[0,-half,0],[0,half,0],[-half,0,1],[half,0,1]].forEach(([dx,dz,vert])=>
+      frames.push({x:cx+dx,y:y,z:kz+dz,ry:vert?Math.PI/2:0,
+        sx:half*2,sy:0.22,sz:0.3}));
+  });
+  // کلاهک روشن روی کنگره‌های همان دیوارهای موجود (جای‌گذاری wall)
+  const capRow=(x0,z0,len,vert)=>{
+    const n=Math.floor(len/1.15);
+    for(let i=0;i<=n;i++){
+      const off=-len/2+i*1.15;
+      caps.push({x:x0+(vert?0:off),y:8.36,z:z0+(vert?off:0),
+        ry:vert?Math.PI/2:0,sx:0.72,sy:0.13,sz:1.72});
+    }
+  };
+  capRow(cx,cz-W,17.6,0); capRow(cx-W,cz,17.6,1); capRow(cx+W,cz,17.6,1);
+  capRow(cx-5.8,cz+W,5.8,0); capRow(cx+5.8,cz+W,5.8,0);
+  // طاق دروازه موجود: سنگ‌های نمای طاق و کلید طاق وسط، بند دو برج دروازه
+  for(let i=-4;i<=4;i++)
+    voussoirs.push({x:cx+i*0.82,y:9.35,z:cz+W+0.9,
+      sx:i===0?0.62:0.72,sy:i===0?1.85:1.45,sz:0.16,
+      color:i===0?'#c9a24a':(i%2?'#98a0ab':'#7d8590')});
+  [-3,3].forEach(dx=>{
+    [3.6,6.4,9.2].forEach(y=>{
+      const r=1.35-0.2*(y-1.75)/8.2+0.06;
+      bands.push({x:cx+dx,y:y,z:cz+W,sx:r,sy:0.26,sz:r});
+    });
+    [0.3,0.6].forEach(f=>{
+      const r=1.75*(1-f)+0.07;
+      rings.push({x:cx+dx,y:9.95+f*2.4,z:cz+W,sx:r,sy:0.2,sz:r,
+        color:'#8a3644'});
+    });
+  });
+  // شش مشعل موجود: طوق آهنی زیر کاسه، حلقه سنگ پای تیر و برق زیر شعله
+  [[-3.8,9.8],[3.8,9.8],[-5.2,5.2],[5.2,5.2],[-5.2,-6.2],[5.2,-6.2]]
+  .forEach(([dx,dz])=>{
+    collars.push({x:cx+dx,y:4.32,z:cz+dz,sx:0.27,sy:0.2,sz:0.27});
+    collars.push({x:cx+dx,y:2.35,z:cz+dz,sx:0.24,sy:0.16,sz:0.24});
+    for(let k=0;k<6;k++){
+      const a=k/6*Math.PI*2;
+      baseStones.push({x:cx+dx+Math.cos(a)*0.48,y:1.92,
+        z:cz+dz+Math.sin(a)*0.48,ry:-a+rnd(k+dx)*0.3,
+        sx:0.42,sy:0.24,sz:0.34,color:k%2?'#7d8590':'#98a0ab'});
+    }
+    finials.push({x:cx+dx,y:5.02,z:cz+dz,sx:0.75,sy:0.75,sz:0.75});
+  });
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const std=(c,r=0.95)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+  instanced(new THREE.CylinderGeometry(1,1,1,18,1,true),
+    std(0x6b727d),bands,false);
+  instanced(new THREE.CylinderGeometry(1,1,1,18,1,true),
+    std(0xffffff,0.85),rings,false);
+  instanced(cBox,std(0x8d939e),dentils,false);
+  instanced(cBox,std(0xb9c0c9,0.9),caps,false);
+  instanced(cBox,std(0x8a3644,0.85),frames,false);
+  instanced(cBox,std(0xd8dde2,0.85),eaves,false);
+  instanced(cBox,std(0xffffff,0.9),voussoirs,false);
+  instanced(new THREE.CylinderGeometry(1,1,1,12),
+    new THREE.MeshStandardMaterial({color:0x2e343c,roughness:0.45,metalness:0.7}),
+    collars,false);
+  instanced(cBox,std(0xffffff,1),baseStones,false);
+  instanced(new THREE.SphereGeometry(0.2,9,7),
+    new THREE.MeshStandardMaterial({color:0xffd23f,roughness:0.3,metalness:0.7,
+      emissive:0x664d00,emissiveIntensity:0.4}),finials,false);
+  return {parts:bands.length+rings.length+dentils.length+caps.length+
+    frames.length+eaves.length+voussoirs.length+collars.length+
+    baseStones.length+finials.length};
+}
+
 function buildFarm(){
   // crop fields in NW forest clearing: striped soil rows + hay bales + fence
   const soil=new THREE.MeshStandardMaterial({color:0x6a4a2c,roughness:1});
