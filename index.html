@@ -1056,6 +1056,7 @@ buildEnvDetail94();
 buildEnvDetail95();
 buildEnvDetail96();
 buildEnvDetail97();
+buildEnvDetail98();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -7925,6 +7926,78 @@ function buildEnvDetail97(){
   return {houses:12,parts:slabs.length+joints.length+borders.length+
     corners.length+drains.length+leaves.length+tufts.length+
     grit.length+shadows.length};
+}
+
+
+function buildEnvDetail98(){
+  // فقط همان ۴ مسیر موجود پارک و جنگل (buildParkPaths): درز سنگفرش،
+  // سنگ لبه، لکه فرسوده، سنگریزه، برگ و بوته چمن لبه مسیر
+  const paths=[[60,2235,760,2265],[335,1900,365,2560],
+               [60,60,680,92],[60,60,92,680]];
+  const joints=[],centers=[],edges=[],patches=[],grit=[],leaves=[],tufts=[];
+  const patchCols=['#c4b28a','#b39d72','#e2d3ac','#a89068'];
+  const leafCols=['#c98a3a','#a86a2e','#8a9a4a','#d9a84e'];
+  const inLake=(x,y)=>((x-350)/195)**2+((y-2250)/135)**2<1;
+  const onRoad=v=>{const m=((v%325)+325)%325;return m<58||m>267;};
+  paths.forEach(([x0,y0,x1,y1],pi)=>{
+    const horiz=(x1-x0)>(y1-y0), len=horiz?x1-x0:y1-y0;
+    const mid=horiz?(y0+y1)/2:(x0+x1)/2, wid=horiz?y1-y0:x1-x0;
+    const at=(t,off)=>horiz?[x0+t,mid+off]:[mid+off,y0+t];
+    for(let t=12;t<len;t+=25){
+      const [x,y]=at(t,0); if(inLake(x,y)||onRoad(horiz?x:y))continue;
+      joints.push({x:px(x),y:0.075,z:pz(y),ry:horiz?0:Math.PI/2,
+        sx:0.09,sy:0.025,sz:wid*S-0.25});
+    }
+    for(let t=12;t<len-12;t+=25){
+      const [x,y]=at(t+12,0); if(inLake(x,y)||onRoad(horiz?x:y))continue;
+      centers.push({x:px(x),y:0.072,z:pz(y),ry:horiz?0:Math.PI/2,
+        sx:2.35,sy:0.02,sz:0.1});
+    }
+    for(let t=8;t<len;t+=19)for(const sd of[-1,1]){
+      const [x,y]=at(t,sd*(wid/2-2)); if(inLake(x,y)||onRoad(horiz?x:y))continue;
+      edges.push({x:px(x),y:0.11,z:pz(y),ry:(horiz?0:Math.PI/2)+(rnd(pi*91+t+sd)-0.5)*0.14,
+        sx:1.65,sy:0.22,sz:0.42,
+        color:['#9a8d76','#85765e','#b0a186'][(t+pi+(sd>0?1:0))%3]});
+    }
+    for(let k=0;k<62;k++){
+      const t=10+rnd(pi*131+k*7)*(len-20), off=(rnd(pi*57+k*11)-0.5)*(wid-9);
+      const [x,y]=at(t,off); if(inLake(x,y)||onRoad(horiz?x:y))continue;
+      patches.push({x:px(x),y:0.068,z:pz(y),ry:rnd(k*3+pi)*3.1,
+        sx:0.7+rnd(k+pi)*1.1,sy:0.02,sz:0.5+rnd(k*5+pi)*0.8,
+        color:patchCols[k%4]});
+    }
+    for(let k=0;k<82;k++){
+      const t=6+rnd(pi*149+k*13)*(len-12), off=(rnd(pi*71+k*17)-0.5)*(wid-7);
+      const [x,y]=at(t,off); if(inLake(x,y)||onRoad(horiz?x:y))continue;
+      grit.push({x:px(x),y:0.085,z:pz(y),ry:rnd(k+pi*2)*3,
+        sx:0.14+rnd(k*3+pi)*0.2,sy:0.045,sz:0.14,
+        color:k%3?'#8a7d68':'#e6ddc8'});
+    }
+    for(let k=0;k<58;k++){
+      const t=8+rnd(pi*167+k*19)*(len-16), off=(rnd(pi*83+k*23)-0.5)*(wid-8);
+      const [x,y]=at(t,off); if(inLake(x,y)||onRoad(horiz?x:y))continue;
+      leaves.push({x:px(x),y:0.085,z:pz(y),ry:rnd(k*7+pi)*3.1,
+        sx:0.32+rnd(k+pi)*0.22,sy:0.035,sz:0.21,
+        color:leafCols[k%4]});
+    }
+    for(let k=0;k<58;k++){
+      const t=8+rnd(pi*181+k*29)*(len-16), sd=k%2?1:-1;
+      const [x,y]=at(t,sd*(wid/2+4.5)); if(inLake(x,y)||onRoad(horiz?x:y))continue;
+      tufts.push({x:px(x),y:0.2,z:pz(y),ry:rnd(k*5+pi)*3.1,
+        sx:0.4,sy:0.42,sz:0.4,color:k%3?'#5d8a3c':'#7aa84e'});
+    }
+  });
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const std=(c,r=0.95)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+  instanced(cBox,std(0x8a7a5c,1),joints,false);
+  instanced(cBox,std(0xb3a07c,1),centers,false);
+  instanced(cBox,std(0xffffff,0.95),edges,false);
+  instanced(cBox,std(0xffffff,1),patches,false);
+  instanced(cBox,std(0xffffff,1),grit,false);
+  instanced(cBox,std(0xffffff,1),leaves,false);
+  instanced(new THREE.ConeGeometry(0.5,1,6),std(0xffffff,1),tufts,false);
+  return {paths:4,parts:joints.length+centers.length+edges.length+
+    patches.length+grit.length+leaves.length+tufts.length};
 }
 
 function buildFarm(){
