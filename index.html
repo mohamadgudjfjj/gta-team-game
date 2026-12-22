@@ -1033,6 +1033,7 @@ buildEnvDetail71();
 buildEnvDetail72();
 buildEnvDetail73();
 buildEnvDetail74();
+buildEnvDetail75();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -6489,6 +6490,68 @@ function buildEnvDetail74(){
   core.position.copy(C).addScaledVector(dir,-0.8);
   core.lookAt(0,0,0);scene.add(core);parts++;
   return {parts};
+}
+
+// ✨ جزئیات ۷۵ محیط موجود: پای همان بوته‌ها، صخره‌ها و درخت‌های پراکنده
+//    مدل‌دار buildGLBLayer (همان حلقه ۱۱۰تایی و همان فیلترها، بدون چیز
+//    جدید): دایره خاک‌پوش، حلقه سنگ لبه قطعه‌قطعه، طوق خاک تیره پای تنه
+//    درخت‌ها، برگ ریخته روی خاک‌پوش، بوته‌چمن و خزه پای صخره‌ها و سایه نرم
+function buildEnvDetail75(){
+  const mulch=[],collars=[],stones=[],leaves=[],tufts=[],shadows=[];
+  const mulchCols=['#5a4230','#4e3a2a','#66492f','#553d2b'];
+  const stoneCols=['#9a948c','#ada69c','#8d877f','#b5aea4'];
+  const leafCols=['#7a9a3e','#a8a03e','#5c8a3a','#c2b04a'];
+  let kept=0;
+  for(let i=0;i<110;i++){
+    const x=100+rnd(i*51.3)*2400, y=100+rnd(i*57.7)*2400;
+    if(x%BLOCK<66||x%BLOCK>BLOCK-66||y%BLOCK<66||y%BLOCK>BLOCK-66)continue;
+    if(x>1900&&y>1900)continue;
+    kept++;
+    const kind=i%4; // 0 بوته، 1 صخره، 2 و 3 درخت (همان ترتیب buildGLBLayer)
+    const R=kind===0?0.9:(kind===1?1.05:1.4);
+    const cx=px(x), cz=pz(y);
+    shadows.push({x:cx+0.35,y:0.025,z:cz+0.35,sx:R*2+0.7,sy:0.02,sz:R*2+0.7});
+    mulch.push({x:cx,y:0.04,z:cz,sx:R*2,sy:0.055,sz:R*2,
+      color:kind===1?'#6e6257':mulchCols[i%4]});
+    if(kind>=2)collars.push({x:cx,y:0.085,z:cz,sx:0.85,sy:0.06,sz:0.85,
+      color:'#3e2d20'});
+    // حلقه سنگ لبه دور دایره خاک‌پوش، قطعه‌قطعه با سایه‌روشن یکی‌درمیان
+    for(let k=0;k<9;k++){
+      const a=k/9*Math.PI*2+rnd(i*3+k)*0.14;
+      stones.push({x:cx+Math.cos(a)*(R+0.08),y:0.09,
+        z:cz+Math.sin(a)*(R+0.08),ry:-a+Math.PI/2,
+        sx:0.52,sy:0.16,sz:0.24,color:stoneCols[(k+i)%4]});
+    }
+    // برگ ریخته روی خاک‌پوش درخت و بوته؛ خرده‌سنگ پای صخره
+    for(let k=0;k<5;k++){
+      const a=rnd(i*13+k*7)*6.28, r=R*(0.35+rnd(i*7+k*11)*0.55);
+      leaves.push({x:cx+Math.cos(a)*r,y:0.085,z:cz+Math.sin(a)*r,
+        ry:rnd(i+k*3)*3,sx:0.22,sy:0.03,sz:0.15,
+        color:kind===1?(k%2?'#7d766c':'#c9c2b6'):leafCols[(k+i)%4]});
+    }
+    // بوته‌چمن دور لبه؛ پای صخره سبزتر و خزه‌ای‌تر
+    for(let k=0;k<4;k++){
+      const a=rnd(i*17+k*5)*6.28;
+      tufts.push({x:cx+Math.cos(a)*(R+0.42),y:0.18,
+        z:cz+Math.sin(a)*(R+0.42),ry:rnd(i+k)*3,sx:0.42,sy:0.36,sz:0.42,
+        color:kind===1?'#4a7a44':(k%2?'#4a8a3e':'#67b84e')});
+    }
+  }
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const std=(c,r=1)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+  instanced(cBox,new THREE.MeshBasicMaterial({color:0x1a2028,
+    transparent:true,opacity:0.18}),shadows,false);
+  instanced(new THREE.CylinderGeometry(0.5,0.52,1,20),std(0xffffff),
+    mulch,false);
+  instanced(new THREE.CylinderGeometry(0.5,0.55,1,16),std(0xffffff),
+    collars,false);
+  instanced(cBox,std(0xffffff,0.95),stones,false);
+  instanced(cBox,std(0xffffff),leaves,false);
+  instanced(new THREE.IcosahedronGeometry(0.5,0),
+    new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,
+      flatShading:true}),tufts,false);
+  return {kept,parts:mulch.length+collars.length+stones.length+
+    leaves.length+tufts.length+shadows.length};
 }
 
 function buildFarm(){
