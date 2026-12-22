@@ -1022,6 +1022,7 @@ buildEnvDetail60();
 buildEnvDetail61();
 buildEnvDetail62();
 buildEnvDetail63();
+buildEnvDetail64();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -5593,6 +5594,139 @@ function buildEnvDetail63(){
     wires.length+cans.length+canLids.length+bushings.length+brackets.length+
     guys.length+anchors.length+pegs.length+bands.length+plates.length+
     collars.length+gravel.length};
+}
+
+// ✨ جزئیات ۶۴ محیط موجود: همان سطل‌ها و گلدان‌های موجود کنار خیابان‌ها
+//    (همان جای‌گذاری buildStreetDetail، بدون چیز جدید): شیار عمودی و نوار
+//    بازتابنده و پلاک و فلنج و پیچ و سایه پای سطل‌ها؛ لبه سنگی و ستون گوشه و
+//    شیار بدنه و پایه و سوراخ زهکش و خرده‌چوب خاک و گلبرگ ریخته پای گلدان‌ها
+function buildEnvDetail64(){
+  const binRibs=[],binBands=[],binLabels=[],binLabelBars=[],binFlanges=[],
+        binBolts=[],binScuffs=[],binShadows=[],rimLong=[],rimEnd=[],posts=[],
+        grooves=[],feet=[],drains=[],mulch=[],petals=[],planterShadows=[];
+  const inSea=(x,y)=>x>1900&&y>2230;
+  const nearLake=(x,y)=>Math.hypot(x-350,y-2250)<215;
+  const browns=['#5a4028','#7a5636','#3d2c1c','#8a6a42'];
+  const petalCols=['#ff8fab','#ffd23f','#ffffff','#ff6d9d'];
+  for(let i=0;i<=WORLD/BLOCK;i++)for(let s=55;s<WORLD;s+=82){
+    const m=s%BLOCK; if(m<66||m>BLOCK-66)continue;
+    [[i*BLOCK,s,1],[s,i*BLOCK,0]].forEach(([cx,cy,vert],k)=>{
+      const seed=i*311+s*0.37+k*91;
+      [-1,1].forEach(sd=>{
+        const off=sd*(ROAD/2+13);
+        const x=vert?cx+off:cx, y=vert?cy:cy+off;
+        if(inSea(x,y)||nearLake(x,y))return;
+        const r=rnd(seed+sd*3), gx=px(x), gz=pz(y);
+        if(r>=0.62&&r<0.74){ // گلدان موجود
+          const ry=vert?0:Math.PI/2;
+          const lx=vert?1:0, lz=vert?0:1;   // جهت طول بدنه گلدان
+          const wx=vert?0:1, wz=vert?1:0;   // جهت عرض بدنه گلدان
+          // لبه سنگی دور دهانه: دو ضلع بلند و دو سر کوتاه
+          [-1,1].forEach(e=>rimLong.push({x:gx+wx*e*0.43,y:0.74,
+            z:gz+wz*e*0.43,ry,sx:2.56,sy:0.09,sz:0.14}));
+          [-1,1].forEach(e=>rimEnd.push({x:gx+lx*e*1.2,y:0.74,
+            z:gz+lz*e*1.2,ry,sx:0.14,sy:0.09,sz:1.0}));
+          // ستون‌های گوشه و پایه‌های زیر همان گوشه‌ها
+          [-1,1].forEach(a=>[-1,1].forEach(b=>{
+            posts.push({x:gx+lx*a*1.16+wx*b*0.4,y:0.37,
+              z:gz+lz*a*1.16+wz*b*0.4,sx:0.13,sy:0.74,sz:0.13});
+            feet.push({x:gx+lx*a*1.05+wx*b*0.32,y:0.05,
+              z:gz+lz*a*1.05+wz*b*0.32,sx:0.2,sy:0.1,sz:0.2});
+          }));
+          // شیارهای عمودی و سوراخ‌های زهکش روی دو ضلع بلند بدنه
+          [-1,1].forEach(e=>{
+            for(let gI=0;gI<5;gI++){
+              const t=(gI-2)*0.48;
+              grooves.push({x:gx+lx*t+wx*e*0.465,y:0.36,
+                z:gz+lz*t+wz*e*0.465,ry,sx:0.06,sy:0.52,sz:0.03});
+            }
+            [-0.7,0,0.7].forEach(t=>drains.push({
+              x:gx+lx*t+wx*e*0.47,y:0.15,z:gz+lz*t+wz*e*0.47,
+              ry,sx:0.11,sy:0.07,sz:0.03}));
+          });
+          // خرده‌چوب روی خاک موجود گلدان
+          for(let cI=0;cI<6;cI++){
+            const t=(rnd(seed+cI*3.7+sd)-0.5)*1.9;
+            const w=(rnd(seed+cI*5.1+sd*2)-0.5)*0.5;
+            mulch.push({x:gx+lx*t+wx*w,y:0.785,z:gz+lz*t+wz*w,
+              ry:rnd(seed+cI*7.3)*3,sx:0.2,sy:0.03,sz:0.07,
+              color:browns[Math.floor(rnd(seed+cI*9.1)*browns.length)]});
+          }
+          // گلبرگ ریخته و سایه نرم پای همان گلدان
+          for(let pI=0;pI<4;pI++){
+            const t=(rnd(seed+pI*4.3+sd*3)-0.5)*2.6;
+            const w=(pI%2?1:-1)*(0.65+rnd(seed+pI*6.7)*0.35);
+            petals.push({x:gx+lx*t+wx*w,y:0.055,z:gz+lz*t+wz*w,
+              ry:rnd(seed+pI*8.9)*3,sx:0.16,sy:0.02,sz:0.1,
+              color:petalCols[Math.floor(rnd(seed+pI*11.3)*petalCols.length)]});
+          }
+          planterShadows.push({x:gx,y:0.045,z:gz,ry,sx:2.85,sy:0.02,sz:1.35});
+        }else if(r>=0.84&&r<0.92){ // سطل موجود
+          // هشت شیار عمودی دور بدنه استوانه‌ای سطل
+          for(let aI=0;aI<8;aI++){
+            const a=aI/8*Math.PI*2;
+            binRibs.push({x:gx+Math.cos(a)*0.345,y:0.5,
+              z:gz+Math.sin(a)*0.345,ry:-a,sx:0.055,sy:0.86,sz:0.035});
+          }
+          // نوار بازتابنده روشن و حلقه سایش پایین بدنه
+          binBands.push({x:gx,y:0.8,z:gz,sx:1,sy:1,sz:1});
+          binScuffs.push({x:gx,y:0.17,z:gz,sx:1,sy:1,sz:1});
+          // پلاک رو به خیابان با دو خط روی آن
+          const dx=vert?-sd:0, dz=vert?0:-sd;
+          const ry=vert?Math.PI/2:0;
+          binLabels.push({x:gx+dx*0.365,y:0.55,z:gz+dz*0.365,
+            ry,sx:0.3,sy:0.36,sz:0.03});
+          [0.63,0.5].forEach(h=>binLabelBars.push({
+            x:gx+dx*0.385,y:h,z:gz+dz*0.385,ry,sx:0.2,sy:0.05,sz:0.02}));
+          // فلنج پایه با چهار پیچ و سایه نرم پای سطل
+          binFlanges.push({x:gx,y:0.04,z:gz,sx:1,sy:1,sz:1});
+          for(let bI=0;bI<4;bI++){
+            const a=bI/4*Math.PI*2+0.4;
+            binBolts.push({x:gx+Math.cos(a)*0.36,y:0.1,
+              z:gz+Math.sin(a)*0.36,sx:1,sy:1,sz:1});
+          }
+          binShadows.push({x:gx,y:0.045,z:gz,rx:-Math.PI/2,sx:0.58,sy:0.58,sz:1});
+        }
+      });
+    });
+  }
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const steel=new THREE.MeshStandardMaterial({color:0x8a939e,roughness:0.45,metalness:0.6});
+  const dark=new THREE.MeshStandardMaterial({color:0x2c3138,roughness:0.65,metalness:0.35});
+  const stone=new THREE.MeshStandardMaterial({color:0xa8adb5,roughness:0.95});
+  const shadowMat=new THREE.MeshStandardMaterial({color:0x1c2a1e,roughness:1,
+    transparent:true,opacity:0.28});
+  instanced(cBox,dark,binRibs,false);
+  instanced(new THREE.CylinderGeometry(0.355,0.35,0.13,12),
+    new THREE.MeshStandardMaterial({color:0xf2f4f6,roughness:0.35,
+      emissive:0x888888,emissiveIntensity:0.35}),binBands,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xf6f8fa,roughness:0.5}),
+    binLabels,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0x2a9d8f,roughness:0.5}),
+    binLabelBars,false);
+  instanced(new THREE.CylinderGeometry(0.44,0.47,0.08,12),steel,binFlanges,false);
+  instanced(new THREE.CylinderGeometry(0.04,0.04,0.06,6),dark,binBolts,false);
+  instanced(new THREE.CylinderGeometry(0.335,0.325,0.09,12),dark,binScuffs,false);
+  instanced(new THREE.CircleGeometry(1,18),shadowMat,binShadows,false);
+  instanced(cBox,stone,rimLong,false);
+  instanced(cBox,stone,rimEnd,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0x5f4630,roughness:0.95}),
+    posts,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0x6e543c,roughness:1}),
+    grooves,false);
+  instanced(cBox,dark,feet,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0x14181e,roughness:1}),
+    drains,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}),
+    mulch,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.9}),
+    petals,false);
+  instanced(cBox,shadowMat,planterShadows,false);
+  return {parts:binRibs.length+binBands.length+binLabels.length+
+    binLabelBars.length+binFlanges.length+binBolts.length+binScuffs.length+
+    binShadows.length+rimLong.length+rimEnd.length+posts.length+
+    grooves.length+feet.length+drains.length+mulch.length+petals.length+
+    planterShadows.length};
 }
 
 // ================= 🚠 تله‌کابین کوهستان + 🌾 مزرعه (محیط) =================
