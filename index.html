@@ -1044,6 +1044,7 @@ buildEnvDetail82();
 buildEnvDetail83();
 buildEnvDetail84();
 buildEnvDetail85();
+buildEnvDetail86();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -7180,6 +7181,52 @@ function buildEnvDetail85(){
     transparent:true,opacity:0.45}),caustic,false);
   return {parts:ripples.length+foam.length+sparkle.length+
     deep.length+caustic.length};
+}
+
+// ✨ جزئیات ۸۶ محیط موجود: همان خط‌های زرد وسط خیابان‌های موجود
+//    buildGroundAndRoads (داش‌های ۰٫۲۸×۲٫۲ در y=0.07، بدون چیز جدید):
+//    پریدگی رنگ و آسفالت نمایان روی داش، لکه رنگ‌پریده و دانه بازتابی؛
+//    همه روی همان داش‌های قبلی با همان جای‌گذاری دقیق
+function buildEnvDetail86(){
+  const chips=[],faded=[],specks=[];
+  let di=0;
+  for(let i=0;i<=WORLD/BLOCK;i++)for(let s=20;s<WORLD;s+=46){
+    if(!(s%BLOCK>ROAD/2+10&&s%BLOCK<BLOCK-ROAD/2-10))continue;
+    [[i*BLOCK,s,0],[s,i*BLOCK,1]].forEach(([x,y,rot])=>{
+      di++;
+      const cx=px(x),cz=pz(y),ry=rot?Math.PI/2:0;
+      const dx=rot?1:0,dz=rot?0:1; // جهت طول داش
+      for(let k=0;k<3;k++){
+        const seed=di*13.7+k*7.9+1.3;
+        if(rnd(seed)<0.35)continue;
+        const along=(rnd(seed*1.7)-0.5)*1.8, side=(rnd(seed*2.3)-0.5)*0.16;
+        chips.push({x:cx+dx*along+dz*side,y:0.088,
+          z:cz+dz*along+dx*side,ry,sx:0.1+rnd(seed*3.1)*0.12,
+          sy:0.012,sz:0.16+rnd(seed*4.3)*0.3});
+      }
+      const seed2=di*29.3+5.1;
+      if(rnd(seed2)>0.45){
+        const along=(rnd(seed2*1.9)-0.5)*1.2;
+        faded.push({x:cx+dx*along,y:0.086,z:cz+dz*along,ry,
+          sx:0.24,sy:0.01,sz:0.7+rnd(seed2*2.7)*0.9});
+      }
+      for(let k=0;k<2;k++){
+        const seed=di*41.1+k*3.7+9.4;
+        if(rnd(seed)<0.4)continue;
+        const along=(rnd(seed*1.3)-0.5)*2.0, side=(rnd(seed*2.9)-0.5)*0.2;
+        specks.push({x:cx+dx*along+dz*side,y:0.09,
+          z:cz+dz*along+dx*side,ry,sx:0.05,sy:0.012,sz:0.07});
+      }
+    });
+  }
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0x33373d,
+    roughness:1}),chips,false);
+  instanced(cBox,new THREE.MeshBasicMaterial({color:0xf7e8b0,
+    transparent:true,opacity:0.4}),faded,false);
+  instanced(cBox,new THREE.MeshBasicMaterial({color:0xfff6d8,
+    transparent:true,opacity:0.85}),specks,false);
+  return {parts:chips.length+faded.length+specks.length};
 }
 
 function buildFarm(){
