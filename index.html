@@ -1012,6 +1012,7 @@ buildEnvDetail50();
 buildEnvDetail51();
 buildEnvDetail52();
 buildEnvDetail53();
+buildEnvDetail54();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -4738,6 +4739,82 @@ function buildEnvDetail53(){
   instanced(cBox,mat,endCaps,false);
   return {valances:valances.length,scallops:scallops.length,
     stripes:stripes.length,arms:arms.length,endCaps:endCaps.length};
+}
+
+// ✨ جزئیات ۵۴ محیط موجود: تابلوی همان مغازه‌های موجود شهر (همان
+//    جای‌گذاری buildCityBlocks، بدون چیز جدید): حروف برجسته روشن روی
+//    تابلو با سایه تیره زیرشان، نوار نئون عمودی دو سر تابلو، پیچ‌های
+//    گوشه و لوله برق باریک کنار تابلو تا زیر سایبان
+function buildEnvDetail54(){
+  const letters=[],letterShadows=[],neonSides=[],screws=[],conduits=[];
+  for(let bx=0;bx<WORLD/BLOCK;bx++)for(let by=0;by<WORLD/BLOCK;by++){
+    const cx=bx*BLOCK+BLOCK/2, cy=by*BLOCK+BLOCK/2;
+    const inForest=cx<700&&cy<700, inPark=cx<800&&cy>1850,
+          inBeach=cx>1900&&cy>1900, inDowntown=cx>1850&&cy<800;
+    if(inForest||inPark||inBeach)continue;
+    for(let lx=0;lx<2;lx++)for(let ly=0;ly<2;ly++){
+      const seed=bx*131+by*57+lx*17+ly*7;
+      if(inDowntown&&(lx+ly)%2===1)continue;
+      if(rnd(seed*3.1)<0.06)continue;
+      const bw=88+rnd(seed)*18, bh=88+rnd(seed*1.7)*18;
+      const x=bx*BLOCK+105+lx*115+(rnd(seed*2.3)-0.5)*8;
+      const y=by*BLOCK+105+ly*115+(rnd(seed*2.9)-0.5)*8;
+      [[lx?1:-1,0],[0,ly?1:-1]].forEach(([fx,fz],fi)=>{
+        const ry=fx?Math.PI/2:0;
+        const gx=px(x)+fx*(bw*S/2+0.06), gz=pz(y)+fz*(bh*S/2+0.06);
+        const tx=fz?1:0, tz=fx?1:0; // جهت مماس نما
+        const W=bw*S*0.7;           // پهنای همان تابلوی موجود
+        const sx2=gx+fx*0.22, sz2=gz+fz*0.22; // مرکز تابلوی موجود
+        // حروف برجسته: میله‌های عمودی با ارتفاع متفاوت + خط افقی بعضی‌ها
+        const nL=6;
+        for(let q=0;q<nL;q++){
+          const t=-W/2+(q+0.5)*W/nL;
+          const lh=0.34+rnd(seed*61+fi*13+q*7)*0.3;
+          const lw=0.16+rnd(seed*67+fi*17+q*11)*0.14;
+          letterShadows.push({x:sx2+fx*0.38+tx*(t+0.045),y:3.8,
+            z:sz2+fz*0.38+tz*(t+0.045),ry,sx:lw,sy:lh,sz:0.05});
+          letters.push({x:sx2+fx*0.41+tx*t,y:3.85,z:sz2+fz*0.41+tz*t,
+            ry,sx:lw,sy:lh,sz:0.07});
+          if(rnd(seed*71+fi*19+q*5)>0.45)letters.push({
+            x:sx2+fx*0.41+tx*t,y:3.85+lh*0.28,z:sz2+fz*0.41+tz*t,
+            ry,sx:W/nL*0.62,sy:0.11,sz:0.07});
+          if(rnd(seed*73+fi*23+q*3)>0.6)letters.push({
+            x:sx2+fx*0.41+tx*t,y:3.85-lh*0.3,z:sz2+fz*0.41+tz*t,
+            ry,sx:W/nL*0.55,sy:0.1,sz:0.07});
+        }
+        // نوار نئون عمودی دو سر تابلو، هم‌رنگ خود تابلو
+        const col=NEON[Math.floor(rnd(seed*13+fi*3)*NEON.length)];
+        [-1,1].forEach(e=>neonSides.push({
+          x:sx2+fx*0.2+tx*e*(W/2+0.09),y:3.85,
+          z:sz2+fz*0.2+tz*e*(W/2+0.09),ry,sx:0.12,sy:0.97,sz:0.34,
+          color:col}));
+        // پیچ‌های چهار گوشه روی قاب تابلو
+        [-1,1].forEach(ex=>[-1,1].forEach(ey=>screws.push({
+          x:sx2+fx*0.39+tx*ex*(W/2-0.22),y:3.85+ey*0.32,
+          z:sz2+fz*0.39+tz*ex*(W/2-0.22),
+          rx:fz?Math.PI/2:0,rz:fx?Math.PI/2:0,sx:1,sy:1,sz:1})));
+        // لوله برق باریک کنار تابلو، از تابلو تا زیر سایبان
+        conduits.push({x:gx+fx*0.16+tx*(W/2+0.34),y:3.42,
+          z:gz+fz*0.16+tz*(W/2+0.34),sx:1,sy:0.95,sz:1});
+      });
+    }
+  }
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0x1c2129,
+    roughness:0.8,transparent:true,opacity:0.55}),letterShadows,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xf8f6ee,
+    roughness:0.4,emissive:0xffffff,emissiveIntensity:0.35}),letters,false);
+  instanced(cBox,new THREE.MeshBasicMaterial({color:0xffffff}),
+    neonSides,false);
+  instanced(new THREE.CylinderGeometry(0.055,0.055,0.06,8),
+    new THREE.MeshStandardMaterial({color:0xc8d0da,roughness:0.3,
+      metalness:0.8}),screws,false);
+  instanced(new THREE.CylinderGeometry(0.045,0.045,1,6),
+    new THREE.MeshStandardMaterial({color:0x39404a,roughness:0.5,
+      metalness:0.6}),conduits,false);
+  return {letters:letters.length,letterShadows:letterShadows.length,
+    neonSides:neonSides.length,screws:screws.length,
+    conduits:conduits.length};
 }
 
 // ================= 🚠 تله‌کابین کوهستان + 🌾 مزرعه (محیط) =================
