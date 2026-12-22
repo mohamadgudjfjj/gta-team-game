@@ -1039,6 +1039,7 @@ buildEnvDetail77();
 buildEnvDetail78();
 buildEnvDetail79();
 buildEnvDetail80();
+buildEnvDetail81();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -6871,6 +6872,59 @@ function buildEnvDetail80(){
   instanced(cBox,std,prints,false);
   return {parts:patches.length+ripples.length+grains.length+
     shellBits.length+prints.length};
+}
+
+// ✨ جزئیات ۸۱ محیط موجود: همان سه حلقه سنگفرش دور میدان مرکزی
+//    (حلقه‌های buildParkPaths دور فواره، بدون چیز جدید): درز شعاعی قطعه‌ها،
+//    کاشی هم‌مرکز یکی‌درمیان، لکه ساییدگی و شن‌ریزه و برگ روی همان حلقه‌ها
+function buildEnvDetail81(){
+  const joints=[],inlay=[],worn=[],grit=[],leaves=[];
+  const cx=px(1300), cz=pz(1300);
+  const inlayCols=['#d4d9e0','#aeb6c0','#c2c9d2','#98a2ae'];
+  const wornCols=['#8f969e','#b0b6be','#7e868f'];
+  const leafCols=['#7a9a3e','#a8a03e','#5c8a3a','#c2b04a'];
+  [13.65,16.25,18.85].forEach((r,ri)=>{
+    const n=48+ri*8;
+    for(let i=0;i<n;i++){
+      const a=i/n*Math.PI*2, seed=ri*1000+i*13.7;
+      // درز شعاعی بین قطعه‌های همان حلقه موجود
+      joints.push({x:cx+Math.cos(a)*r,y:0.068,z:cz+Math.sin(a)*r,
+        ry:-a,sx:0.95,sy:0.02,sz:0.07,color:'#6e757e'});
+      // کاشی هم‌مرکز یکی‌درمیان روی همان حلقه
+      const a2=a+Math.PI/n;
+      inlay.push({x:cx+Math.cos(a2)*r,y:0.066,z:cz+Math.sin(a2)*r,
+        ry:-a2,sx:0.62,sy:0.018,sz:Math.min(1.15,2*Math.PI*r/n*0.72),
+        color:inlayCols[(i+ri)%4]});
+      // لکه ساییدگی روشن/تیره روی بعضی قطعه‌ها
+      if(rnd(seed*3.1)>0.55)worn.push({
+        x:cx+Math.cos(a2)*(r+(rnd(seed)-0.5)*0.4),y:0.074,
+        z:cz+Math.sin(a2)*(r+(rnd(seed*1.3)-0.5)*0.4),
+        ry:-a2+(rnd(seed*2.1)-0.5)*0.4,
+        sx:0.4+rnd(seed*4.3)*0.35,sy:0.014,sz:0.5+rnd(seed*5.1)*0.5,
+        color:wornCols[Math.floor(rnd(seed*6.3)*3)]});
+      // شن‌ریزه و برگ ریخته روی همان سنگفرش حلقه‌ها
+      for(let k=0;k<2;k++){
+        const s2=seed+k*19.7, aa=a+(rnd(s2)-0.5)*(2*Math.PI/n);
+        const rr=r+(rnd(s2*1.7)-0.5)*0.75;
+        grit.push({x:cx+Math.cos(aa)*rr,y:0.078,z:cz+Math.sin(aa)*rr,
+          ry:rnd(s2*2.3)*3,sx:0.08+rnd(s2*3.1)*0.07,sy:0.03,sz:0.07,
+          color:k%2?'#e2e6ea':'#8a929c'});
+        if(k===0&&rnd(s2*4.7)>0.4)leaves.push({
+          x:cx+Math.cos(aa)*rr,y:0.076,z:cz+Math.sin(aa)*rr,
+          ry:rnd(s2*5.3)*3,sx:0.24,sy:0.02,sz:0.16,
+          color:leafCols[(i+ri)%4]});
+      }
+    }
+  });
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const std=new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.95});
+  instanced(cBox,std,joints,false);
+  instanced(cBox,std,inlay,false);
+  instanced(cBox,std,worn,false);
+  instanced(cBox,std,grit,false);
+  instanced(cBox,std,leaves,false);
+  return {parts:joints.length+inlay.length+worn.length+
+    grit.length+leaves.length};
 }
 
 function buildFarm(){
