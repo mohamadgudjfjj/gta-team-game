@@ -1002,6 +1002,7 @@ buildEnvDetail40();
 buildEnvDetail41();
 buildEnvDetail42();
 buildEnvDetail43();
+buildEnvDetail44();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -4065,6 +4066,58 @@ function buildEnvDetail43(){
     new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.7,side:THREE.DoubleSide}),shells,false);
   return {wet:wet.length,foam:foam.length,sparkle:sparkle.length,
     pebbles:pebbles.length,shells:shells.length};
+}
+
+// ✨ جزئیات ۴۴ محیط موجود: خاک خیس، لبه کف، سنگ و بوته‌چمن روی همان
+//    دو حاشیه رود پیچ‌دار موجود (بدون هیچ چیز جدید، همان مسیر رود)
+function buildEnvDetail44(){
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const wet=[],foam=[],stones=[],tufts=[],shadows=[];
+  const greens=['#4c9448','#67b84e','#3f8a44','#7ab84a'];
+  for(let n=0;n<190;n++){
+    const t=(n+0.5)/190, y=t*2240;
+    const xc=1787+Math.sin(t*Math.PI*2.2)*55;
+    const dxdy=Math.cos(t*Math.PI*2.2)*55*Math.PI*2.2/2240;
+    const ry=Math.atan2(dxdy,1);
+    [-1,1].forEach(side=>{
+      const j=(rnd(n*3.1+side*7)-0.5)*0.5;
+      // خاک خیس تیره چسبیده به لبه آب همان رود
+      wet.push({x:px(xc)+side*(3.55+j*0.3),y:0.055,z:pz(y)+j,
+        ry,sx:1.05,sy:0.03,sz:1.35,
+        color:(n+side)%3?'#6d5b3d':'#7d6a48'});
+      // لبه کف باریک و گسسته روی خط تماس آب و خاک
+      if(rnd(n*5.3+side*11)>0.35)foam.push({
+        x:px(xc)+side*3.18,y:0.145,z:pz(y)+j*1.4,ry,
+        sx:0.34,sy:0.025,sz:0.9+rnd(n+side)*0.7});
+      // سنگ‌های ریز و بوته‌چمن روی همان حاشیه، بیرون‌تر از خاک خیس
+      if(rnd(n*7.7+side*13)>0.45){
+        const r=0.16+rnd(n*2+side)*0.24;
+        stones.push({x:px(xc)+side*(4.15+rnd(n+side*3)*0.7),
+          y:0.05+r*0.45,z:pz(y)+(rnd(n*4+side)-0.5)*1.6,
+          ry:rnd(n+side)*3,sx:r,sy:r*0.65,sz:r*0.85,
+          color:['#8a919c','#a8a090','#6a7280'][(n+Math.abs(side))%3]});
+      }
+      if(rnd(n*9.1+side*17)>0.4)tufts.push({
+        x:px(xc)+side*(4.55+rnd(n*3+side)*0.9),y:0.28,
+        z:pz(y)+(rnd(n*6+side)-0.5)*1.8,ry:rnd(n+side*5)*3,
+        sx:0.5+rnd(n+side)*0.35,sy:0.55+rnd(n*2+side)*0.4,sz:0.5,
+        color:greens[(n+(side>0?1:0))%4]});
+      // سایه نرم زیر بوته‌های حاشیه
+      if(rnd(n*11.3+side*19)>0.55)shadows.push({
+        x:px(xc)+side*4.6,y:0.045,z:pz(y)+j,ry,
+        sx:1.15,sy:0.012,sz:1.35});
+    });
+  }
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}),wet,false);
+  instanced(cBox,new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.68}),foam,false);
+  instanced(new THREE.DodecahedronGeometry(1,0),
+    new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,flatShading:true}),stones,false);
+  instanced(new THREE.ConeGeometry(0.5,1,6),
+    new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,flatShading:true}),tufts,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0x14181e,roughness:1,
+    transparent:true,opacity:0.28}),shadows,false);
+  return {wet:wet.length,foam:foam.length,stones:stones.length,
+    tufts:tufts.length,shadows:shadows.length};
 }
 
 // ================= 🚠 تله‌کابین کوهستان + 🌾 مزرعه (محیط) =================
