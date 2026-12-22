@@ -1019,6 +1019,7 @@ buildEnvDetail57();
 buildEnvDetail58();
 buildEnvDetail59();
 buildEnvDetail60();
+buildEnvDetail61();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -5321,6 +5322,87 @@ function buildEnvDetail60(){
   instanced(cBox,steel,screws,false);
   return {units:fans.length,parts:frames.length+slats.length+fans.length+
     drips.length+arms.length+drains.length+screws.length};
+}
+
+
+// ✨ جزئیات ۶۱ محیط موجود: بدنه و ستون و گوی همان فواره موجود میدان
+//    مرکزی buildPlaza (بدون چیز جدید): درز پنل و نوار دور دیواره حوض،
+//    حلقه جلبک خط آب، شیار و طوق ستون، نازل‌های برنجی دور ستون و
+//    نوار استوایی و نقطه‌های روی گوی طلایی موجود
+function buildEnvDetail61(){
+  const cx=px(1300), cz=pz(1300);
+  const seams=[],bands=[],plinth=[],algae=[],flutes=[],collars=[],
+        nozzles=[],tips=[],equator=[],studs=[];
+  // درز عمودی پنل‌های دیواره بیرونی حوض موجود (شعاع میانی دیواره شیب‌دار)
+  for(let i=0;i<28;i++){
+    const a=i/28*Math.PI*2;
+    seams.push({x:cx+Math.cos(a)*5.88,y:0.6,z:cz+Math.sin(a)*5.88,
+      ry:-a,rz:0,sx:0.07,sy:0.82,sz:0.09});
+    // قطعه‌های ازاره پای حوض روی سنگفرش میدان
+    plinth.push({x:cx+Math.cos(a)*6.18,y:0.42,z:cz+Math.sin(a)*6.18,
+      ry:-a,sx:0.42,sy:0.16,sz:1.28,
+      color:i%2?'#9aa2ae':'#868f9c'});
+  }
+  // دو نوار افقی قطعه‌قطعه دور دیواره حوض (بالا و پایین)
+  [[5.68,0.98],[6.02,0.24]].forEach(([r,y],ri)=>{
+    for(let i=0;i<36;i++){
+      const a=i/36*Math.PI*2;
+      bands.push({x:cx+Math.cos(a)*r,y,z:cz+Math.sin(a)*r,
+        ry:-a,sx:0.1,sy:0.09,sz:0.92,
+        color:(i+ri)%2?'#c3c9d2':'#aab2be'});
+    }
+  });
+  // حلقه جلبک سبز خط آب داخل حوض موجود
+  for(let i=0;i<40;i++){
+    if(i%5===4)continue;
+    const a=i/40*Math.PI*2;
+    algae.push({x:cx+Math.cos(a)*5.32,y:1.02,z:cz+Math.sin(a)*5.32,
+      ry:-a,sx:0.16,sy:0.05,sz:0.72});
+  }
+  // شیارهای عمودی ستون موجود فواره (از آب تا زیر گوی)
+  for(let i=0;i<12;i++){
+    const a=i/12*Math.PI*2;
+    flutes.push({x:cx+Math.cos(a)*0.56,y:2.25,z:cz+Math.sin(a)*0.56,
+      ry:-a,sx:0.06,sy:2.7,sz:0.1});
+  }
+  // طوق‌های سنگی پایه، میانه و سر ستون موجود
+  [[0.86,1.12],[0.68,2.55],[0.6,3.78]].forEach(([r,y])=>{
+    collars.push({x:cx,y,z:cz,sx:r,sy:1,sz:r});
+  });
+  // نازل‌های برنجی دور سر ستون، رو به بیرون و کمی رو به بالا
+  for(let i=0;i<12;i++){
+    const a=i/12*Math.PI*2;
+    nozzles.push({x:cx+Math.cos(a)*0.62,y:3.62,z:cz+Math.sin(a)*0.62,
+      ry:-a,rz:Math.PI/2-0.5,sx:1,sy:1,sz:1});
+    tips.push({x:cx+Math.cos(a)*0.82,y:3.74,z:cz+Math.sin(a)*0.82,
+      sx:1,sy:1,sz:1});
+  }
+  // نوار استوایی و گل‌میخ‌های دور گوی طلایی موجود
+  equator.push({x:cx,y:4.35,z:cz,rx:Math.PI/2,sx:1,sy:1,sz:1});
+  for(let i=0;i<16;i++){
+    const a=i/16*Math.PI*2;
+    studs.push({x:cx+Math.cos(a)*0.86,y:4.35,z:cz+Math.sin(a)*0.86,
+      sx:1,sy:1,sz:1});
+  }
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const stone=new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.9});
+  const dark=new THREE.MeshStandardMaterial({color:0x767f8c,roughness:1});
+  const brass=new THREE.MeshStandardMaterial({color:0xc9a24a,roughness:0.35,
+    metalness:0.75});
+  instanced(cBox,dark,seams,false);
+  instanced(cBox,stone,plinth,false);
+  instanced(cBox,stone,bands,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0x4e7d4a,
+    roughness:1}),algae,false);
+  instanced(cBox,dark,flutes,false);
+  instanced(new THREE.CylinderGeometry(1,1,0.18,20),stone,collars,false);
+  instanced(new THREE.CylinderGeometry(0.05,0.09,0.42,8),brass,nozzles,false);
+  instanced(new THREE.SphereGeometry(0.07,8,6),brass,tips,false);
+  instanced(new THREE.TorusGeometry(0.86,0.045,8,36),brass,equator,false);
+  instanced(new THREE.SphereGeometry(0.06,8,6),brass,studs,false);
+  return {parts:seams.length+plinth.length+bands.length+algae.length+
+    flutes.length+collars.length+nozzles.length+tips.length+
+    equator.length+studs.length};
 }
 
 // ================= 🚠 تله‌کابین کوهستان + 🌾 مزرعه (محیط) =================
