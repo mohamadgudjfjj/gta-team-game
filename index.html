@@ -1023,6 +1023,7 @@ buildEnvDetail61();
 buildEnvDetail62();
 buildEnvDetail63();
 buildEnvDetail64();
+buildEnvDetail65();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -5727,6 +5728,99 @@ function buildEnvDetail64(){
     binShadows.length+rimLong.length+rimEnd.length+posts.length+
     grooves.length+feet.length+drains.length+mulch.length+petals.length+
     planterShadows.length};
+}
+
+// ✨ جزئیات ۶۵ محیط موجود: همان نیمکت‌های خیابانی موجود (همان جای‌گذاری
+//    buildStreetDetail، بدون چیز جدید): دسته و تکیه‌گاه جلو، کلاهک بالای
+//    پشتی، پیچ تخته‌های پشتی و پلاک وسط، لبه روشن جلو و سرتخته نشیمن،
+//    تکیه‌گاه وسط، کفشک پایه‌ها، رگه چوب نشیمن، برگ ریخته و سایه پای نیمکت
+function buildEnvDetail65(){
+  const arms=[],armPosts=[],topCaps=[],backBolts=[],plaques=[],frontTrims=[],
+        endCaps=[],centerSupports=[],footPads=[],grain=[],leaves=[],shadows=[];
+  const inSea=(x,y)=>x>1900&&y>2230;
+  const nearLake=(x,y)=>Math.hypot(x-350,y-2250)<215;
+  const leafCols=['#c96f2e','#a8b84a','#e0a83a','#7ab84a'];
+  for(let i=0;i<=WORLD/BLOCK;i++)for(let s=55;s<WORLD;s+=82){
+    const m=s%BLOCK; if(m<66||m>BLOCK-66)continue;
+    [[i*BLOCK,s,1],[s,i*BLOCK,0]].forEach(([cx,cy,vert],k)=>{
+      const seed=i*311+s*0.37+k*91;
+      [-1,1].forEach(sd=>{
+        const off=sd*(ROAD/2+13);
+        const x=vert?cx+off:cx, y=vert?cy:cy+off;
+        if(inSea(x,y)||nearLake(x,y))return;
+        const r=rnd(seed+sd*3);
+        if(r<0.74||r>=0.84)return; // فقط نیمکت موجود
+        const gx=px(x), gz=pz(y), ry=vert?Math.PI/2:0;
+        const lx=vert?0:1, lz=vert?1:0;   // جهت طول نیمکت
+        const dx=vert?sd:0, dz=vert?0:sd; // سمت بیرون پیاده‌رو (پشت نیمکت)
+        // دسته دو سر نیمکت، از پایه پشتی موجود تا جلو + تکیه‌گاه جلویی
+        [-1,1].forEach(e=>{
+          arms.push({x:gx+lx*e*1.02+dx*0.02,y:1.14,
+            z:gz+lz*e*1.02+dz*0.02,ry,sx:0.13,sy:0.08,sz:0.74});
+          armPosts.push({x:gx+lx*e*1.02-dx*0.3,y:1.0,
+            z:gz+lz*e*1.02-dz*0.3,sx:1,sy:0.24,sz:1});
+        });
+        // کلاهک بالای تخته پشتی موجود
+        topCaps.push({x:gx+dx*0.34,y:1.54,z:gz+dz*0.34,
+          ry,sx:2.38,sy:0.09,sz:0.16});
+        // پیچ‌های روی دو تخته پشتی موجود + پلاک برنجی وسط تخته بالا
+        [1.02,1.38].forEach(h=>[-0.98,0,0.98].forEach(t=>
+          backBolts.push({x:gx+lx*t+dx*0.28,y:h,
+            z:gz+lz*t+dz*0.28,sx:1,sy:1,sz:1})));
+        plaques.push({x:gx+dx*0.27,y:1.38,z:gz+dz*0.27,
+          ry,sx:0.42,sy:0.14,sz:0.03});
+        // لبه روشن جلوی نشیمن و سرتخته دو سر بدنه موجود
+        frontTrims.push({x:gx-dx*0.38,y:0.86,z:gz-dz*0.38,
+          ry,sx:2.32,sy:0.11,sz:0.06});
+        [-1,1].forEach(e=>endCaps.push({x:gx+lx*e*1.16,y:0.45,
+          z:gz+lz*e*1.16,ry,sx:0.05,sy:0.72,sz:0.68}));
+        // تکیه‌گاه وسط زیر نشیمن و کفشک زیر چهار پایه موجود
+        centerSupports.push({x:gx,y:0.22,z:gz,ry,sx:0.11,sy:0.44,sz:0.6});
+        [-1,1].forEach(e=>[0,0.34].forEach(w=>
+          footPads.push({x:gx+lx*e*0.98+dx*w,y:0.03,
+            z:gz+lz*e*0.98+dz*w,ry,sx:0.26,sy:0.06,sz:0.26})));
+        // رگه‌های چوب روی نشیمن موجود
+        [-0.72,0,0.72].forEach((t,gi)=>{
+          const w=(rnd(seed+gi*3.1+sd)-0.5)*0.44;
+          grain.push({x:gx+lx*t+dx*w,y:0.92,z:gz+lz*t+dz*w,
+            ry,sx:0.58,sy:0.02,sz:0.035});
+        });
+        // برگ ریخته و سایه نرم پای همان نیمکت
+        for(let fI=0;fI<4;fI++){
+          const t=(rnd(seed+fI*4.7+sd*2)-0.5)*2.8;
+          const w=(fI%2?1:-1)*(0.55+rnd(seed+fI*6.3)*0.35);
+          leaves.push({x:gx+lx*t+dx*w,y:0.055,z:gz+lz*t+dz*w,
+            ry:rnd(seed+fI*8.1)*3,sx:0.17,sy:0.02,sz:0.11,
+            color:leafCols[Math.floor(rnd(seed+fI*9.7)*leafCols.length)]});
+        }
+        shadows.push({x:gx,y:0.045,z:gz,ry,sx:2.75,sy:0.02,sz:1.2});
+      });
+    });
+  }
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const wood=new THREE.MeshStandardMaterial({color:0x8a5f38,roughness:0.9});
+  const lightWood=new THREE.MeshStandardMaterial({color:0xb0824f,roughness:0.9});
+  const metal=new THREE.MeshStandardMaterial({color:0x39404a,roughness:0.45,metalness:0.65});
+  const shadowMat=new THREE.MeshStandardMaterial({color:0x1c2a1e,roughness:1,
+    transparent:true,opacity:0.28});
+  instanced(cBox,wood,arms,false);
+  instanced(new THREE.CylinderGeometry(0.045,0.045,1,6),metal,armPosts,false);
+  instanced(cBox,lightWood,topCaps,false);
+  instanced(new THREE.SphereGeometry(0.04,7,5),metal,backBolts,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xc9a24a,roughness:0.35,
+    metalness:0.7}),plaques,false);
+  instanced(cBox,lightWood,frontTrims,false);
+  instanced(cBox,lightWood,endCaps,false);
+  instanced(cBox,metal,centerSupports,false);
+  instanced(cBox,metal,footPads,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0x4a3520,roughness:1}),
+    grain,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}),
+    leaves,false);
+  instanced(cBox,shadowMat,shadows,false);
+  return {parts:arms.length+armPosts.length+topCaps.length+backBolts.length+
+    plaques.length+frontTrims.length+endCaps.length+centerSupports.length+
+    footPads.length+grain.length+leaves.length+shadows.length};
 }
 
 // ================= 🚠 تله‌کابین کوهستان + 🌾 مزرعه (محیط) =================
