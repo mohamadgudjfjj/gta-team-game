@@ -1036,6 +1036,7 @@ buildEnvDetail74();
 buildEnvDetail75();
 buildEnvDetail76();
 buildEnvDetail77();
+buildEnvDetail78();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -6681,6 +6682,66 @@ function buildEnvDetail77(){
   instanced(cBox,std,stains,false);
   instanced(cBox,std,speckles,false);
   return {parts:slabs.length+seams.length+stains.length+speckles.length};
+}
+
+// ✨ جزئیات ۷۸ محیط موجود: کف همان جنگل شمال‌غرب
+//    (padRect 0,0 تا 700,700 در buildGroundAndRoads، بدون چیز جدید):
+//    لکه برگ‌ریخته و خزه، شاخه خشک و سوزن کاج ریز، نور لکه‌ای زیر
+//    تاج درخت‌های موجود؛ دور از جاده و مسیر و مزرعه و قلعه و کوه‌ها
+function buildEnvDetail78(){
+  const litter=[],moss=[],twigs=[],needles=[],dapple=[];
+  const litterCols=['#6b5433','#7a6238','#5d4a2e','#86703f'];
+  const mossCols=['#3e6b34','#4a7a3c','#355e2e','#54854a'];
+  const nearRoad=v=>{const m=((v%BLOCK)+BLOCK)%BLOCK;
+    return m<64||m>BLOCK-64;};
+  for(let gx=108;gx<=690;gx+=21)for(let gy=150;gy<=690;gy+=21){
+    if(nearRoad(gx)||nearRoad(gy))continue;
+    if(gx>80&&gx<630&&gy>440&&gy<665)continue;      // مزرعه موجود
+    const dcx=gx-380,dcy=gy-228;
+    if(dcx*dcx+dcy*dcy<190*190)continue;            // قلعه موجود
+    const seed=gx*1.71+gy*2.37;
+    const cx=px(gx+(rnd(seed)-0.5)*14), cz=pz(gy+(rnd(seed*1.3)-0.5)*14);
+    // لکه برگ‌ریخته روی کف جنگل
+    litter.push({x:cx,y:0.035,z:cz,ry:rnd(seed*2.1)*3,
+      sx:2.2+rnd(seed*3.7)*1.6,sy:0.014,sz:1.7+rnd(seed*4.3)*1.3,
+      color:litterCols[Math.floor(rnd(seed*5.9)*4)]});
+    // لکه خزه سبز کنار لکه برگ
+    if(rnd(seed*6.1)>0.35)moss.push({
+      x:cx+(rnd(seed*7.3)-0.5)*2.2,y:0.042,
+      z:cz+(rnd(seed*8.9)-0.5)*2.2,ry:rnd(seed*9.7)*3,
+      sx:1.1+rnd(seed*10.3)*1.3,sy:0.016,sz:0.9+rnd(seed*11.1)*1.1,
+      color:mossCols[Math.floor(rnd(seed*12.7)*4)]});
+    // نور لکه‌ای روشن زیر تاج درخت‌های موجود
+    if(rnd(seed*13.3)>0.5)dapple.push({
+      x:cx+(rnd(seed*14.9)-0.5)*2.6,y:0.048,
+      z:cz+(rnd(seed*15.7)-0.5)*2.6,ry:rnd(seed*16.3)*3,
+      sx:1.4+rnd(seed*17.9)*1.8,sy:0.01,sz:1.0+rnd(seed*18.7)*1.4,
+      color:'#8fae5e'});
+    // شاخه خشک افتاده و سوزن‌های ریز کاج
+    for(let k=0;k<2;k++){
+      const s2=seed+k*23.9;
+      twigs.push({x:cx+(rnd(s2)-0.5)*2.8,y:0.055,
+        z:cz+(rnd(s2*1.9)-0.5)*2.8,ry:rnd(s2*2.7)*3,
+        sx:0.09,sy:0.05,sz:0.8+rnd(s2*3.3)*0.9,
+        color:k?'#5a4630':'#6e5838'});
+    }
+    for(let k=0;k<4;k++){
+      const s2=seed+k*31.7;
+      needles.push({x:cx+(rnd(s2)-0.5)*3.0,y:0.052,
+        z:cz+(rnd(s2*1.7)-0.5)*3.0,ry:rnd(s2*2.3)*3,
+        sx:0.3+rnd(s2*3.1)*0.3,sy:0.012,sz:0.07,
+        color:k%2?'#4c5e33':'#7a6a3d'});
+    }
+  }
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const std=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1});
+  instanced(cBox,std,litter,false);
+  instanced(cBox,std,moss,false);
+  instanced(cBox,std,dapple,false);
+  instanced(cBox,std,twigs,false);
+  instanced(cBox,std,needles,false);
+  return {parts:litter.length+moss.length+dapple.length+
+    twigs.length+needles.length};
 }
 
 function buildFarm(){
