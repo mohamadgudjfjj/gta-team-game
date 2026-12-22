@@ -1041,6 +1041,7 @@ buildEnvDetail79();
 buildEnvDetail80();
 buildEnvDetail81();
 buildEnvDetail82();
+buildEnvDetail83();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -6991,6 +6992,83 @@ function buildEnvDetail82(){
   instanced(cBox,std,leaves,false);
   return {parts:joints.length+rings.length+rim.length+worn.length+
     grit.length+leaves.length};
+}
+
+// ✨ جزئیات ۸۳ محیط موجود: همان ۸ نیمکت حلقه میدان مرکزی buildPlaza
+//    (جعبه چوبی ۲٫۴×۰٫۵×۰٫۷ در شعاع ۹٫۵ دور فواره، بدون چیز جدید):
+//    شیار بین تخته‌های نشیمن، رگه چوب، لبه روشن جلو/عقب، سرتخته دو سر،
+//    پیچ‌های روی نشیمن، پایه و کفشک زیر بدنه، سایه نرم و برگ پای نیمکت
+function buildEnvDetail83(){
+  const seams=[],grain=[],edges=[],endCaps=[],bolts=[],legs=[],
+        footPads=[],shadows=[],leaves=[];
+  const cx=px(1300), cz=pz(1300);
+  const leafCols=['#7a9a3e','#a8a03e','#c96f2e','#e0a83a'];
+  for(let i=0;i<8;i++){
+    const a=i/8*Math.PI*2, seed=i*17.31+5.7;
+    const bx=cx+Math.cos(a)*9.5, bz=cz+Math.sin(a)*9.5, ry=-a;
+    // تبدیل مختصات محلی نیمکت (lx در طول، lz شعاعی) به جهان
+    const W=(lx,lz)=>[bx+lx*Math.cos(a)-lz*Math.sin(a),
+                      bz+lx*Math.sin(a)+lz*Math.cos(a)];
+    // شیارهای طولی بین تخته‌های روی همان نشیمن (بالای بدنه y=0.8)
+    [-0.18,0,0.18].forEach(lz=>{
+      const [x,z]=W(0,lz);
+      seams.push({x,y:0.805,z,ry,sx:2.34,sy:0.02,sz:0.045,color:'#5a3d22'});
+    });
+    // رگه‌های چوب روی تخته‌های نشیمن موجود
+    for(let k=0;k<6;k++){
+      const s2=seed+k*7.9;
+      const lx=(rnd(s2)-0.5)*1.7, lz=(rnd(s2*1.7)-0.5)*0.5;
+      const [x,z]=W(lx,lz);
+      grain.push({x,y:0.808,z,ry:ry+(rnd(s2*2.3)-0.5)*0.08,
+        sx:0.4+rnd(s2*3.1)*0.35,sy:0.016,sz:0.03,
+        color:k%2?'#a97c4c':'#7a5636'});
+    }
+    // لبه روشن جلو و عقب بدنه + سرتخته دو سر همان نیمکت
+    [-0.36,0.36].forEach(lz=>{
+      const [x,z]=W(0,lz);
+      edges.push({x,y:0.72,z,ry,sx:2.42,sy:0.09,sz:0.05,color:'#b08a58'});
+    });
+    [-1.21,1.21].forEach(lx=>{
+      const [x,z]=W(lx,0);
+      endCaps.push({x,y:0.55,z,ry,sx:0.05,sy:0.46,sz:0.66,color:'#6e4f30'});
+    });
+    // پیچ‌های برنجی روی نشیمن، بالای جای پایه‌ها
+    [-0.95,0.95].forEach(lx=>[-0.22,0.22].forEach(lz=>{
+      const [x,z]=W(lx,lz);
+      bolts.push({x,y:0.815,z,sx:1,sy:1,sz:1});
+    }));
+    // پایه‌های زیر همان بدنه (از زیر نشیمن تا سکوی میدان y=0.36) + کفشک
+    [-0.95,0.95].forEach(lx=>[-0.22,0.22].forEach(lz=>{
+      const [x,z]=W(lx,lz);
+      legs.push({x,y:0.46,z,ry,sx:0.14,sy:0.2,sz:0.14,color:'#4a4f57'});
+      footPads.push({x,y:0.375,z,ry,sx:0.3,sy:0.03,sz:0.3,color:'#8a929c'});
+    }));
+    // سایه نرم روی سکوی زیر نیمکت + برگ ریخته پای همان نیمکت
+    shadows.push({x:bx,y:0.368,z:bz,ry,sx:2.8,sy:0.015,sz:1.15});
+    for(let k=0;k<5;k++){
+      const s2=seed+k*11.3;
+      const lx=(rnd(s2)-0.5)*2.9, lz=(k%2?1:-1)*(0.55+rnd(s2*1.9)*0.35);
+      const [x,z]=W(lx,lz);
+      leaves.push({x,y:0.38,z,ry:rnd(s2*2.7)*3,sx:0.22,sy:0.02,sz:0.15,
+        color:leafCols[(i+k)%4]});
+    }
+  }
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const std=new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.95});
+  instanced(cBox,std,seams,false);
+  instanced(cBox,std,grain,false);
+  instanced(cBox,std,edges,false);
+  instanced(cBox,std,endCaps,false);
+  instanced(new THREE.CylinderGeometry(0.045,0.045,0.03,8),
+    new THREE.MeshStandardMaterial({color:0xc9a24a,roughness:0.4,metalness:0.6}),
+    bolts,false);
+  instanced(cBox,std,legs,false);
+  instanced(cBox,std,footPads,false);
+  instanced(cBox,new THREE.MeshBasicMaterial({color:0x2a2f36,transparent:true,opacity:0.28}),
+    shadows,false);
+  instanced(cBox,std,leaves,false);
+  return {parts:seams.length+grain.length+edges.length+endCaps.length+
+    bolts.length+legs.length+footPads.length+shadows.length+leaves.length};
 }
 
 function buildFarm(){
