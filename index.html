@@ -1013,6 +1013,7 @@ buildEnvDetail51();
 buildEnvDetail52();
 buildEnvDetail53();
 buildEnvDetail54();
+buildEnvDetail55();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -4815,6 +4816,67 @@ function buildEnvDetail54(){
   return {letters:letters.length,letterShadows:letterShadows.length,
     neonSides:neonSides.length,screws:screws.length,
     conduits:conduits.length};
+}
+
+
+// ✨ جزئیات ۵۵ محیط موجود: همان چراغ‌های راهنمایی موجود چهارراه‌ها
+//    (همان جای‌گذاری buildStreetDetail، بدون چیز جدید): حلقه قاب دور هر
+//    سه عدسی و نقطه‌های LED روی آن، قاب بازتابنده زرد دور بدنه، درپوش
+//    بالا، لولاهای کناری، لوله کابل پشت تیر و بست‌های دور تیر
+function buildEnvDetail55(){
+  const bezels=[],leds=[],frames=[],caps=[],hinges=[],conduits=[],clamps=[];
+  const inSea=(x,y)=>x>1900&&y>2230;
+  for(let cx=0;cx<=WORLD/BLOCK;cx++)for(let cy=0;cy<=WORLD/BLOCK;cy++){
+    [[1,1],[-1,-1]].forEach(([sx,sy])=>{
+      const x=cx*BLOCK+sx*(ROAD/2+11), y=cy*BLOCK+sy*(ROAD/2+11);
+      if(inSea(x,y))return;
+      const gx=px(x), gz=pz(y), ry=Math.atan2(-sx,-sy);
+      const fx=-sx/Math.SQRT2, fz=-sy/Math.SQRT2; // رو به وسط چهارراه
+      const tx=Math.cos(ry), tz=-Math.sin(ry);    // جهت مماس بدنه چراغ
+      // حلقه قاب + نقطه‌های LED روی هر سه عدسی موجود
+      [5.62,5.15,4.68].forEach((h,li)=>{
+        bezels.push({x:gx+fx*0.39,y:h,z:gz+fz*0.39,ry,sx:1,sy:1,sz:1});
+        [[0,0],[0.085,0],[-0.085,0],[0,0.085],[0,-0.085]].forEach(([a,b])=>{
+          leds.push({x:gx+fx*0.5+tx*a,y:h+b,z:gz+fz*0.5+tz*a,
+            sx:1,sy:1,sz:1,
+            color:['#ff5544','#ffd23f','#3dff7a'][li]});
+        });
+      });
+      // قاب بازتابنده زرد چهار طرف جلوی بدنه موجود
+      [-0.78,0.78].forEach(b=>frames.push({
+        x:gx+fx*0.22,y:5.15+b,z:gz+fz*0.22,ry,sx:0.64,sy:0.08,sz:0.05}));
+      [-0.31,0.31].forEach(a=>frames.push({
+        x:gx+fx*0.22+tx*a,y:5.15,z:gz+fz*0.22+tz*a,ry,
+        sx:0.08,sy:1.6,sz:0.05}));
+      // درپوش شیب‌دار بالا و دو لولای کناری بدنه
+      caps.push({x:gx,y:5.97,z:gz,ry,sx:0.68,sy:0.09,sz:0.5});
+      [5.55,4.75].forEach(h=>hinges.push({
+        x:gx+tx*0.32,y:h,z:gz+tz*0.32,ry,sx:0.09,sy:0.22,sz:0.3}));
+      // لوله کابل پشت همان تیر + بست‌های فلزی دور تیر
+      conduits.push({x:gx+sx*0.13,y:2.65,z:gz+sy*0.13,sx:1,sy:5.1,sz:1});
+      [0.8,2.0,3.2,4.4].forEach(h=>clamps.push({
+        x:gx,y:h,z:gz,rx:Math.PI/2,sx:1,sy:1,sz:1}));
+    });
+  }
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const darkMetal=new THREE.MeshStandardMaterial({color:0x1c2026,
+    roughness:0.5,metalness:0.6});
+  instanced(new THREE.TorusGeometry(0.195,0.038,6,16),darkMetal,bezels,false);
+  instanced(new THREE.SphereGeometry(0.034,6,5),
+    new THREE.MeshBasicMaterial({color:0xffffff}),leds,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xe8b93a,
+    roughness:0.45,emissive:0x6a4d00,emissiveIntensity:0.45}),frames,false);
+  instanced(cBox,darkMetal,caps,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0x8a949e,
+    roughness:0.35,metalness:0.8}),hinges,false);
+  instanced(new THREE.CylinderGeometry(0.035,0.035,1,5),darkMetal,
+    conduits,false);
+  instanced(new THREE.TorusGeometry(0.135,0.026,5,12),
+    new THREE.MeshStandardMaterial({color:0x5a646e,roughness:0.4,
+      metalness:0.7}),clamps,false);
+  return {bezels:bezels.length,leds:leds.length,frames:frames.length,
+    caps:caps.length,hinges:hinges.length,conduits:conduits.length,
+    clamps:clamps.length};
 }
 
 // ================= 🚠 تله‌کابین کوهستان + 🌾 مزرعه (محیط) =================
