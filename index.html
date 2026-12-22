@@ -1030,6 +1030,7 @@ buildEnvDetail68();
 buildEnvDetail69();
 buildEnvDetail70();
 buildEnvDetail71();
+buildEnvDetail72();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -6321,6 +6322,69 @@ function buildEnvDetail71(){
   instanced(cBox,std(0xffffff,1),grit,false);
   return {parts:slabs.length+joints.length+borders.length+corners.length+
     drains.length+grit.length+shadows.length};
+}
+
+// ✨ جزئیات ۷۲ محیط موجود: همان ۱۴ مخروط ترافیکی موجود خیابان مرکزی و
+//    تابلوهای ایست موجود چهارراه‌ها (همان جای‌گذاری buildGLBLayer، بدون
+//    چیز جدید): دو نوار بازتابی سفید و کلاهک نوک و صفحه پایه و سایه و
+//    خرده‌سنگ پای مخروط‌ها؛ طوق بتنی و فلنج و پیچ و حلقه‌های دور تیر و
+//    شن‌ریزه و سایه پای تابلوهای ایست
+function buildEnvDetail72(){
+  const bands=[],caps=[],bases=[],collars=[],flanges=[],bolts=[],
+        rings=[],grit=[],shadows=[];
+  // همان ۱۴ مخروط موجود: x=700+i*46 روی لبه خیابان مرکزی، ارتفاع 0.95
+  for(let i=0;i<14;i++){
+    const cx=px(700+i*46), cz=pz(1300+ROAD/2-18);
+    shadows.push({x:cx+0.14,y:0.03,z:cz+0.14,sx:0.95,sy:0.02,sz:0.95});
+    bases.push({x:cx,y:0.045,z:cz,ry:(i%3)*0.2,sx:0.66,sy:0.09,sz:0.66});
+    // دو نوار بازتابی دور بدنه مخروط (پایین پهن‌تر، بالا باریک‌تر)
+    bands.push({x:cx,y:0.42,z:cz,sx:0.46,sy:0.16,sz:0.46});
+    bands.push({x:cx,y:0.68,z:cz,sx:0.32,sy:0.13,sz:0.32});
+    caps.push({x:cx,y:0.93,z:cz,sx:0.15,sy:0.09,sz:0.15});
+    for(let k=0;k<6;k++)
+      grit.push({x:cx+(rnd(i*31+k*7)-0.5)*1.3,y:0.06,
+        z:cz+(rnd(i*17+k*11)-0.5)*1.3,ry:rnd(k+i)*3,
+        sx:0.12+rnd(k*3+i)*0.16,sy:0.045,sz:0.12,
+        color:k%3?'#6e757f':'#c9cdd4'});
+  }
+  // همان تابلوهای ایست موجود چهارراه‌ها ((cx*cy)%5===0، ارتفاع 3.2)
+  let n=0;
+  for(let cx=1;cx<8;cx++)for(let cy=1;cy<8;cy++){
+    if((cx*cy)%5!==0)continue;
+    const X=px(cx*BLOCK-ROAD/2-14), Z=pz(cy*BLOCK+ROAD/2+14);
+    shadows.push({x:X+0.22,y:0.03,z:Z+0.22,sx:1.5,sy:0.02,sz:1.5});
+    collars.push({x:X,y:0.16,z:Z,sx:0.85,sy:0.32,sz:0.85});
+    flanges.push({x:X,y:0.36,z:Z,sx:0.52,sy:0.09,sz:0.52});
+    [[-0.18,-0.18],[0.18,-0.18],[-0.18,0.18],[0.18,0.18]].forEach(([dx,dz])=>
+      bolts.push({x:X+dx,y:0.43,z:Z+dz,sx:0.09,sy:0.07,sz:0.09}));
+    // حلقه‌های فلزی دور تیر تابلو + نوار هشدار زرد پایین تیر
+    rings.push({x:X,y:0.85,z:Z,sx:0.24,sy:0.2,sz:0.24,color:'#f2c230'});
+    rings.push({x:X,y:1.55,z:Z,sx:0.2,sy:0.09,sz:0.2,color:'#9aa3ae'});
+    rings.push({x:X,y:2.25,z:Z,sx:0.2,sy:0.09,sz:0.2,color:'#9aa3ae'});
+    for(let k=0;k<10;k++)
+      grit.push({x:X+(rnd(n*41+k*7)-0.5)*1.9,y:0.06,
+        z:Z+(rnd(n*23+k*13)-0.5)*1.9,ry:rnd(k+n)*3,
+        sx:0.13+rnd(k*5+n)*0.18,sy:0.05,sz:0.13,
+        color:k%3?'#7d8590':'#c8ccd2'});
+    n++;
+  }
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const cCyl=new THREE.CylinderGeometry(0.5,0.5,1,14);
+  const std=(c,r=0.9)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+  instanced(cBox,new THREE.MeshBasicMaterial({color:0x1a2028,
+    transparent:true,opacity:0.22}),shadows,false);
+  instanced(cBox,std(0xd35400,0.85),bases,false);
+  instanced(cCyl,new THREE.MeshStandardMaterial({color:0xf4f6f8,
+    roughness:0.35,emissive:0x555c63,emissiveIntensity:0.35}),bands,false);
+  instanced(cCyl,std(0xe85d04,0.8),caps,false);
+  instanced(cCyl,std(0xa8aeb6,0.95),collars,false);
+  instanced(cCyl,std(0x5a626d,0.6),flanges,false);
+  instanced(cBox,std(0x39404a,0.5),bolts,false);
+  instanced(cCyl,std(0xffffff,0.55),rings,false);
+  instanced(cBox,std(0xffffff,1),grit,false);
+  return {parts:bands.length+caps.length+bases.length+collars.length+
+    flanges.length+bolts.length+rings.length+grit.length+shadows.length,
+    cones:14,stopSigns:n};
 }
 
 function buildFarm(){
