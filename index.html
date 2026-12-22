@@ -1061,6 +1061,7 @@ buildEnvDetail99();
 buildEnvDetail100();
 buildEnvDetail101();
 buildEnvDetail102();
+buildEnvDetail103();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -8257,6 +8258,76 @@ function buildEnvDetail102(){
       opacity:0.22}),shadows,false);
   return {items,parts:discs.length+boxes.length+tufts.length+
     shadows.length};
+}
+
+
+// ✨ جزئیات ۱۰۳ محیط موجود: فقط همان مسیرهای خاکی موجود پارک و جنگل
+//    (چهار نوار buildParkPaths، چیز جدیدی اضافه نمی‌شود): درز قطعه‌های
+//    مسیر، لبه ساییده روشن، لکه خاک تیره، سنگریزه و برگ ریخته روی مسیر
+//    و بوته‌چمن چسبیده به دو لبه همان مسیرها
+function buildEnvDetail103(){
+  const joints=[],edges=[],patches=[],pebbles=[],leaves=[],tufts=[];
+  const paths=[
+    {x1:60,y1:2235,x2:760,y2:2265},   // مسیر افقی پارک کنار دریاچه
+    {x1:335,y1:1900,x2:365,y2:2560},  // مسیر عمودی پارک
+    {x1:60,y1:60,x2:680,y2:92},       // مسیر افقی جنگل
+    {x1:60,y1:60,x2:92,y2:680}        // مسیر عمودی جنگل
+  ];
+  const leafCols=['#8a6a34','#a8843e','#7a5a2e','#9a7a3a'];
+  const tuftCols=['#4c7a34','#5c8a3a','#6a9a42'];
+  paths.forEach((pth,pi)=>{
+    const horiz=(pth.x2-pth.x1)>(pth.y2-pth.y1);
+    const len=horiz?pth.x2-pth.x1:pth.y2-pth.y1;
+    const cx=(pth.x1+pth.x2)/2, cy=(pth.y1+pth.y2)/2;
+    // درز عرضی قطعه‌های مسیر و لبه ساییده دو طرف
+    for(let d=18;d<len-8;d+=34){
+      const gx=horiz?pth.x1+d:cx, gy=horiz?cy:pth.y1+d;
+      if(Math.hypot((gx-350)/1.25,gy-2250)<165)continue; // زیر دریاچه موجود
+      joints.push({x:px(gx),y:0.075,z:pz(gy),ry:horiz?0:Math.PI/2,
+        sx:0.14,sy:0.025,sz:2.82,color:'#b8a67e'});
+    }
+    [-1.38,1.38].forEach(off=>{
+      const ex=horiz?cx:cx+off*10, ey=horiz?cy+off*10:cy;
+      edges.push({x:px(ex),y:0.07,z:pz(ey),
+        sx:horiz?len*S:0.24,sy:0.025,sz:horiz?0.24:len*S,
+        color:'#e6d7ae'});
+    });
+    // لکه خاک، سنگریزه، برگ و چمن لبه، با همان بذر ثابت
+    for(let k=0;k<170;k++){
+      const seed=pi*1000+k*17.31;
+      const d=10+rnd(seed)*(len-20), side=(rnd(seed*3)-0.5)*24;
+      const gx=horiz?pth.x1+d:cx+side, gy=horiz?cy+side:pth.y1+d;
+      if(Math.hypot((gx-350)/1.25,gy-2250)<165)continue;
+      if(k%3===0)patches.push({x:px(gx),y:0.072,z:pz(gy),
+        ry:rnd(seed*5)*3.1,sx:0.7+rnd(seed*7)*1.3,sy:0.02,
+        sz:0.5+rnd(seed*11)*0.9,
+        color:k%2?'#c9b586':'#bfa87c'});
+      pebbles.push({x:px(gx),y:0.095,z:pz(gy),ry:rnd(seed*13)*3.1,
+        sx:0.12+rnd(seed*17)*0.16,sy:0.07,sz:0.1+rnd(seed*19)*0.14,
+        color:['#9a8d76','#b0a186','#85765e'][k%3]});
+      if(k%2===0)leaves.push({x:px(gx),y:0.09,z:pz(gy),
+        ry:rnd(seed*23)*3.1,sx:0.32,sy:0.02,sz:0.2,
+        color:leafCols[k%4]});
+      if(k%4===0){
+        const es=(k%8===0?-1:1)*16.5;
+        const tx=horiz?gx:cx+es, ty=horiz?cy+es:gy;
+        if(Math.hypot((tx-350)/1.25,ty-2250)>=165)
+          tufts.push({x:px(tx),y:0.18,z:pz(ty),ry:rnd(seed*29)*3.1,
+            sx:0.8,sy:0.75+rnd(seed*31)*0.5,sz:0.8,
+            color:tuftCols[k%3]});
+      }
+    }
+  });
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const std=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1});
+  instanced(cBox,std,joints,false);
+  instanced(cBox,std,edges,false);
+  instanced(new THREE.CylinderGeometry(0.5,0.5,1,14),std,patches,false);
+  instanced(cBox,std,pebbles,false);
+  instanced(cBox,std,leaves,false);
+  instanced(new THREE.ConeGeometry(0.22,0.45,6),std,tufts,false);
+  return {joints:joints.length,patches:patches.length,
+    pebbles:pebbles.length,leaves:leaves.length,tufts:tufts.length};
 }
 
 function buildFarm(){
