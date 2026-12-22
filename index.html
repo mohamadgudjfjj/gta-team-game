@@ -1027,6 +1027,7 @@ buildEnvDetail65();
 buildEnvDetail66();
 buildEnvDetail67();
 buildEnvDetail68();
+buildEnvDetail69();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -6018,6 +6019,133 @@ function buildEnvDetail68(){
   return {parts:furrows.length+tufts.length+mow.length+grass.length+
     shadows.length+straw.length+caps.length+nails.length+grain.length+
     gravel.length};
+}
+
+
+// جزئیات تله‌کابین موجود (buildCableCar): لبه و درز سکوی ایستگاه‌ها، طوق و پیچ
+//    و مهاربند پایه‌ها، لبه سقف و پره چرخ و قاب تابلو، و پای دکل‌ها: طوق بتنی،
+//    فلنج و پیچ، نردبان، نوار هشدار، مهار بازو و درپوش قرقره‌ها
+function buildEnvDetail69(){
+  const stripes=[],joints=[],collars=[],bolts=[],braces=[],eaves=[],spokes=[],
+        hubs=[],signTrim=[],signBars=[],bases=[],flanges=[],rungs=[],bands=[],
+        warn=[],caps=[],gravel=[],shadows=[];
+  const A={x:610,y:2080,h:15}, B={x:610,y:290,h:27};
+  const heightAt=u=>A.h+(B.h-A.h)*u+Math.sin(u*Math.PI)*3.5;
+  // دو ایستگاه موجود
+  [A,B].forEach((st,si)=>{
+    const cx=px(st.x), cz=pz(st.y);
+    // نوار زرد لبه همان سکو (قطعه‌قطعه) و درز دال‌های سکو
+    for(let i=0;i<10;i++){
+      stripes.push({x:cx-4.05+i*0.9,y:1.12,z:cz-5.28,sx:0.62,sy:0.03,sz:0.24});
+      stripes.push({x:cx-4.05+i*0.9,y:1.12,z:cz+5.28,sx:0.62,sy:0.03,sz:0.24});
+    }
+    for(let i=0;i<12;i++)
+      joints.push({x:cx-4.4+i*0.8,y:1.115,z:cz,sx:0.045,sy:0.02,sz:10.6});
+    for(let i=0;i<14;i++)
+      joints.push({x:cx,y:1.115,z:cz-5.2+i*0.8,sx:8.6,sy:0.02,sz:0.045});
+    // همان چهار پایه ایستگاه: فلنج پا، پیچ، طوق در سه ارتفاع
+    [[-3.6,-4.4],[3.6,-4.4],[-3.6,4.4],[3.6,4.4]].forEach(([ox,oz])=>{
+      flanges.push({x:cx+ox,y:1.18,z:cz+oz,sx:1.05,sy:0.14,sz:1.05});
+      [[-0.38,-0.38],[0.38,-0.38],[-0.38,0.38],[0.38,0.38]].forEach(([bx,bz])=>
+        bolts.push({x:cx+ox+bx,y:1.3,z:cz+oz+bz,sx:1,sy:1,sz:1}));
+      [0.3,0.55,0.8].forEach(f=>collars.push({x:cx+ox,y:st.h*f,z:cz+oz,
+        sx:0.72,sy:0.22,sz:0.72}));
+    });
+    // مهاربند ضربدری بین همان پایه‌ها در دو پهلو و پشت
+    [-4.4,4.4].forEach(oz=>{
+      const dy=st.h*0.62, len=Math.hypot(7.2,dy), ang=Math.atan2(dy,7.2);
+      braces.push({x:cx,y:st.h*0.42,z:cz+oz,sx:len,sy:0.16,sz:0.16,rz:ang});
+      braces.push({x:cx,y:st.h*0.42,z:cz+oz,sx:len,sy:0.16,sz:0.16,rz:-ang});
+    });
+    // لبه روشن دور همان سقف هرمی و نوک سقف
+    const e=5.32;
+    eaves.push({x:cx,y:st.h+1.32,z:cz-e,sx:10.9,sy:0.18,sz:0.3});
+    eaves.push({x:cx,y:st.h+1.32,z:cz+e,sx:10.9,sy:0.18,sz:0.3});
+    eaves.push({x:cx-e,y:st.h+1.32,z:cz,sx:0.3,sy:0.18,sz:10.9});
+    eaves.push({x:cx+e,y:st.h+1.32,z:cz,sx:0.3,sy:0.18,sz:10.9});
+    hubs.push({x:cx,y:st.h+3.95,z:cz,sx:1,sy:1,sz:1});
+    // پره و توپی همان چرخ بزرگ ایستگاه
+    for(let i=0;i<6;i++)
+      spokes.push({x:cx,y:st.h,z:cz,sx:4.9,sy:0.14,sz:0.2,ry:i*Math.PI/6});
+    hubs.push({x:cx,y:st.h,z:cz,sx:2.4,sy:2.4,sz:2.4});
+    // قاب و نوارهای حروف روی همان تابلو زرد ایستگاه
+    const sz2=cz+(si?5.38:-5.38), sy2=st.h+0.9;
+    signTrim.push({x:cx,y:sy2+0.62,z:sz2,sx:6.7,sy:0.14,sz:0.1});
+    signTrim.push({x:cx,y:sy2-0.62,z:sz2,sx:6.7,sy:0.14,sz:0.1});
+    signTrim.push({x:cx-3.28,y:sy2,z:sz2,sx:0.14,sy:1.35,sz:0.1});
+    signTrim.push({x:cx+3.28,y:sy2,z:sz2,sx:0.14,sy:1.35,sz:0.1});
+    for(let i=0;i<7;i++)
+      signBars.push({x:cx-2.55+i*0.85,y:sy2,z:sz2,sx:0.5,sy:0.62,sz:0.08,
+        color:i%2?'#c23a2e':'#2a4a7a'});
+    shadows.push({x:cx+0.5,y:0.07,z:cz+0.4,rx:-Math.PI/2,sx:12,sy:14,sz:1});
+  });
+  // پنج دکل موجود بین دو ایستگاه
+  for(let i=1;i<6;i++){
+    const u=i/6, top=heightAt(u);
+    const cx=px(610), cz=pz(2080+(290-2080)*u);
+    bases.push({x:cx,y:0.35,z:cz,sx:2.5,sy:0.7,sz:2.5});
+    flanges.push({x:cx,y:0.78,z:cz,sx:1.7,sy:0.16,sz:1.7});
+    for(let k=0;k<8;k++){
+      const a=k/8*Math.PI*2;
+      bolts.push({x:cx+Math.cos(a)*0.68,y:0.92,z:cz+Math.sin(a)*0.68,
+        sx:1.3,sy:1.3,sz:1.3});
+    }
+    gravel.push({x:cx,y:0.06,z:cz,rx:-Math.PI/2,sx:4.6,sy:4.6,sz:1});
+    shadows.push({x:cx+0.4,y:0.075,z:cz+0.3,rx:-Math.PI/2,sx:3.4,sy:3.4,sz:1});
+    // نوار هشدار زرد و مشکی پایین همان دکل
+    for(let k=0;k<4;k++)
+      warn.push({x:cx,y:1.25+k*0.42,z:cz,sx:1.32-k*0.05,sy:0.4,sz:1.32-k*0.05,
+        color:k%2?'#22262c':'#ffd23f'});
+    // طوق‌های بدنه و نردبان صعود روی همان دکل
+    [0.35,0.55,0.75,0.92].forEach(f=>{
+      const r=1.5-(1.5-0.9)*f;
+      bands.push({x:cx,y:top*f,z:cz,sx:r,sy:0.2,sz:r});
+    });
+    for(let y=3.4;y<top-1.2;y+=0.85)
+      rungs.push({x:cx,y:y,z:cz+0.72-(y/top)*0.25,sx:0.62,sy:0.07,sz:0.07});
+    [-0.34,0.34].forEach(ox=>
+      rungs.push({x:cx+ox,y:top/2+1,z:cz+0.6,sx:0.07,sy:top-4.4,sz:0.07}));
+    // مهار مورب از بدنه به دو سر همان بازو، کلاهک سر بازو و درپوش قرقره‌ها
+    [-1,1].forEach(sd=>{
+      const len=Math.hypot(2.55,3.1);
+      braces.push({x:cx+sd*1.28,y:top-1.3,z:cz,sx:len,sy:0.14,sz:0.14,
+        rz:sd*Math.atan2(3.1,2.55)});
+      caps.push({x:cx+sd*2.85,y:top+0.25,z:cz,sx:0.22,sy:0.58,sz:0.58});
+      hubs.push({x:cx+sd*2.3,y:top,z:cz,sx:1.5,sy:1.5,sz:1.5});
+    });
+  }
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const std=(c,r=0.85)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+  const steel=new THREE.MeshStandardMaterial({color:0x5a646e,roughness:0.45,metalness:0.7});
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffd23f,roughness:0.6,
+    emissive:0x554400,emissiveIntensity:0.35}),stripes,false);
+  instanced(cBox,std(0x6a7078,0.95),joints,false);
+  instanced(cBox,steel,collars,false);
+  instanced(new THREE.SphereGeometry(0.07,7,5),
+    new THREE.MeshStandardMaterial({color:0xc9a24a,roughness:0.35,metalness:0.7}),
+    bolts,false);
+  instanced(cBox,steel,braces,false);
+  instanced(cBox,std(0xf2e8dc,0.7),eaves,false);
+  instanced(cBox,steel,spokes,false);
+  instanced(new THREE.SphereGeometry(0.22,9,7),
+    new THREE.MeshStandardMaterial({color:0xc23a2e,roughness:0.5,metalness:0.3}),
+    hubs,false);
+  instanced(cBox,std(0x8a2a20,0.7),signTrim,false);
+  instanced(cBox,std(0xffffff,0.6),signBars,false);
+  instanced(new THREE.CylinderGeometry(0.5,0.55,1,14),std(0xb8bcc2,0.95),bases,false);
+  instanced(cBox,steel,flanges,false);
+  instanced(cBox,steel,rungs,false);
+  instanced(new THREE.CylinderGeometry(0.5,0.5,1,12),steel,bands,false);
+  instanced(new THREE.CylinderGeometry(0.5,0.5,1,12),std(0xffffff,0.7),warn,false);
+  instanced(cBox,std(0xc23a2e,0.6),caps,false);
+  instanced(new THREE.CircleGeometry(0.5,16),std(0xb8a888,1),gravel,false);
+  instanced(new THREE.CircleGeometry(0.5,18),
+    new THREE.MeshBasicMaterial({color:0x1c2420,transparent:true,opacity:0.3}),
+    shadows,false);
+  return {parts:stripes.length+joints.length+collars.length+bolts.length+
+    braces.length+eaves.length+spokes.length+hubs.length+signTrim.length+
+    signBars.length+bases.length+flanges.length+rungs.length+bands.length+
+    warn.length+caps.length+gravel.length+shadows.length};
 }
 
 // ================= 🚠 تله‌کابین کوهستان + 🌾 مزرعه (محیط) =================
