@@ -1024,6 +1024,7 @@ buildEnvDetail62();
 buildEnvDetail63();
 buildEnvDetail64();
 buildEnvDetail65();
+buildEnvDetail66();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -5821,6 +5822,67 @@ function buildEnvDetail65(){
   return {parts:arms.length+armPosts.length+topCaps.length+backBolts.length+
     plaques.length+frontTrims.length+endCaps.length+centerSupports.length+
     footPads.length+grain.length+leaves.length+shadows.length};
+}
+
+
+// ✨ جزئیات ۶۶ محیط موجود: همان پرچم‌های جشن موجود روی چهار گذر مرکزی
+//    نزدیک میدان (همان جای‌گذاری buildStreetDetail، بدون چیز جدید): طناب
+//    خمیده بین پرچم‌ها، نوار لبه بالا، نوار وسط، دوخت دو لبه، حلقه‌های
+//    گوشه بالا، نوک لوزی پایین و گره دو سر طناب
+function buildEnvDetail66(){
+  const cords=[],hems=[],stripes=[],stitches=[],grommets=[],tips=[],knots=[];
+  [[1300,975,1],[1300,1625,1],[975,1300,0],[1625,1300,0]].forEach(([cx,cy,vert])=>{
+    const ry=vert?0:Math.PI/2;
+    const lx=vert?1:0, lz=vert?0:1;   // جهت دهانه طناب
+    const tops=[];
+    for(let f=0;f<=16;f++){
+      const t=f/16, off=(t-0.5)*(ROAD+30), sag=Math.sin(t*Math.PI)*1.5;
+      const gx=px(cx+(vert?off:0)), gz=pz(cy+(vert?0:off));
+      const topY=6.4-sag+0.525;        // لبه بالای همان پرچم موجود
+      tops.push({x:gx,y:topY,z:gz});
+      // نوار لبه بالا و نوار روشن وسط همان پرچم
+      hems.push({x:gx,y:topY-0.05,z:gz,ry,sx:0.88,sy:0.1,sz:0.08});
+      stripes.push({x:gx,y:topY-0.55,z:gz,ry,sx:0.16,sy:0.92,sz:0.075});
+      // دوخت روشن نزدیک دو لبه کناری پرچم
+      [-1,1].forEach(e=>stitches.push({x:gx+lx*e*0.36,y:topY-0.55,
+        z:gz+lz*e*0.36,ry,sx:0.045,sy:0.9,sz:0.075}));
+      // حلقه فلزی دو گوشه بالای پرچم
+      [-1,1].forEach(e=>grommets.push({x:gx+lx*e*0.36,y:topY-0.05,
+        z:gz+lz*e*0.36,sx:1,sy:1,sz:1}));
+      // نوک لوزی پایین وسط پرچم
+      tips.push({x:gx,y:topY-1.12,z:gz,ry,rz:Math.PI/4,
+        sx:0.24,sy:0.24,sz:0.06});
+    }
+    // طناب خمیده بین لبه بالای پرچم‌های پیاپی موجود
+    for(let f=0;f<16;f++){
+      const a=tops[f], b=tops[f+1], dy=b.y-a.y;
+      const len=Math.hypot(0.781,dy)+0.04;
+      if(vert)cords.push({x:(a.x+b.x)/2,y:(a.y+b.y)/2,z:a.z,
+        rz:Math.atan2(dy,0.781),sx:len,sy:0.045,sz:0.045});
+      else cords.push({x:a.x,y:(a.y+b.y)/2,z:(a.z+b.z)/2,
+        rx:-Math.atan2(dy,0.781),sx:0.045,sy:0.045,sz:len});
+    }
+    // گره دو سر همان طناب
+    [tops[0],tops[16]].forEach(tp=>knots.push({x:tp.x,y:tp.y,z:tp.z,
+      sx:1,sy:1,sz:1}));
+  });
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const white=new THREE.MeshStandardMaterial({color:0xf6f2e8,roughness:0.85,
+    side:THREE.DoubleSide});
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0x3a332a,roughness:0.9}),
+    cords,false);
+  instanced(cBox,white,hems,false);
+  instanced(cBox,white,stripes,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.8,
+    transparent:true,opacity:0.75,side:THREE.DoubleSide}),stitches,false);
+  instanced(new THREE.SphereGeometry(0.055,7,5),
+    new THREE.MeshStandardMaterial({color:0xc9a24a,roughness:0.35,
+      metalness:0.7}),grommets,false);
+  instanced(cBox,white,tips,false);
+  instanced(new THREE.SphereGeometry(0.11,8,6),
+    new THREE.MeshStandardMaterial({color:0x3a332a,roughness:0.9}),knots,false);
+  return {parts:cords.length+hems.length+stripes.length+stitches.length+
+    grommets.length+tips.length+knots.length};
 }
 
 // ================= 🚠 تله‌کابین کوهستان + 🌾 مزرعه (محیط) =================
