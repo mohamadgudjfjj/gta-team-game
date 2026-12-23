@@ -1080,6 +1080,7 @@ buildEnvDetail118();
 buildEnvDetail119();
 buildEnvDetail120();
 buildEnvDetail121();
+buildEnvDetail122();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -9797,6 +9798,71 @@ function buildEnvDetail121(){
     roughness:1,transparent:true,opacity:0.22}),dapple,false);
   return {trees,parts:bark.length+under.length+sunLeaf.length+
     pitStones.length+fallen.length+dapple.length};
+}
+
+// ✨ جزئیات ۱۲۲ محیط موجود: همان سه ردیف پرچین پارک و لبه جنگل
+//    (بدون پرچین یا چیز جدید): شاخه‌های چوبی بیرون‌زده از بدنه،
+//    نوک برگ روشن رو به آفتاب روی تاج، شکوفه‌های ریز روی همان پرچین،
+//    نوار خاک‌پوش تیره و تیغه‌های چمن پای همان پرچین‌ها
+function buildEnvDetail122(){
+  const twigs=[],tips=[],blossoms=[],mulch=[],blades=[];
+  const hedges=[];
+  for(let s=90;s<780;s+=46){
+    hedges.push({x:px(s),z:pz(1872),vert:false});
+    hedges.push({x:px(72),z:pz(1850+s*0.9),vert:true});
+    hedges.push({x:px(s),z:pz(722),vert:false});
+  }
+  hedges.forEach((h,hi)=>{
+    const lx=h.vert?0:1, lz=h.vert?1:0;
+    const nx=h.vert?1:0, nz=h.vert?0:1;
+    // شاخه‌های چوبی باریک بیرون‌زده از دو بدنه همان پرچین
+    [-1,1].forEach(sd=>{for(let q=0;q<4;q++){
+      const a=-1.7+q*1.1+(rnd(hi*61+sd*3+q*7)-0.5)*0.5;
+      twigs.push({x:h.x+lx*a+nx*sd*0.52,y:0.35+rnd(hi*67+q+sd)*0.6,
+        z:h.z+lz*a+nz*sd*0.52,ry:h.vert?0:Math.PI/2,
+        rx:sd*0.5,rz:(rnd(hi*71+q)-0.5)*0.6,sx:0.045,sy:0.42,sz:0.045,
+        color:q%2?'#5d422a':'#6e5136'});
+    }});
+    // نوک برگ روشن سمت آفتاب روی تاج همان پرچین
+    for(let q=0;q<9;q++){
+      const a=-1.9+q*0.47+(rnd(hi*73+q*5)-0.5)*0.22;
+      const c=0.18+(rnd(hi*79+q*3)-0.5)*0.4, r=0.13+rnd(hi*83+q)*0.09;
+      tips.push({x:h.x+lx*a+nx*c,y:1.22+rnd(hi*89+q*2)*0.14,
+        z:h.z+lz*a+nz*c,ry:rnd(hi*97+q)*3,sx:r,sy:r*0.7,sz:r,
+        color:q%2?'#a8d86a':'#8fce5a'});
+    }
+    // شکوفه‌های ریز سفید و صورتی روی بدنه همان پرچین
+    for(let q=0;q<7;q++){
+      const sd=q%2?1:-1, a=(rnd(hi*101+q*11)-0.5)*3.8;
+      blossoms.push({x:h.x+lx*a+nx*sd*0.56,
+        y:0.45+rnd(hi*103+q*7)*0.65,z:h.z+lz*a+nz*sd*0.56,
+        sx:1,sy:1,sz:1,color:['#ffffff','#f2b8c6','#f7d774'][q%3]});
+    }
+    // نوار خاک‌پوش تیره پای همان پرچین روی زمین موجود
+    mulch.push({x:h.x,y:0.04,z:h.z,ry:h.vert?Math.PI/2:0,
+      sx:4.3,sy:0.03,sz:1.15});
+    // تیغه‌های چمن لبه خاک‌پوش همان پرچین
+    for(let q=0;q<8;q++){
+      const sd=q%2?1:-1, a=(rnd(hi*107+q*13)-0.5)*4.1;
+      blades.push({x:h.x+lx*a+nx*sd*0.66,y:0.13,
+        z:h.z+lz*a+nz*sd*0.66,ry:rnd(hi*109+q)*3,
+        rz:(rnd(hi*113+q)-0.5)*0.5,sx:0.05,sy:0.26,sz:0.02,
+        color:q%2?'#57a83e':'#3f8a4a'});
+    }
+  });
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const leafMat=new THREE.MeshStandardMaterial({color:0xffffff,
+    roughness:1,flatShading:true});
+  instanced(cBox,leafMat,twigs,false);
+  instanced(new THREE.IcosahedronGeometry(1,0),leafMat,tips,false);
+  instanced(new THREE.SphereGeometry(0.055,6,5),
+    new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.8}),
+    blossoms,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0x3d2c1c,
+    roughness:1}),mulch,false);
+  instanced(cBox,leafMat,blades,false);
+  return {hedges:hedges.length,parts:twigs.length+tips.length+
+    blossoms.length+mulch.length+blades.length};
 }
 
 function buildFarm(){
