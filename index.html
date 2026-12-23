@@ -1075,6 +1075,7 @@ buildEnvDetail113();
 buildEnvDetail114();
 buildEnvDetail115();
 buildEnvDetail116();
+buildEnvDetail117();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -9328,6 +9329,91 @@ function buildEnvDetail116(){
   instanced(cBox,new THREE.MeshBasicMaterial({color:0xffffff,
     transparent:true,opacity:0.7}),flecks,false);
   return {parts:crests.length+troughs.length+sparkles.length+flecks.length};
+}
+
+// جزئیات مزرعه موجود (buildFarm): شیار و برجستگی ردیف‌های کشت، کلوخ خاک،
+// ساقه‌های ریز محصول، نوارهای چمنِ زمین دوم، سایه و خرده‌کاه پای عدل‌ها،
+// کلاهک و خاک پای تیرک‌های حصار و رگه چوب ریل‌ها — چیز جدیدی اضافه نشده
+function buildEnvDetail117(){
+  const ridges=[],furrows=[],clods=[],stubble=[],bands=[],patches=[],
+        baleShade=[],straw=[],caps=[],mounds=[],grain=[];
+  const put=(list,x,y,h,sx,sy,sz,color,ry)=>{
+    list.push({x:px(x),y:h,z:pz(y),ry:ry||0,sx,sy,sz,color});};
+  // ردیف‌های کشت موجود: x 105..385، هر ردیف y=462+i*19 تا +12
+  for(let i=0;i<10;i++){
+    const yc=468+i*19, gold=i%2===0;
+    for(let j=0;j<20;j++){
+      const x=112+j*14, seed=i*131.7+j*17.31+3.9;
+      if(rnd(seed*1.3)>0.16) // برجستگی روشن وسط همان ردیف، قطعه‌قطعه
+        put(ridges,x+(rnd(seed)-0.5)*3,yc+(rnd(seed*1.7)-0.5)*2,0.1,
+          1.05+rnd(seed*2.1)*0.5,0.07,0.34,
+          gold?'#e8c85e':'#8ac85a',(rnd(seed*2.9)-0.5)*0.14);
+      if(i<9&&rnd(seed*3.7)>0.2) // شیار تیره بین دو ردیف موجود
+        put(furrows,x+4,yc+9.5,0.085,1.15,0.05,0.3,'#4e3520',
+          (rnd(seed*4.3)-0.5)*0.1);
+      // ساقه‌های ریز روی همان محصول
+      for(let k=0;k<3;k++){
+        const s2=seed+k*7.77;
+        if(rnd(s2*5.1)<0.25)continue;
+        put(stubble,x+(rnd(s2)-0.5)*11,yc+(rnd(s2*1.9)-0.5)*9,0.16,
+          0.07,0.3+rnd(s2*2.3)*0.22,0.07,
+          gold?(k?'#c9a83a':'#f0d878'):(k?'#5d9c3a':'#a8dc78'),
+          (rnd(s2*3.1)-0.5)*0.5);
+      }
+      if(j%2===0) // کلوخ خاک روی همان زمین شخم‌خورده
+        put(clods,x+(rnd(seed*6.1)-0.5)*10,yc+(rnd(seed*6.7)-0.5)*14,0.1,
+          0.22+rnd(seed*7.3)*0.3,0.13,0.2+rnd(seed*7.9)*0.26,
+          rnd(seed*8.3)>0.5?'#5d4028':'#7a5836',rnd(seed*8.9)*3);
+    }
+  }
+  // زمین دوم موجود (405..610 × 455..650): نوارهای روشن/تیره چمن و لکه خشک
+  for(let b=0;b<10;b++){
+    const yc=465+b*19.5;
+    for(let j=0;j<15;j++){
+      const x=414+j*13.5, seed=b*97.3+j*23.71+8.4;
+      if(rnd(seed*1.3)<0.18)continue;
+      put(bands,x,yc,0.085,1.25,0.04,1.7,
+        b%2?'#7d9c42':'#97b456',(rnd(seed*1.7)-0.5)*0.08);
+      if(j%3===1)
+        put(patches,x+(rnd(seed*2.1)-0.5)*8,yc+(rnd(seed*2.9)-0.5)*12,0.09,
+          0.7+rnd(seed*3.7)*0.9,0.04,0.55+rnd(seed*4.3)*0.7,
+          rnd(seed*5.1)>0.5?'#b8a85e':'#6d8a3e',rnd(seed*5.9)*3);
+    }
+  }
+  // عدل‌های کاه موجود (همان ۸ عدل buildFarm): سایه نرم و خرده‌کاه پا
+  for(let i=0;i<8;i++){
+    const bx=440+rnd(i*7)*140, by=480+rnd(i*11)*140;
+    put(baleShade,bx+7,by+6,0.09,2.5,0.035,1.9,'#5d6e34',rnd(i*3)*0.6);
+    for(let k=0;k<9;k++){
+      const seed=i*41.3+k*9.17+1.6, a=rnd(seed)*6.28, r=13+rnd(seed*1.7)*15;
+      put(straw,bx+Math.cos(a)*r,by+Math.sin(a)*r*0.7,0.1,
+        0.4+rnd(seed*2.3)*0.45,0.05,0.09,
+        k%2?'#e8cc78':'#c9a83a',rnd(seed*3.1)*3);
+    }
+  }
+  // حصار موجود جنوب مزرعه (y=652): کلاهک روشن، خاک پا و رگه ریل‌ها
+  for(let x=95;x<=610;x+=26){
+    const seed=x*1.37+4.2;
+    put(caps,x,652,1.29,0.3,0.09,0.3,'#a8845a',(rnd(seed)-0.5)*0.2);
+    put(mounds,x,654,0.09,0.55,0.1,0.5,'#6d4e30',rnd(seed*1.7)*3);
+    put(mounds,x+8,656,0.085,0.8,0.04,0.34,'#55702f',rnd(seed*2.3)*3);
+  }
+  [0.55,1.05].forEach((h,ri)=>{
+    for(let j=0;j<34;j++){
+      const x=104+j*15, seed=ri*211.3+j*13.71+6.8;
+      if(rnd(seed*1.3)<0.3)continue;
+      grain.push({x:px(x),y:h+(rnd(seed)-0.5)*0.06,z:pz(652)+0.06,
+        ry:0,sx:0.8+rnd(seed*1.7)*0.7,sy:0.045,sz:0.03,
+        color:rnd(seed*2.1)>0.5?'#6d4e30':'#b08c5e'});
+    }
+  });
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const std=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1});
+  [ridges,furrows,clods,stubble,bands,patches,baleShade,straw,caps,mounds,grain]
+    .forEach(l=>instanced(cBox,std,l,false));
+  return {parts:ridges.length+furrows.length+clods.length+stubble.length+
+    bands.length+patches.length+baleShade.length+straw.length+caps.length+
+    mounds.length+grain.length};
 }
 
 function buildFarm(){
