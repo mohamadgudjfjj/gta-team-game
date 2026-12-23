@@ -1113,7 +1113,7 @@ buildEnvDetail151();
 buildEnvDetail152();
 buildEnvDetail153();
 buildEnvDetail154();
-buildEnvDetail155(); buildEnvDetail156(); buildEnvDetail157(); buildEnvDetail158(); buildEnvDetail159(); buildEnvDetail160(); buildEnvDetail161(); buildEnvDetail162(); buildEnvDetail163(); buildEnvDetail164();
+buildEnvDetail155(); buildEnvDetail156(); buildEnvDetail157(); buildEnvDetail158(); buildEnvDetail159(); buildEnvDetail160(); buildEnvDetail161(); buildEnvDetail162(); buildEnvDetail163(); buildEnvDetail164(); buildEnvDetail165();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -12378,6 +12378,55 @@ function buildEnvDetail164(){
     flatShading:true}),moss,false);
   return {spots:spots.length,
     parts:grain.length+damp.length+grit.length+moss.length};
+}
+
+function buildEnvDetail165(){
+  // همان مزرعه موجود (buildFarm): فقط بافت ریز روی چیزهای موجود —
+  // رشته‌های کاه روی ۸ عدل یونجه، رگه و ساییدگی چوب حصار جنوبی،
+  // کاه ریخته پای عدل‌ها، علف و نم پای حصار؛ بدون چیز جدید
+  const straw=[],wood=[],spill=[],weed=[];
+  for(let i=0;i<8;i++){ // رشته کاه روی سطح همان عدل‌های موجود
+    const X=px(440+rnd(i*7)*140), Z=pz(480+rnd(i*11)*140);
+    for(let k=0;k<55;k++){
+      const seed=i*811+k*13.9+16500;
+      const a=rnd(seed)*Math.PI*2, r=0.55+rnd(seed*3.1)*0.55;
+      straw.push({x:X+Math.cos(a)*r,y:1.05+Math.abs(Math.sin(a))*0.85,
+        z:Z+Math.sin(a)*r*0.8,ry:rnd(seed*7.1)*3.1,
+        rz:(rnd(seed*5.3)-0.5)*0.9,sx:0.45+rnd(seed*11)*0.5,sy:0.035,
+        sz:0.07,color:['#e8d078','#d8b84a','#c8a83a','#f0dc90'][k%4]});
+    }
+    for(let k=0;k<35;k++){ // کاه ریخته پای همان عدل
+      const seed=i*499+k*17.7+17500;
+      const a=rnd(seed)*Math.PI*2, r=1.1+rnd(seed*3.3)*1.3;
+      spill.push({x:X+Math.cos(a)*r,y:0.1,z:Z+Math.sin(a)*r,
+        ry:rnd(seed*7.3)*3.1,sx:0.35+rnd(seed*11)*0.45,sy:0.03,sz:0.06,
+        color:['#d8c060','#c8a83a','#e0cc78'][k%3]});
+    }
+  }
+  for(let k=0;k<260;k++){ // رگه و ساییدگی چوب همان حصار جنوبی موجود
+    const seed=k*19.3+18500, gx=98+rnd(seed)*508;
+    const rail=k%2===0;
+    wood.push({x:px(gx),y:rail?(k%4===0?0.55:1.05):0.25+rnd(seed*3.7)*0.95,
+      z:pz(652)+(rnd(seed*5.1)-0.5)*0.16,ry:(rnd(seed*7.7)-0.5)*0.12,
+      sx:0.5+rnd(seed*11)*0.9,sy:0.045,sz:0.05,
+      color:['#7a5c38','#96754c','#6a4e2e','#a8845a'][k%4]});
+  }
+  for(let k=0;k<180;k++){ // علف ریز و نم پای همان حصار
+    const seed=k*23.9+19500, gx=98+rnd(seed)*508;
+    weed.push({x:px(gx),y:0.15,z:pz(652)+(rnd(seed*3.9)-0.5)*1.6,
+      ry:rnd(seed*7.9)*3.1,rz:(rnd(seed*5.7)-0.5)*0.3,
+      sx:0.3+rnd(seed*11)*0.3,sy:0.24+rnd(seed*13)*0.3,sz:0.3+rnd(seed*17)*0.3,
+      color:['#5c7a34','#6a8a3a','#4e6e2c','#7a9a42'][k%4]});
+  }
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const std=new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.95});
+  instanced(cBox,std,straw,false);
+  instanced(cBox,std,wood,false);
+  instanced(cBox,std,spill,false);
+  instanced(new THREE.ConeGeometry(0.5,1,6),
+    new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,
+    flatShading:true}),weed,false);
+  return {parts:straw.length+wood.length+spill.length+weed.length};
 }
 
 function buildFarm(){
