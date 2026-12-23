@@ -1063,6 +1063,7 @@ buildEnvDetail101();
 buildEnvDetail102();
 buildEnvDetail103();
 buildEnvDetail104();
+buildEnvDetail105();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -8445,6 +8446,83 @@ function buildEnvDetail104(){
   instanced(new THREE.ConeGeometry(0.22,0.45,6),std,tufts,false);
   return {arms:arms.length,insulators:insulators.length,
     wires:wires.length,collars:collars.length};
+}
+
+// ✨ جزئیات ۱۰۵ محیط موجود: پای همان چراغ‌های راهنمایی مدل‌دار موجود
+//    چهارراه‌ها (buildGLBLayer، (cx+cy)%2===0، چیز جدیدی اضافه نمی‌شود):
+//    طوق بتنی و فلنج و پیچ پایه، نوار هشدار و بازتابنده دور تیر، دریچه
+//    دسترسی و پیچ‌هایش، شیار کابل روی پیاده‌رو، سایه و شن‌ریزه و چمن پا
+function buildEnvDetail105(){
+  const collars=[],flanges=[],bolts=[],bands=[],panels=[],screws=[],
+        trenches=[],shadows=[],grit=[],tufts=[];
+  let n=0;
+  for(let cx=1;cx<8;cx++)for(let cy=1;cy<8;cy++){
+    if((cx+cy)%2!==0)continue;
+    const X=px(cx*BLOCK+ROAD/2+16), Z=pz(cy*BLOCK+ROAD/2+16);
+    const ry=(cx%4)*Math.PI/2;
+    const fx=Math.cos(ry), fz=-Math.sin(ry); // جهت روبه‌روی مدل موجود
+    shadows.push({x:X+0.3,y:0.055,z:Z+0.24,sx:1.9,sy:0.02,sz:1.9});
+    collars.push({x:X,y:0.2,z:Z,sx:1.05,sy:0.4,sz:1.05,
+      color:n%2?'#9aa0a6':'#8b9299'});
+    flanges.push({x:X,y:0.45,z:Z,ry,sx:0.72,sy:0.11,sz:0.72});
+    [[-0.26,-0.26],[0.26,-0.26],[-0.26,0.26],[0.26,0.26]].forEach(([dx,dz])=>{
+      const wx=X+dx*Math.cos(ry)+dz*Math.sin(ry);
+      const wz=Z-dx*Math.sin(ry)+dz*Math.cos(ry);
+      bolts.push({x:wx,y:0.54,z:wz,sx:1,sy:1,sz:1});
+    });
+    // نوار هشدار زرد/مشکی پایین تیر و نوار بازتابنده بالاتر
+    bands.push({x:X,y:0.78,z:Z,sx:0.34,sy:0.3,sz:0.34,color:'#e8b81e'});
+    bands.push({x:X,y:0.56,z:Z,sx:0.35,sy:0.14,sz:0.35,color:'#22262c'});
+    bands.push({x:X,y:1.7,z:Z,sx:0.3,sy:0.16,sz:0.3,color:'#f4f6f8'});
+    bands.push({x:X,y:2.35,z:Z,sx:0.28,sy:0.1,sz:0.28,color:'#9aa3ae'});
+    // دریچه دسترسی روی بدنه تیر، رو به جهت مدل، با چهار پیچ گوشه
+    const pxp=X+fx*0.19, pzp=Z+fz*0.19;
+    panels.push({x:pxp,y:1.15,z:pzp,ry,sx:0.07,sy:0.62,sz:0.34});
+    [[-0.11,-0.24],[0.11,-0.24],[-0.11,0.24],[0.11,0.24]].forEach(([side,dy])=>{
+      screws.push({x:pxp+fx*0.045-fz*side,y:1.15+dy,
+        z:pzp+fz*0.045+fx*side,sx:1,sy:1,sz:1});
+    });
+    // شیار باریک کابل از پای تیر به سمت گوشه چهارراه روی پیاده‌رو
+    trenches.push({x:X-0.85,y:0.065,z:Z-0.85,ry:Math.PI/4,
+      sx:2.3,sy:0.025,sz:0.16});
+    for(let k=0;k<8;k++){
+      const a=rnd(n*41+k*7)*6.28, r=0.62+rnd(n*17+k*11)*0.75;
+      grit.push({x:X+Math.cos(a)*r,y:0.075,z:Z+Math.sin(a)*r,
+        ry:rnd(k+n)*3.1,sx:0.13+rnd(k*3+n)*0.16,sy:0.05,sz:0.11,
+        color:['#9a8d76','#b0a186','#85765e'][k%3]});
+      if(k%2===0)tufts.push({x:X+Math.cos(a+1.1)*1.05,y:0.17,
+        z:Z+Math.sin(a+1.1)*1.05,ry:rnd(k*13+n)*3.1,
+        sx:0.65,sy:0.6+rnd(k*17+n)*0.4,sz:0.65,
+        color:['#4c7a34','#5c8a3a','#6a9a42'][k%3]});
+    }
+    n++;
+  }
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const std=new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.9});
+  instanced(new THREE.CylinderGeometry(0.5,0.5,1,16),
+    new THREE.MeshBasicMaterial({color:0x1a2028,transparent:true,
+      opacity:0.22}),shadows,false);
+  instanced(new THREE.CylinderGeometry(0.5,0.58,1,14),std,collars,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0x4a525c,
+    roughness:0.5,metalness:0.6}),flanges,false);
+  instanced(new THREE.CylinderGeometry(0.045,0.045,0.09,6),
+    new THREE.MeshStandardMaterial({color:0x2e343c,roughness:0.45,
+      metalness:0.7}),bolts,false);
+  instanced(new THREE.CylinderGeometry(0.5,0.5,1,12),
+    new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.4,
+      emissive:0x333333,emissiveIntensity:0.35}),bands,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0x39404a,
+    roughness:0.55,metalness:0.5}),panels,false);
+  instanced(new THREE.CylinderGeometry(0.03,0.03,0.05,6),
+    new THREE.MeshStandardMaterial({color:0xc8ccd2,roughness:0.35,
+      metalness:0.7}),screws,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0x6e757f,
+    roughness:1}),trenches,false);
+  instanced(cBox,std,grit,false);
+  instanced(new THREE.ConeGeometry(0.22,0.45,6),std,tufts,false);
+  return {trafficLights:n,parts:collars.length+flanges.length+
+    bolts.length+bands.length+panels.length+screws.length+
+    trenches.length+shadows.length+grit.length+tufts.length};
 }
 
 function buildFarm(){
