@@ -1071,6 +1071,7 @@ buildEnvDetail109();
 buildEnvDetail110();
 buildEnvDetail111();
 buildEnvDetail112();
+buildEnvDetail113();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -9078,6 +9079,64 @@ function buildEnvDetail112(){
     transparent:true,opacity:0.85}),pillarFoam,false);
   return {parts:coping.length+joints.length+wetEdge.length+foam.length+
     sparkle.length+pillarFoam.length};
+}
+
+
+function buildEnvDetail113(){
+  // سه حلقه سنگفرش موجود دور میدان مرکزی (buildParkPaths): بندهای شعاعی
+  // قطعه‌قطعه روی هر حلقه، لکه ساییده، سنگریزه، برگ ریخته و برق لبه؛
+  // چیز جدیدی اضافه نمی‌شود
+  const joints=[],worn=[],grit=[],leaves=[],flecks=[];
+  const cx=px(1300), cz=pz(1300);
+  for(let r=0;r<3;r++){
+    const rIn=13.2+r*2.6, rOut=14.1+r*2.6, rMid=(rIn+rOut)/2;
+    // بند شعاعی بین قطعه‌های همان حلقه
+    for(let i=0;i<40;i++){
+      const a=i/40*Math.PI*2+r*0.04;
+      joints.push({x:cx+Math.cos(a)*rMid,y:0.065,z:cz+Math.sin(a)*rMid,ry:-a,
+        sx:rOut-rIn,sy:0.025,sz:0.07});
+    }
+    // لکه ساییده و برق ریز روی سطح همان حلقه
+    for(let i=0;i<46;i++){
+      const seed=r*97.3+i*13.71+4.6, a=rnd(seed)*Math.PI*2;
+      const rad=rIn+0.12+rnd(seed*1.7)*(rOut-rIn-0.24);
+      worn.push({x:cx+Math.cos(a)*rad,y:0.062,z:cz+Math.sin(a)*rad,ry:-a,
+        sx:0.35+rnd(seed*2.3)*0.5,sy:0.02,sz:0.14+rnd(seed*3.1)*0.2,
+        color:r%2?'#7e858f':'#aab0b9'});
+      const a2=rnd(seed*4.7)*Math.PI*2;
+      const rad2=rIn+0.1+rnd(seed*5.3)*(rOut-rIn-0.2);
+      flecks.push({x:cx+Math.cos(a2)*rad2,y:0.068,z:cz+Math.sin(a2)*rad2,
+        ry:rnd(seed*6.1)*3,sx:0.1+rnd(seed*7.9)*0.14,sy:0.015,sz:0.06});
+    }
+    // سنگریزه و برگ ریخته روی همان حلقه و لبه داخلی آن
+    for(let i=0;i<60;i++){
+      const seed=r*61.7+i*17.53+8.2, a=rnd(seed)*Math.PI*2;
+      const rad=rIn-0.15+rnd(seed*1.9)*(rOut-rIn+0.3);
+      grit.push({x:cx+Math.cos(a)*rad,y:0.07,z:cz+Math.sin(a)*rad,
+        ry:rnd(seed*2.9)*3,sx:0.07+rnd(seed*3.7)*0.09,sy:0.04,
+        sz:0.07+rnd(seed*4.3)*0.09});
+      if(i%2===0){
+        const a2=rnd(seed*5.9)*Math.PI*2;
+        const rad2=rIn+0.08+rnd(seed*6.7)*(rOut-rIn-0.16);
+        leaves.push({x:cx+Math.cos(a2)*rad2,y:0.066,z:cz+Math.sin(a2)*rad2,
+          ry:rnd(seed*7.3)*3,sx:0.16+rnd(seed*8.1)*0.14,sy:0.015,sz:0.1,
+          color:['#b8862e','#8a9a3a','#c46a2a'][i%3]});
+      }
+    }
+  }
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0x5c626b,
+    roughness:0.95}),joints,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,
+    roughness:0.95}),worn,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0x8d929b,
+    roughness:1}),grit,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,
+    roughness:1}),leaves,false);
+  instanced(cBox,new THREE.MeshBasicMaterial({color:0xfff3d0,
+    transparent:true,opacity:0.55}),flecks,false);
+  return {parts:joints.length+worn.length+grit.length+leaves.length+
+    flecks.length};
 }
 
 function buildFarm(){
