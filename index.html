@@ -1099,6 +1099,7 @@ buildEnvDetail137();
 buildEnvDetail138();
 buildEnvDetail139();
 buildEnvDetail140();
+buildEnvDetail141();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -11002,6 +11003,47 @@ function buildEnvDetail140(){
     new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,
     flatShading:true}),grit,false);
   return {parts:grain.length+wear.length+damp.length+grit.length};
+}
+
+function buildEnvDetail141(){
+  // همان سطح دریای موجود جنوب‌شرق (1900..2600 ، 2230..2600): موج‌ریزه،
+  // برق آفتاب روی آب، کف کم‌عمق کنار ساحل و لکه‌های عمق؛ بدون چیز جدید
+  const ripples=[],sparkle=[],foam=[],deep=[];
+  for(let i=0;i<520;i++){ // موج‌ریزه‌های کشیده روی همان سطح دریا
+    const seed=i*13.7+141, x=1925+rnd(seed)*650, y=2255+rnd(seed*3.1)*330;
+    ripples.push({x:px(x),y:0.185,z:pz(y),ry:(rnd(seed*7)-0.5)*0.35,
+      sx:1.1+rnd(seed*11)*2.4,sy:0.012,sz:0.10+rnd(seed*13)*0.16,
+      color:['#7fc4d8','#5aa8c4','#9fd4e2','#4a96b4'][i%4]});
+  }
+  for(let i=0;i<300;i++){ // برق‌های ریز آفتاب روی همان آب
+    const seed=i*19.3+2820, x=1935+rnd(seed)*630, y=2265+rnd(seed*3.7)*315;
+    sparkle.push({x:px(x),y:0.195,z:pz(y),ry:rnd(seed*7)*3.1,
+      sx:0.22+rnd(seed*11)*0.5,sy:0.012,sz:0.06+rnd(seed*13)*0.10,
+      color:i%3?'#eaf7fb':'#ffffff'});
+  }
+  for(let i=0;i<180;i++){ // کف کم‌عمق چسبیده به همان خط ساحل موجود
+    const seed=i*23.9+4230, x=1930+rnd(seed)*640, y=2240+rnd(seed*3.1)*42;
+    foam.push({x:px(x),y:0.19,z:pz(y),ry:(rnd(seed*7)-0.5)*0.3,
+      sx:0.8+rnd(seed*11)*1.8,sy:0.012,sz:0.18+rnd(seed*13)*0.35,
+      color:i%3?'#f4fbfd':'#d8eef4'});
+  }
+  for(let i=0;i<140;i++){ // لکه‌های تیره‌تر عمق دور از ساحل همان دریا
+    const seed=i*29.3+5640, x=1960+rnd(seed)*580, y=2380+rnd(seed*3.1)*200;
+    deep.push({x:px(x),y:0.178,z:pz(y),ry:rnd(seed*7)*3.1,
+      sx:2.2+rnd(seed*11)*3.6,sy:0.012,sz:0.9+rnd(seed*13)*1.5,
+      color:i%2?'#1e6a8a':'#256f8e'});
+  }
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,
+    roughness:0.35,transparent:true,opacity:0.5,depthWrite:false}),ripples,false);
+  instanced(cBox,new THREE.MeshBasicMaterial({color:0xffffff,
+    transparent:true,opacity:0.75,depthWrite:false}),sparkle,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,
+    roughness:0.6,transparent:true,opacity:0.65,depthWrite:false}),foam,false);
+  instanced(new THREE.CylinderGeometry(0.5,0.5,1,12),
+    new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.4,
+    transparent:true,opacity:0.45,depthWrite:false}),deep,false);
+  return {parts:ripples.length+sparkle.length+foam.length+deep.length};
 }
 
 function buildFarm(){
