@@ -1072,6 +1072,7 @@ buildEnvDetail110();
 buildEnvDetail111();
 buildEnvDetail112();
 buildEnvDetail113();
+buildEnvDetail114();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -9137,6 +9138,90 @@ function buildEnvDetail113(){
     transparent:true,opacity:0.55}),flecks,false);
   return {parts:joints.length+worn.length+grit.length+leaves.length+
     flecks.length};
+}
+
+
+function buildEnvDetail114(){
+  // همان ۸ نیمکت موجود دور فواره میدان مرکزی (buildPlaza، شعاع ۹٫۵):
+  // شیار تخته‌های نشیمن، لبه روشن جلو، قاب پایه و پیچ، ساییدگی و لکه،
+  // سایه نرم و سنگریزه و برگ پای نیمکت؛ چیز جدیدی اضافه نمی‌شود
+  const grooves=[],edges=[],legs=[],bolts=[],worn=[],shadows=[],grit=[],leaves=[];
+  const cx=px(1300), cz=pz(1300);
+  for(let i=0;i<8;i++){
+    const a=i/8*Math.PI*2, ca=Math.cos(a), sa=Math.sin(a);
+    const bx=cx+ca*9.5, bz=cz+sa*9.5, ry=-a;
+    // local: x along bench length (2.4), z across depth (0.7); bench top y=0.8
+    const L=(lx,lz)=>({x:bx+lx*ca+lz*sa, z:bz-lx*sa+lz*ca});
+    // شیار بین تخته‌های نشیمن
+    [-0.18,0,0.18].forEach(lz=>{
+      const q=L(0,lz);
+      grooves.push({x:q.x,y:0.805,z:q.z,ry,sx:2.34,sy:0.018,sz:0.045});
+    });
+    // بند عرضی قطعه‌های تخته + لبه روشن جلو و عقب
+    [-0.8,-0.27,0.27,0.8].forEach(lx=>{
+      const q=L(lx,0);
+      grooves.push({x:q.x,y:0.806,z:q.z,ry,sx:0.045,sy:0.018,sz:0.66});
+    });
+    [-0.36,0.36].forEach(lz=>{
+      const q=L(0,lz);
+      edges.push({x:q.x,y:0.72,z:q.z,ry,sx:2.42,sy:0.07,sz:0.035});
+    });
+    // قاب پایه‌های دو سر نیمکت موجود و پیچ‌های آن
+    [-0.95,0.95].forEach(lx=>{
+      [-0.24,0.24].forEach(lz=>{
+        const q=L(lx,lz);
+        legs.push({x:q.x,y:0.17,z:q.z,ry,sx:0.14,sy:0.34,sz:0.12});
+      });
+      const q=L(lx,0);
+      legs.push({x:q.x,y:0.06,z:q.z,ry,sx:0.18,sy:0.08,sz:0.62});
+      [-0.24,0,0.24].forEach(lz=>{
+        const b=L(lx,lz);
+        bolts.push({x:b.x,y:0.815,z:b.z,ry,sx:0.07,sy:0.02,sz:0.07});
+      });
+    });
+    // ساییدگی و برق ریز روی نشیمن
+    for(let k=0;k<14;k++){
+      const seed=i*31.7+k*7.93+2.4;
+      const q=L((rnd(seed)-0.5)*2.1,(rnd(seed*1.9)-0.5)*0.55);
+      worn.push({x:q.x,y:0.808,z:q.z,ry:ry+(rnd(seed*2.7)-0.5)*0.5,
+        sx:0.18+rnd(seed*3.3)*0.3,sy:0.015,sz:0.07+rnd(seed*4.1)*0.08,
+        color:k%2?'#9a7a52':'#6e4f30'});
+    }
+    // سایه نرم روی سنگفرش میدان زیر نیمکت
+    const sh=L(0.12,0.1);
+    shadows.push({x:sh.x,y:0.375,z:sh.z,ry,sx:2.7,sy:0.015,sz:1.05});
+    // سنگریزه و برگ پای نیمکت
+    for(let k=0;k<16;k++){
+      const seed=i*47.3+k*11.17+5.1;
+      const q=L((rnd(seed)-0.5)*2.9,(rnd(seed*1.7)-0.5)*1.5);
+      grit.push({x:q.x,y:0.385,z:q.z,ry:rnd(seed*2.3)*3,
+        sx:0.06+rnd(seed*3.1)*0.08,sy:0.035,sz:0.06+rnd(seed*3.9)*0.08});
+      if(k%2===0){
+        const q2=L((rnd(seed*4.7)-0.5)*2.8,(rnd(seed*5.3)-0.5)*1.4);
+        leaves.push({x:q2.x,y:0.382,z:q2.z,ry:rnd(seed*6.1)*3,
+          sx:0.15+rnd(seed*6.9)*0.13,sy:0.015,sz:0.09,
+          color:['#b8862e','#8a9a3a','#c46a2a'][k%3]});
+      }
+    }
+  }
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0x4a3420,
+    roughness:1}),grooves,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xa87e54,
+    roughness:0.85}),edges,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0x3c424a,
+    roughness:0.55,metalness:0.55}),legs,false);
+  instanced(cBox,new THREE.MeshBasicMaterial({color:0xd8dee6}),bolts,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,
+    roughness:0.95}),worn,false);
+  instanced(cBox,new THREE.MeshBasicMaterial({color:0x1c222a,
+    transparent:true,opacity:0.22}),shadows,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0x8d929b,
+    roughness:1}),grit,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,
+    roughness:1}),leaves,false);
+  return {parts:grooves.length+edges.length+legs.length+bolts.length+
+    worn.length+shadows.length+grit.length+leaves.length};
 }
 
 function buildFarm(){
