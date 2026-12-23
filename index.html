@@ -1113,6 +1113,7 @@ buildEnvDetail151();
 buildEnvDetail152();
 buildEnvDetail153();
 buildEnvDetail154();
+buildEnvDetail155();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -11696,6 +11697,60 @@ function buildEnvDetail154(){
         z:cz+side*(4.55+rnd(seed*3.9)*0.55),ry:rnd(seed*5.1)*Math.PI,
         sx:0.1+rnd(seed*7)*0.3,sy:0.02,sz:0.07+rnd(seed*11)*0.18,
         color:['#5a7a4a','#6e8f56','#48663c','#7fa065'][i%4]});
+    }
+  });
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.92}),stone,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.6,
+    transparent:true,opacity:0.5,depthWrite:false}),damp,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.85}),cap,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}),moss,false);
+  return {parts:stone.length+damp.length+cap.length+moss.length};
+}
+
+function buildEnvDetail155(){
+  // دیوارهای سنگی موجود قلعه (buildCastle، مرکز 380,228، نیم‌ضلع 88):
+  // رگه و بند سنگ دو روی دیوارها، رگه نم عمودی، ساییدگی زیر کنگره‌ها
+  // و خزه و شن پای دیوار؛ بدون قلعه/دیوار/چیز جدید
+  const stone=[],damp=[],cap=[],moss=[];
+  const cx=px(380),cz=pz(228),w=8.8;
+  // [مرکزx, مرکزz, طول, افقی؟] پنج قطعه دیوار موجود (جنوب دو تکه)
+  const segs=[[cx,cz-w,17.6,1],[cx-w,cz,17.6,0],[cx+w,cz,17.6,0],
+    [cx-5.8,cz+w,5.8,1],[cx+5.8,cz+w,5.8,1]];
+  segs.forEach((sg,si)=>{
+    const [mx,mz,len,horiz]=sg;
+    const put=(arr,along,face,y,sx,sy,sz,color,ry)=>{
+      const off=face*0.77;
+      arr.push(horiz?{x:mx+along,y:y,z:mz+off,ry:ry||0,sx:sx,sy:sy,sz:sz,color:color}
+        :{x:mx+off,y:y,z:mz+along,ry:ry||0,sx:sz,sy:sy,sz:sx,color:color});
+    };
+    for(let i=0;i<110;i++){
+      const seed=i*17.9+si*331+8155,face=i%2?1:-1;
+      put(stone,(rnd(seed)-0.5)*(len-0.4),face,2.0+rnd(seed*5.3)*5.0,
+        0.14+rnd(seed*7)*0.42,0.05+rnd(seed*11)*0.13,0.025,
+        ['#a8b0ba','#8d949e','#c2c9d2','#7d8590'][i%4]);
+    }
+    for(let i=0;i<55;i++){
+      const seed=i*23.7+si*337+9155,face=i%2?1:-1;
+      put(damp,(rnd(seed)-0.5)*(len-0.4),face,5.6+rnd(seed*5.7)*1.3,
+        0.05+rnd(seed*7)*0.13,0.5+rnd(seed*11)*1.1,0.02,
+        ['#5f7a72','#6e8a80','#4e6a64','#87a298'][i%4]);
+    }
+    for(let i=0;i<30;i++){
+      const seed=i*19.3+si*347+10155,face=i%2?1:-1;
+      put(cap,(rnd(seed)-0.5)*(len-0.3),face,7.28,
+        0.16+rnd(seed*7)*0.4,0.05,0.06,
+        ['#d8dde3','#b9bfc7','#e9edf1','#a3aab3'][i%4]);
+    }
+    for(let i=0;i<35;i++){
+      const seed=i*13.7+si*349+11155,face=i%2?1:-1;
+      const along=(rnd(seed)-0.5)*(len-0.3),off=face*(0.85+rnd(seed*3.9)*0.45);
+      moss.push(horiz?{x:mx+along,y:1.82,z:mz+off,ry:rnd(seed*5.1)*Math.PI,
+          sx:0.1+rnd(seed*7)*0.3,sy:0.02,sz:0.07+rnd(seed*11)*0.18,
+          color:['#5a7a4a','#6e8f56','#48663c','#7fa065'][i%4]}
+        :{x:mx+off,y:1.82,z:mz+along,ry:rnd(seed*5.1)*Math.PI,
+          sx:0.1+rnd(seed*7)*0.3,sy:0.02,sz:0.07+rnd(seed*11)*0.18,
+          color:['#5a7a4a','#6e8f56','#48663c','#7fa065'][i%4]});
     }
   });
   const cBox=new THREE.BoxGeometry(1,1,1);
