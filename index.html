@@ -1094,6 +1094,7 @@ buildEnvDetail132();
 buildEnvDetail133();
 buildEnvDetail134();
 buildEnvDetail135();
+buildEnvDetail136();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -10705,6 +10706,62 @@ function buildEnvDetail135(){
     new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,
     flatShading:true}),grit,false);
   return {parts:worn.length+sparkle.length+grit.length};
+}
+
+// ✨ جزئیات ۱۳۶ محیط موجود: همان سنگفرش حلقه‌ای میدان مرکزی و حوض فواره
+//    موجود (buildPlaza، شعاع ۱۲٫۵ و حوض ۶٫۱) — دانه‌بندی روشن/تیره سنگ،
+//    سایش براق مسیر رفت‌وآمد، نم پاشش آب پای حوض، شن‌ریزه و برگ ریخته؛
+//    چیز جدیدی اضافه نمی‌شود
+function buildEnvDetail136(){
+  const grain=[],wear=[],damp=[],grit=[],leaves=[];
+  const CX=px(1300),CZ=pz(1300);
+  const at=(seed,rMin,rMax)=>{const a=rnd(seed)*Math.PI*2;
+    const r=rMin+Math.sqrt(rnd(seed*3.1))*(rMax-rMin);
+    return {x:CX+Math.cos(a)*r,z:CZ+Math.sin(a)*r,a,r};};
+  for(let i=0;i<420;i++){ // دانه‌بندی ریز همان دال‌های سنگی میدان
+    const seed=i*17.9+136, q=at(seed,6.45,12.25);
+    grain.push({x:q.x,y:0.365,z:q.z,ry:rnd(seed*5)*3.1,
+      sx:0.16+rnd(seed*7)*0.34,sy:0.012,sz:0.1+rnd(seed*11)*0.22,
+      color:['#c9ced6','#9aa0a8','#e2e4e8','#a8aeb6'][i%4]});
+  }
+  for(let i=0;i<240;i++){ // سایش براق مماسی روی مسیر حلقه‌ای دور حوض
+    const seed=i*23.3+2720, q=at(seed,6.7,11.9);
+    wear.push({x:q.x,y:0.372,z:q.z,ry:-q.a+(rnd(seed*5)-0.5)*0.25,
+      sx:0.7+rnd(seed*7)*1.3,sy:0.012,sz:0.09+rnd(seed*11)*0.1,
+      color:i%3?'#d8dce2':'#c2c8d0'});
+  }
+  for(let i=0;i<170;i++){ // نم و لکه آب پاشیده پای همان حوض فواره
+    const seed=i*29.7+4080, q=at(seed,6.25,7.9);
+    damp.push({x:q.x,y:0.37,z:q.z,ry:rnd(seed*5)*3.1,
+      sx:0.35+rnd(seed*7)*0.75,sy:0.012,sz:0.22+rnd(seed*11)*0.45,
+      color:['#7e8b96','#8fa3ae','#6e7d88'][i%3]});
+  }
+  for(let i=0;i<150;i++){ // شن‌ریزه روی همان سنگفرش، بیشتر نزدیک لبه بیرونی
+    const seed=i*31.3+5440, q=at(seed,8.5,12.3), sc=0.05+rnd(seed*7)*0.08;
+    grit.push({x:q.x,y:0.385,z:q.z,ry:rnd(seed*11)*3.1,
+      sx:sc,sy:sc*0.55,sz:sc*0.8,
+      color:['#9aa0a4','#7e858c','#b4b8ba'][i%3]});
+  }
+  for(let i=0;i<110;i++){ // برگ خشک ریخته روی همان میدان موجود
+    const seed=i*37.1+6800, q=at(seed,6.6,12.1);
+    leaves.push({x:q.x,y:0.378,z:q.z,ry:rnd(seed*5)*3.1,
+      sx:0.16+rnd(seed*7)*0.16,sy:0.012,sz:0.1+rnd(seed*11)*0.1,
+      color:['#c98a3a','#a86a2e','#d8a84e','#8a5a30'][i%4]});
+  }
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,
+    roughness:0.95,transparent:true,opacity:0.55,depthWrite:false}),grain,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,
+    roughness:0.35,transparent:true,opacity:0.45,depthWrite:false}),wear,false);
+  instanced(new THREE.CylinderGeometry(0.5,0.5,1,12),
+    new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.25,
+    transparent:true,opacity:0.5,depthWrite:false}),damp,false);
+  instanced(new THREE.DodecahedronGeometry(0.5,0),
+    new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,
+    flatShading:true}),grit,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,
+    roughness:1,transparent:true,opacity:0.85,depthWrite:false}),leaves,false);
+  return {parts:grain.length+wear.length+damp.length+grit.length+leaves.length};
 }
 
 function buildFarm(){
