@@ -1102,6 +1102,7 @@ buildEnvDetail140();
 buildEnvDetail141();
 buildEnvDetail142();
 buildEnvDetail143();
+buildEnvDetail144();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -11134,6 +11135,58 @@ function buildEnvDetail143(){
   placed=0;
   for(let i=0;i<1000&&placed<150;i++){ // خرده‌سنگ و برگ روی همان چمن
     const seed=i*29.3+5720, x=775+rnd(seed)*930, y=875+rnd(seed*3.1)*950;
+    if(!clear(x,y))continue; placed++;
+    const sc=0.07+rnd(seed*7)*0.12;
+    grit.push({x:px(x),y:0.055,z:pz(y),ry:rnd(seed*11)*3.1,
+      sx:sc,sy:sc*0.45,sz:sc*0.8,
+      color:['#b8b0a0','#9a9484','#c8c0b0','#a89878'][i%4]});
+  }
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,
+    roughness:1,transparent:true,opacity:0.55,depthWrite:false}),grain,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,
+    roughness:1,transparent:true,opacity:0.5,depthWrite:false}),wear,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,
+    roughness:0.6,transparent:true,opacity:0.45,depthWrite:false}),damp,false);
+  instanced(new THREE.DodecahedronGeometry(0.5,0),
+    new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.85,
+    flatShading:true}),grit,false);
+  return {parts:grain.length+wear.length+damp.length+grit.length};
+}
+
+function buildEnvDetail144(){
+  // همان چمن موجود شمال مرکز شهر (720..1830 ، 60..760): دانه‌بندی چمن،
+  // سایش رفت‌وآمد، نم سایه و خرده‌سنگ؛ دور از خیابان‌ها و مزرعه/جنگل
+  const grain=[],wear=[],damp=[],grit=[];
+  const onRoad=v=>{const m=((v%325)+325)%325;return m<64||m>261;};
+  const clear=(x,y)=>!onRoad(x)&&!onRoad(y);
+  let placed=0;
+  for(let i=0;i<3200&&placed<560;i++){
+    const seed=i*13.7+144, x=730+rnd(seed)*1090, y=70+rnd(seed*3.1)*680;
+    if(!clear(x,y))continue; placed++;
+    grain.push({x:px(x),y:0.04,z:pz(y),ry:rnd(seed*7)*3.1,
+      sx:0.16+rnd(seed*11)*0.34,sy:0.012,sz:0.12+rnd(seed*13)*0.24,
+      color:['#5da24e','#4c8f42','#6fb25c','#558f48'][i%4]});
+  }
+  placed=0;
+  for(let i=0;i<1800&&placed<260;i++){
+    const seed=i*19.3+2880, x=740+rnd(seed)*1070, y=80+rnd(seed*3.7)*660;
+    if(!clear(x,y))continue; placed++;
+    wear.push({x:px(x),y:0.043,z:pz(y),ry:rnd(seed*7)*3.1,
+      sx:0.3+rnd(seed*11)*0.6,sy:0.012,sz:0.2+rnd(seed*13)*0.4,
+      color:i%3?'#8a9a58':'#7a8a4e'});
+  }
+  placed=0;
+  for(let i=0;i<1400&&placed<180;i++){
+    const seed=i*23.9+4320, x=740+rnd(seed)*1070, y=80+rnd(seed*3.1)*660;
+    if(!clear(x,y))continue; placed++;
+    damp.push({x:px(x),y:0.042,z:pz(y),ry:rnd(seed*7)*3.1,
+      sx:0.7+rnd(seed*11)*1.4,sy:0.012,sz:0.45+rnd(seed*13)*0.8,
+      color:i%3?'#3f7a3a':'#356e34'});
+  }
+  placed=0;
+  for(let i=0;i<1000&&placed<150;i++){
+    const seed=i*29.3+5760, x=735+rnd(seed)*1080, y=75+rnd(seed*3.1)*670;
     if(!clear(x,y))continue; placed++;
     const sc=0.07+rnd(seed*7)*0.12;
     grit.push({x:px(x),y:0.055,z:pz(y),ry:rnd(seed*11)*3.1,
