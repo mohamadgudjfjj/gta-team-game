@@ -1078,6 +1078,7 @@ buildEnvDetail116();
 buildEnvDetail117();
 buildEnvDetail118();
 buildEnvDetail119();
+buildEnvDetail120();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -9610,6 +9611,107 @@ function buildEnvDetail119(){
     g.add(im);parts+=items.length;
   });
   return {parts};
+}
+
+// ✨ جزئیات ۱۲۰ محیط موجود: همان ایستگاه‌های اتوبوس خیابان‌های اصلی
+//    (بدون ایستگاه یا چیز جدید): شیارهای روی سقف و کلاهک دو سر آن، نوار
+//    نور زیر سقف، ریل بالا و پایین و نوار مات شیشه پشتی، تابلوی ساعت روی
+//    همان شیشه، طوق و پیچ پای ستون‌ها، لبه و پایه نیمکت و سایه و سنگریزه
+function buildEnvDetail120(){
+  const ribs=[],caps=[],lights=[],rails=[],frost=[],boards=[],lines=[],
+        collars=[],bolts=[],benchEdge=[],benchLegs=[],shade=[],grit=[];
+  const inSea=(x,y)=>x>1900&&y>2230;
+  const nearLake=(x,y)=>Math.hypot(x-350,y-2250)<215;
+  let stops=0;
+  for(let i=1;i<WORLD/BLOCK;i++)for(let s=200;s<WORLD;s+=650){
+    [[i*BLOCK+ROAD/2+14,s,1],[s,i*BLOCK-ROAD/2-14,0]].forEach(([x,y,vert])=>{
+      if(inSea(x,y)||nearLake(x,y))return;
+      stops++;
+      const gx=px(x),gz=pz(y),ry=vert?Math.PI/2:0,seed=i*97.3+s*0.71+vert*13.7;
+      const lx=vert?0:1,lz=vert?1:0;      // راستای طول ایستگاه
+      const bx=vert?1:0,bz=vert?0:-1;     // راستای شیشه پشتی موجود
+      const at=(along,back)=>[gx+lx*along+bx*back,gz+lz*along+bz*back];
+      // شیارهای عرضی روی همان سقف موجود (y=2.72) و کلاهک روشن دو سرش
+      for(let k=0;k<7;k++){
+        const [rx,rz]=at(-1.8+k*0.6,0);
+        ribs.push({x:rx,y:2.83,z:rz,ry,sx:0.13,sy:0.07,sz:1.74,
+          color:k%2?'#35b3a2':'#2a9d8f'});
+      }
+      [-2.32,2.32].forEach(o=>{
+        const [rx,rz]=at(o,0);
+        caps.push({x:rx,y:2.72,z:rz,ry,sx:0.1,sy:0.22,sz:1.78});
+      });
+      // نوار نور گرم زیر همان سقف
+      lights.push({x:gx,y:2.5,z:gz,ry,sx:3.6,sy:0.06,sz:0.2});
+      // ریل بالا و پایین و نوار مات روی همان شیشه پشتی (فاصله ۰٫۷۲)
+      [0.32,2.38].forEach(h=>{
+        const [rx,rz]=at(0,0.72);
+        rails.push({x:rx,y:h,z:rz,ry,sx:4.24,sy:0.09,sz:0.13});
+      });
+      {
+        const [rx,rz]=at(0,0.665);
+        frost.push({x:rx,y:1.02,z:rz,ry,sx:4.0,sy:0.3,sz:0.03});
+      }
+      // تابلوی ساعت سفید با چهار خط نوشته روی همان شیشه
+      {
+        const [rx,rz]=at(1.55,0.64);
+        boards.push({x:rx,y:1.62,z:rz,ry,sx:0.58,sy:0.78,sz:0.04});
+        for(let k=0;k<4;k++)
+          lines.push({x:rx,y:1.84-k*0.16,z:rz,ry,sx:0.42,sy:0.05,sz:0.055,
+            color:k?'#5a646e':'#c23a2e'});
+      }
+      // طوق و چهار پیچ پای هر ستون موجود (دو سر ایستگاه)
+      [-1.9,1.9].forEach(o=>{
+        const [rx,rz]=at(o,0);
+        collars.push({x:rx,y:0.11,z:rz,sx:1,sy:1,sz:1});
+        for(let k=0;k<4;k++){
+          const a=k*Math.PI/2+0.4;
+          bolts.push({x:rx+Math.cos(a)*0.15,y:0.05,z:rz+Math.sin(a)*0.15,
+            sx:1,sy:1,sz:1});
+        }
+      });
+      // لبه روشن جلوی همان نیمکت موجود و پایه‌های تیره روی صورت جلویی‌اش
+      {
+        const [rx,rz]=at(0,-0.36);
+        benchEdge.push({x:rx,y:0.88,z:rz,ry,sx:3.42,sy:0.07,sz:0.06});
+      }
+      [-1.45,1.45].forEach(o=>{
+        const [rx,rz]=at(o,-0.35);
+        benchLegs.push({x:rx,y:0.22,z:rz,ry,sx:0.16,sy:0.44,sz:0.08});
+      });
+      // سایه نرم و سنگریزه پای همان ایستگاه روی پیاده‌رو موجود
+      shade.push({x:gx,y:0.045,z:gz,ry,sx:4.9,sy:0.02,sz:2.15});
+      for(let k=0;k<8;k++){
+        const [rx,rz]=at((rnd(seed+k*3.1)-0.5)*4.4,
+          (rnd(seed*1.7+k*5.3)-0.5)*1.9);
+        grit.push({x:rx,y:0.06,z:rz,ry:rnd(seed+k)*3,
+          sx:0.09+rnd(seed*2.3+k)*0.1,sy:0.035,sz:0.07,
+          color:k%3?'#8a929c':'#c9ced6'});
+      }
+    });
+  }
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const std=(c,r=0.9)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.55}),ribs,false);
+  instanced(cBox,std(0xf2f2f2,0.6),caps,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xfff2b8,
+    emissive:0xffdf80,emissiveIntensity:1.5,roughness:0.4}),lights,false);
+  instanced(cBox,std(0x39404a,0.5),rails,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xeaf6fb,roughness:0.35,
+    transparent:true,opacity:0.55}),frost,false);
+  instanced(cBox,std(0xf7f9fa,0.7),boards,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.8}),lines,false);
+  instanced(new THREE.CylinderGeometry(0.14,0.18,0.22,9),std(0x2c3138,0.55),collars,false);
+  instanced(new THREE.SphereGeometry(0.045,7,5),
+    new THREE.MeshStandardMaterial({color:0xc9a24a,roughness:0.35,metalness:0.7}),bolts,false);
+  instanced(cBox,std(0xa87a4e,0.85),benchEdge,false);
+  instanced(cBox,std(0x2c3138,0.6),benchLegs,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0x1c2a20,roughness:1,
+    transparent:true,opacity:0.28}),shade,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}),grit,false);
+  return {stops,parts:ribs.length+caps.length+lights.length+rails.length+
+    frost.length+boards.length+lines.length+collars.length+bolts.length+
+    benchEdge.length+benchLegs.length+shade.length+grit.length};
 }
 
 function buildFarm(){
