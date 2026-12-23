@@ -1113,7 +1113,7 @@ buildEnvDetail151();
 buildEnvDetail152();
 buildEnvDetail153();
 buildEnvDetail154();
-buildEnvDetail155(); buildEnvDetail156(); buildEnvDetail157(); buildEnvDetail158(); buildEnvDetail159();
+buildEnvDetail155(); buildEnvDetail156(); buildEnvDetail157(); buildEnvDetail158(); buildEnvDetail159(); buildEnvDetail160();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -12044,6 +12044,95 @@ function buildEnvDetail159(){
   instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.7}),dark,false);
   instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}),moss,false);
   return {parts:wood.length+stone.length+dark.length+moss.length};
+}
+
+function buildEnvDetail160(){
+  // تله‌کابین موجود (buildCableCar): دانه و ساییدگی و نم سکوی دو ایستگاه،
+  // زنگ و ساییدگی ستون‌های فولادی و پایه برج‌ها، سفال سقف مخروطی ایستگاه‌ها،
+  // ساییدگی تابلوی زرد و قرقره‌های قرمز برج‌ها، خاک و خزه پای برج‌ها؛ بدون چیز جدید
+  const conc=[],steel=[],red=[],moss=[];
+  const stations=[{x:610,y:2080,h:15,s:-1},{x:610,y:290,h:27,s:1}];
+  stations.forEach((st,si)=>{
+    const cx=px(st.x),cz=pz(st.y);
+    for(let i=0;i<170;i++){ // دانه و ساییدگی روی سکوی بتنی موجود (9x11، رویه y=1.1)
+      const seed=i*12.7+si*521+8160;
+      conc.push({x:cx+(rnd(seed)-0.5)*8.6,y:1.115,z:cz+(rnd(seed*5.7)-0.5)*10.6,
+        ry:rnd(seed*7)*Math.PI,sx:0.12+rnd(seed*11)*0.55,sy:0.014,sz:0.08+rnd(seed*13)*0.32,
+        color:['#b4bac2','#8f959e','#c9ced6','#7c828c'][i%4]});
+    }
+    for(let i=0;i<60;i++){ // نم و لکه لبه‌های سکو
+      const seed=i*17.3+si*523+9160,face=i%4;
+      const u=(rnd(seed)-0.5)*(face%2?10.4:8.4);
+      conc.push({x:cx+(face<2?u:(face===2?4.515:-4.515)),y:0.25+rnd(seed*5.3)*0.75,
+        z:cz+(face<2?(face===0?5.515:-5.515):u),ry:face<2?0:Math.PI/2,
+        sx:0.15+rnd(seed*7)*0.5,sy:0.05+rnd(seed*11)*0.22,sz:0.02,
+        color:['#6e757e','#5d646e','#7d848e','#4f565f'][i%4]});
+    }
+    [[-3.6,-4.4],[3.6,-4.4],[-3.6,4.4],[3.6,4.4]].forEach((c,ci)=>{ // ستون‌های فولادی موجود
+      for(let i=0;i<28;i++){
+        const seed=i*15.9+ci*529+si*531+10160,face=i%4;
+        const off=0.29,u=(rnd(seed)-0.5)*0.42;
+        steel.push({x:cx+c[0]+(face<2?u:(face===2?off:-off)),
+          y:1.2+rnd(seed*5.3)*(st.h-1.6),
+          z:cz+c[1]+(face<2?(face===0?off:-off):u),ry:face<2?0:Math.PI/2,
+          sx:0.03+rnd(seed*7)*0.08,sy:0.4+rnd(seed*11)*1.1,sz:0.02,
+          color:['#7a5a44','#5d646e','#8a6a4e','#434a52'][i%4]});
+      }
+    });
+    for(let i=0;i<110;i++){ // سفال و ساییدگی سقف مخروطی قرمز موجود
+      const seed=i*14.3+si*533+11160,a=rnd(seed)*Math.PI*2;
+      const y=st.h+1.45+rnd(seed*5.7)*2.25,r=7.6*(st.h+3.9-y)/2.6*0.78+0.05;
+      red.push({x:cx+Math.cos(a)*r,y:y,z:cz+Math.sin(a)*r,ry:-a+Math.PI/2,
+        sx:0.18+rnd(seed*7)*0.5,sy:0.05+rnd(seed*11)*0.12,sz:0.03,
+        color:['#a83228','#c94a3a','#8f2a22','#d85c48'][i%4]});
+    }
+    for(let i=0;i<45;i++){ // ساییدگی و خاک تابلوی زرد موجود ایستگاه
+      const seed=i*19.7+si*537+12160;
+      red.push({x:cx+(rnd(seed)-0.5)*6.1,y:st.h+0.9+(rnd(seed*5.3)-0.5)*0.95,
+        z:cz+st.s*5.36,ry:st.s>0?0:Math.PI,
+        sx:0.1+rnd(seed*7)*0.4,sy:0.04+rnd(seed*11)*0.1,sz:0.02,
+        color:['#e0b42e','#c79a20','#f2d24e','#a87e18'][i%4]});
+    }
+  });
+  for(let t=1;t<6;t++){ // پنج برج موجود تله‌کابین
+    const u=t/6,top=15+(27-15)*u+Math.sin(u*Math.PI)*3.5;
+    const bx=px(610),bz=pz(2080+(290-2080)*u);
+    for(let i=0;i<55;i++){ // زنگ و ساییدگی پایه فولادی برج
+      const seed=i*16.7+t*541+13160,a=rnd(seed)*Math.PI*2;
+      const y=0.4+rnd(seed*5.3)*(top-1.2),r=0.75-(y/top)*0.33+0.015;
+      steel.push({x:bx+Math.cos(a)*r,y:y,z:bz+Math.sin(a)*r,ry:-a+Math.PI/2,
+        sx:0.03+rnd(seed*7)*0.09,sy:0.35+rnd(seed*11)*0.95,sz:0.02,
+        color:['#7a5a44','#5d646e','#8a6a4e','#434a52'][i%4]});
+    }
+    for(let i=0;i<22;i++){ // ساییدگی بازوی بالای برج
+      const seed=i*21.3+t*547+14160,side=i%2?1:-1;
+      steel.push({x:bx+(rnd(seed)-0.5)*5.3,y:top+0.25+(rnd(seed*5.3)-0.5)*0.36,
+        z:bz+side*0.24,ry:side>0?0:Math.PI,
+        sx:0.12+rnd(seed*7)*0.4,sy:0.03+rnd(seed*11)*0.07,sz:0.02,
+        color:['#6b727d','#4a5058','#7d848e','#3a4048'][i%4]});
+    }
+    [-2.3,2.3].forEach((side,sd)=>{ // قرقره‌های قرمز موجود برج
+      for(let i=0;i<14;i++){
+        const seed=i*23.9+t*557+sd*563+15160,face=i%2?1:-1;
+        const a=rnd(seed)*Math.PI*2,rr=Math.sqrt(rnd(seed*5.9))*0.48;
+        red.push({x:bx+side+face*0.16,y:top+Math.sin(a)*rr,z:bz+Math.cos(a)*rr,
+          ry:Math.PI/2,sx:0.06+rnd(seed*7)*0.16,sy:0.03+rnd(seed*11)*0.07,sz:0.02,
+          color:['#a83228','#c94a3a','#8f2a22','#d85c48'][i%4]});
+      }
+    });
+    for(let i=0;i<30;i++){ // خاک و خزه پای برج روی زمین موجود
+      const seed=i*18.1+t*569+16160,a=rnd(seed)*Math.PI*2,rr=0.8+rnd(seed*5.7)*1.5;
+      moss.push({x:bx+Math.cos(a)*rr,y:0.045,z:bz+Math.sin(a)*rr,ry:rnd(seed*7)*Math.PI,
+        sx:0.1+rnd(seed*11)*0.4,sy:0.016,sz:0.07+rnd(seed*13)*0.25,
+        color:['#5a7a4a','#7a8a5a','#48663c','#97a06e'][i%4]});
+    }
+  }
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.95}),conc,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.6,metalness:0.35}),steel,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.8}),red,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}),moss,false);
+  return {parts:conc.length+steel.length+red.length+moss.length};
 }
 
 function buildFarm(){
