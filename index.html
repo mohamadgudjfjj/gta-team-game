@@ -1113,7 +1113,7 @@ buildEnvDetail151();
 buildEnvDetail152();
 buildEnvDetail153();
 buildEnvDetail154();
-buildEnvDetail155(); buildEnvDetail156(); buildEnvDetail157(); buildEnvDetail158(); buildEnvDetail159(); buildEnvDetail160(); buildEnvDetail161(); buildEnvDetail162(); buildEnvDetail163();
+buildEnvDetail155(); buildEnvDetail156(); buildEnvDetail157(); buildEnvDetail158(); buildEnvDetail159(); buildEnvDetail160(); buildEnvDetail161(); buildEnvDetail162(); buildEnvDetail163(); buildEnvDetail164();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -12318,6 +12318,66 @@ function buildEnvDetail163(){
     new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,
     flatShading:true}),moss,false);
   return {houses:n,parts:grain.length+damp.length+grit.length+moss.length};
+}
+
+function buildEnvDetail164(){
+  // محوطه همان ۶ ساختمان موجود (buildGLBLayer/detail73: انبار، دروازه
+  // مزرعه، کلبه، ویرانه، ایستگاه پلیس، اداره) — فقط بافت ریز سطح محوطه
+  // موجود: دانه و ساییدگی سنگفرش، لکه نم پای دیوار، شن‌ریزه و برگ خشک،
+  // خزه و علف ریز لبه محوطه؛ بدون ساختمان/چیز جدید
+  const grain=[],damp=[],grit=[],moss=[];
+  const spots=[[175,420,8.2],[352,660,3.4],[350,430,4.2],
+    [520,250,4.6],[1625,1050,7.4],[975,1625,6.8]];
+  spots.forEach(([gx,gy,H],n)=>{
+    const X=px(gx), Z=pz(gy);
+    for(let k=0;k<70;k++){ // دانه و ساییدگی سنگفرش محوطه
+      const seed=n*977+k*13.7+16400;
+      let dx=(rnd(seed)-0.5)*2*H, dz=(rnd(seed*3.1)-0.5)*2*H;
+      if(Math.max(Math.abs(dx),Math.abs(dz))<H*0.42){
+        dx=dx<0?-H*0.45-rnd(seed*5.3)*H*0.45:H*0.45+rnd(seed*5.3)*H*0.45;}
+      grain.push({x:X+dx,y:0.095,z:Z+dz,ry:rnd(seed*7.1)*3.1,
+        sx:0.35+rnd(seed*11)*0.9,sy:0.018,sz:0.25+rnd(seed*13)*0.7,
+        color:['#9a948c','#8d877f','#a8a29a','#7d766c'][k%4]});
+    }
+    for(let k=0;k<30;k++){ // لکه نم و سایه مرطوب پای دیوار
+      const seed=n*613+k*17.3+17400;
+      let dx=(rnd(seed)-0.5)*2*H, dz=(rnd(seed*3.7)-0.5)*2*H;
+      if(Math.max(Math.abs(dx),Math.abs(dz))<H*0.44){
+        dz=dz<0?-H*0.47-rnd(seed*5.9)*H*0.42:H*0.47+rnd(seed*5.9)*H*0.42;}
+      damp.push({x:X+dx,y:0.09,z:Z+dz,ry:rnd(seed*7.7)*3.1,
+        sx:0.7+rnd(seed*11)*1.5,sy:0.014,sz:0.5+rnd(seed*13)*1.0,
+        color:['#5c6658','#4e5a4c','#66705e'][k%3]});
+    }
+    for(let k=0;k<40;k++){ // شن‌ریزه و برگ خشک جمع‌شده در محوطه
+      const seed=n*389+k*19.1+18400;
+      const a=rnd(seed)*Math.PI*2, r=H*(0.5+rnd(seed*3.3)*0.45);
+      grit.push({x:X+Math.cos(a)*r,y:0.11,z:Z+Math.sin(a)*r,
+        ry:rnd(seed*7.3)*3.1,sx:0.1+rnd(seed*11)*0.22,sy:0.04,
+        sz:0.08+rnd(seed*13)*0.18,
+        color:['#9a8d76','#c98a3a','#85765e','#a86a2e'][k%4]});
+    }
+    for(let k=0;k<40;k++){ // خزه و علف ریز لبه‌های محوطه
+      const seed=n*271+k*23.7+19400, side=k%4, t=(rnd(seed)-0.5)*2*(H-0.3);
+      const dx=side===0?t:(side===1?t:(side===2?-H+0.25:H-0.25));
+      const dz=side===0?-H+0.25:(side===1?H-0.25:t);
+      moss.push({x:X+dx,y:0.16,z:Z+dz,ry:rnd(seed*7.9)*3.1,
+        rz:(rnd(seed*5.1)-0.5)*0.3,sx:0.32+rnd(seed*11)*0.3,
+        sy:0.26+rnd(seed*13)*0.3,sz:0.32+rnd(seed*17)*0.3,
+        color:['#4c7a34','#5c8a3a','#3e6e2c','#6a9a42'][k%4]});
+    }
+  });
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const std=new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.95});
+  instanced(cBox,std,grain,false);
+  instanced(new THREE.CylinderGeometry(0.5,0.5,1,12),
+    new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.9,
+    transparent:true,opacity:0.5,depthWrite:false}),damp,false);
+  instanced(cBox,std,grit,false);
+  instanced(new THREE.ConeGeometry(0.5,1,6),
+    new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,
+    flatShading:true}),moss,false);
+  return {spots:spots.length,
+    parts:grain.length+damp.length+grit.length+moss.length};
 }
 
 function buildFarm(){
