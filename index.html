@@ -1113,7 +1113,7 @@ buildEnvDetail151();
 buildEnvDetail152();
 buildEnvDetail153();
 buildEnvDetail154();
-buildEnvDetail155(); buildEnvDetail156(); buildEnvDetail157(); buildEnvDetail158(); buildEnvDetail159(); buildEnvDetail160();
+buildEnvDetail155(); buildEnvDetail156(); buildEnvDetail157(); buildEnvDetail158(); buildEnvDetail159(); buildEnvDetail160(); buildEnvDetail161();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -12133,6 +12133,75 @@ function buildEnvDetail160(){
   instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.8}),red,false);
   instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}),moss,false);
   return {parts:conc.length+steel.length+red.length+moss.length};
+}
+
+function buildEnvDetail161(){
+  // تله‌کابین موجود (buildCableCar): ساییدگی و زنگ چرخ بزرگ دو ایستگاه،
+  // برق و بست و زنگ روی دو کابل موجود در طول مسیر، برق و ساییدگی چراغ
+  // قرمز بالای پنج برج موجود؛ بدون کابین/برج/چیز جدید
+  const steel=[],rust=[],cable=[],beacon=[];
+  const stations=[{x:610,y:2080,h:15},{x:610,y:290,h:27}];
+  stations.forEach((st,si)=>{
+    const cx=px(st.x),cz=pz(st.y);
+    for(let i=0;i<190;i++){ // چرخ بزرگ موجود ایستگاه: حلقه افقی شعاع ۲.۵ در ارتفاع st.h
+      const seed=i*12.9+si*571+8161,a=rnd(seed)*Math.PI*2;
+      const rr=2.5+(rnd(seed*5.7)-0.5)*0.34;
+      steel.push({x:cx+Math.cos(a)*rr,y:st.h+(rnd(seed*7.3)-0.5)*0.42,
+        z:cz+Math.sin(a)*rr,ry:-a+Math.PI/2,
+        sx:0.1+rnd(seed*11)*0.42,sy:0.03+rnd(seed*13)*0.09,sz:0.03,
+        color:['#7d8794','#5d646e','#98a2ae','#434a52'][i%4]});
+    }
+    for(let i=0;i<70;i++){ // زنگ و خاک نشسته روی همان چرخ
+      const seed=i*17.7+si*577+9161,a=rnd(seed)*Math.PI*2;
+      const rr=2.5+(rnd(seed*5.3)-0.5)*0.3;
+      rust.push({x:cx+Math.cos(a)*rr,y:st.h+0.2+rnd(seed*7.1)*0.1,
+        z:cz+Math.sin(a)*rr,ry:-a+Math.PI/2,
+        sx:0.06+rnd(seed*11)*0.24,sy:0.025,sz:0.06+rnd(seed*13)*0.2,
+        color:['#7a5a44','#8a6a4e','#66482f','#9a7a58'][i%4]});
+    }
+  });
+  [-2.3,2.3].forEach((side,sd)=>{ // دو کابل موجود، همان منحنی افتادگی buildCableCar
+    for(let i=0;i<260;i++){
+      const seed=i*14.7+sd*587+10161,u=rnd(seed);
+      const y=15+(27-15)*u+Math.sin(u*Math.PI)*3.5;
+      cable.push({x:px(610)+side,y:y,z:pz(2080+(290-2080)*u),
+        sx:0.155,sy:0.155,sz:0.35+rnd(seed*11)*1.15,
+        color:['#3a414c','#59636f','#22262c','#7a5a44'][i%4]});
+    }
+    for(let i=0;i<55;i++){ // بست و برق موضعی روی همان کابل
+      const seed=i*19.3+sd*593+11161,u=rnd(seed);
+      const y=15+(27-15)*u+Math.sin(u*Math.PI)*3.5;
+      cable.push({x:px(610)+side,y:y,z:pz(2080+(290-2080)*u),
+        sx:0.21,sy:0.21,sz:0.12+rnd(seed*11)*0.22,
+        color:['#8a94a2','#6b727d','#a83228','#4a5058'][i%4]});
+    }
+  });
+  for(let t=1;t<6;t++){ // چراغ قرمز موجود بالای پنج برج (کره شعاع ۰.۳۴)
+    const u=t/6,top=15+(27-15)*u+Math.sin(u*Math.PI)*3.5;
+    const bx=px(610),bz=pz(2080+(290-2080)*u);
+    for(let i=0;i<34;i++){
+      const seed=i*16.3+t*601+12161,a=rnd(seed)*Math.PI*2;
+      const ph=(rnd(seed*5.9)-0.5)*Math.PI*0.85,rr=0.345;
+      beacon.push({x:bx+Math.cos(a)*Math.cos(ph)*rr,
+        y:top+1.05+Math.sin(ph)*rr,z:bz+Math.sin(a)*Math.cos(ph)*rr,
+        ry:-a+Math.PI/2,sx:0.04+rnd(seed*11)*0.13,
+        sy:0.025+rnd(seed*13)*0.07,sz:0.02,
+        color:['#ff5a4e','#d61f16','#ff8a7a','#a8120c'][i%4]});
+    }
+    for(let i=0;i<16;i++){ // ساییدگی پایه چراغ روی بازوی موجود برج
+      const seed=i*21.7+t*607+13161;
+      steel.push({x:bx+(rnd(seed)-0.5)*0.5,y:top+0.5+rnd(seed*5.3)*0.45,
+        z:bz+(i%2?0.16:-0.16),ry:i%2?0:Math.PI,
+        sx:0.03+rnd(seed*11)*0.09,sy:0.1+rnd(seed*13)*0.3,sz:0.02,
+        color:['#7d8794','#5d646e','#98a2ae','#434a52'][i%4]});
+    }
+  }
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.55,metalness:0.4}),steel,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.95}),rust,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.45,metalness:0.5}),cable,false);
+  instanced(cBox,new THREE.MeshBasicMaterial({color:0xffffff}),beacon,false);
+  return {parts:steel.length+rust.length+cable.length+beacon.length};
 }
 
 function buildFarm(){
