@@ -1098,6 +1098,7 @@ buildEnvDetail136();
 buildEnvDetail137();
 buildEnvDetail138();
 buildEnvDetail139();
+buildEnvDetail140();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -10944,6 +10945,59 @@ function buildEnvDetail139(){
     roughness:0.85,transparent:true,opacity:0.45,depthWrite:false}),wear,false);
   instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,
     roughness:0.6,transparent:true,opacity:0.45,depthWrite:false}),damp,false);
+  instanced(new THREE.DodecahedronGeometry(0.5,0),
+    new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,
+    flatShading:true}),grit,false);
+  return {parts:grain.length+wear.length+damp.length+grit.length};
+}
+
+
+function buildEnvDetail140(){
+  // همان چمن موجود پارک جنوب‌غرب (0..800 ، 1900..2600): دانه‌بندی چمن،
+  // سایش مسیر رفت‌وآمد، نم کنار دریاچه موجود و شن‌ریزه؛ بدون چیز جدید
+  const grain=[],wear=[],damp=[],grit=[];
+  const onRoad=v=>{const m=((v%325)+325)%325;return m<64||m>261;};
+  const inLake=(x,y)=>Math.hypot(x-350,y-2250)<225;
+  let placed=0;
+  for(let i=0;i<2800&&placed<540;i++){ // دانه‌بندی ریز همان چمن پارک
+    const seed=i*13.7+140, x=20+rnd(seed)*760, y=1920+rnd(seed*3.1)*660;
+    if(onRoad(x)||onRoad(y)||inLake(x,y))continue; placed++;
+    grain.push({x:px(x),y:0.042,z:pz(y),ry:rnd(seed*7)*3.1,
+      sx:0.12+rnd(seed*11)*0.26,sy:0.012,sz:0.09+rnd(seed*13)*0.18,
+      color:['#4a7d3a','#3d6b30','#5c8f46','#6da354'][i%4]});
+  }
+  placed=0;
+  for(let i=0;i<1500&&placed<240;i++){ // سایش روشن رفت‌وآمد روی همان چمن
+    const seed=i*19.3+2800, x=30+rnd(seed)*740, y=1930+rnd(seed*3.7)*640;
+    if(onRoad(x)||onRoad(y)||inLake(x,y))continue; placed++;
+    wear.push({x:px(x),y:0.045,z:pz(y),ry:rnd(seed*7)*3.1,
+      sx:0.35+rnd(seed*11)*0.55,sy:0.012,sz:0.22+rnd(seed*13)*0.4,
+      color:i%3?'#7a9a4e':'#8fae5c'});
+  }
+  for(let i=0;i<200;i++){ // نم تیره چسبیده به لبه همان دریاچه پارک
+    const seed=i*23.9+4200, a=rnd(seed)*Math.PI*2, r=218+rnd(seed*5)*26;
+    const x=350+Math.cos(a)*r, y=2250+Math.sin(a)*r*0.82;
+    if(x<15||x>785||y<1915||y>2585||onRoad(x)||onRoad(y))continue;
+    damp.push({x:px(x),y:0.044,z:pz(y),ry:-a,
+      sx:0.7+rnd(seed*11)*1.1,sy:0.012,sz:0.24+rnd(seed*13)*0.3,
+      color:i%3?'#2e4d2a':'#3a5c34'});
+  }
+  placed=0;
+  for(let i=0;i<900&&placed<170;i++){ // شن‌ریزه و خاک‌ریزه روی همان چمن
+    const seed=i*29.3+5600, x=20+rnd(seed)*760, y=1920+rnd(seed*3.1)*660;
+    if(onRoad(x)||onRoad(y)||inLake(x,y))continue; placed++;
+    const sc=0.06+rnd(seed*7)*0.11;
+    grit.push({x:px(x),y:0.055,z:pz(y),ry:rnd(seed*11)*3.1,
+      sx:sc,sy:sc*0.55,sz:sc*0.8,
+      color:['#8a7a5c','#6e5f45','#a08c68','#7d8a6a'][i%4]});
+  }
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,
+    roughness:1,transparent:true,opacity:0.55,depthWrite:false}),grain,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,
+    roughness:0.9,transparent:true,opacity:0.45,depthWrite:false}),wear,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,
+    roughness:0.6,transparent:true,opacity:0.5,depthWrite:false}),damp,false);
   instanced(new THREE.DodecahedronGeometry(0.5,0),
     new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,
     flatShading:true}),grit,false);
