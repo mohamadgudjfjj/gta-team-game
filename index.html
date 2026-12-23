@@ -1077,6 +1077,7 @@ buildEnvDetail115();
 buildEnvDetail116();
 buildEnvDetail117();
 buildEnvDetail118();
+buildEnvDetail119();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -9539,6 +9540,76 @@ function buildEnvDetail118(){
   return {parts:joints.length+stripes.length+collars.length+bolts.length+
     bands.length+trim.length+flecks.length+pegs.length+caps.length+
     gravel.length+grass.length+shade.length};
+}
+
+// ✨ جزئیات ۱۱۹ محیط موجود: همان ۲۶ ابر آسمان (بدون ابر یا چیز جدید):
+//    لبه گرم رو به خورشید روی هر پف موجود، نوار پایه تخت و سایه سرد زیر
+//    ابر، پفک‌های ریز دور لبه و برق‌های کوچک روی تاج؛ هر ابر یک
+//    InstancedMesh جدا دارد تا همراه همان گروه ابر حرکت کند و سبک بماند
+function buildEnvDetail119(){
+  const geo=new THREE.SphereGeometry(1,7,6);
+  const mat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,
+    flatShading:true,transparent:true,opacity:0.88});
+  const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),
+        e=new THREE.Euler(),v=new THREE.Vector3(),sc=new THREE.Vector3(),
+        col=new THREE.Color();
+  let parts=0;
+  clouds.children.forEach((g,ci)=>{
+    // فقط پف‌های اصلی ابر، نه InstancedMesh جزئیات قبلی
+    const puffs=g.children.filter(o=>o.isMesh&&!o.isInstancedMesh);
+    if(!puffs.length)return;
+    const items=[];
+    let minX=1e9,maxX=-1e9,minY=1e9,midZ=0;
+    puffs.forEach((m,j)=>{
+      const r=m.geometry.parameters.radius||3;
+      const {x,y,z}=m.position,seed=ci*131.7+j*17.31+3.9;
+      minX=Math.min(minX,x-r);maxX=Math.max(maxX,x+r);
+      minY=Math.min(minY,y-r*0.45);midZ+=z;
+      // لبه گرم رو به خورشید (سمت +x و -z همان قرص خورشید موجود)
+      for(let k=0;k<3;k++){
+        const a=-0.5+k*0.5+(rnd(seed+k*3.7)-0.5)*0.25;
+        items.push({x:x+Math.cos(a)*r*0.82,y:y+r*(0.18+k*0.1),
+          z:z+Math.sin(a)*r*0.55,ry:-a,sx:r*0.34,sy:r*0.13,sz:r*0.2,
+          color:k%2?'#fff3d6':'#ffe9bd'});
+      }
+      // سایه سرد و کشیده زیر همان پف
+      items.push({x:x-r*0.12,y:y-r*0.42,z:z+r*0.08,ry:(rnd(seed*1.9)-0.5)*0.5,
+        sx:r*0.78,sy:r*0.15,sz:r*0.62,color:j%2?'#aebfd8':'#bccde4'});
+      // پفک‌های ریز دور لبه برای ناهمواری طبیعی همان ابر
+      for(let k=0;k<4;k++){
+        const a=rnd(seed*2.3+k*7.1)*6.28,rr=0.88+rnd(seed*3.1+k)*0.22;
+        const pr=r*(0.16+rnd(seed*4.7+k*1.3)*0.14);
+        items.push({x:x+Math.cos(a)*r*rr,y:y+(rnd(seed*5.3+k)-0.35)*r*0.35,
+          z:z+Math.sin(a)*r*rr*0.72,ry:a,sx:pr,sy:pr*0.55,sz:pr,
+          color:k%3?'#f2f7fd':'#dfeaf7'});
+      }
+      // برق کوچک روی تاج همان پف
+      items.push({x:x+r*(rnd(seed*6.1)-0.2)*0.7,y:y+r*0.44,
+        z:z+(rnd(seed*7.3)-0.5)*r*0.5,ry:rnd(seed*8.9)*3,
+        sx:r*0.3,sy:r*0.09,sz:r*0.18,color:'#ffffff'});
+    });
+    midZ/=puffs.length;
+    // نوار پایه تخت قطعه‌قطعه زیر همان ابر
+    const span=maxX-minX,n=Math.max(4,Math.round(span/3.2));
+    for(let k=0;k<n;k++){
+      const seed=ci*71.3+k*9.17;
+      items.push({x:minX+span*(k+0.5)/n,y:minY+0.12+(rnd(seed)-0.5)*0.3,
+        z:midZ+(rnd(seed*1.7)-0.5)*1.6,ry:(rnd(seed*2.9)-0.5)*0.35,
+        sx:span/n*0.92,sy:0.42,sz:1.7+rnd(seed*3.7)*1.1,
+        color:k%2?'#c3d2e6':'#d2deee'});
+    }
+    const im=new THREE.InstancedMesh(geo,mat,items.length);
+    items.forEach((it,i)=>{
+      e.set(0,it.ry||0,0);q.setFromEuler(e);
+      v.set(it.x,it.y,it.z);sc.set(it.sx,it.sy,it.sz);
+      m4.compose(v,q,sc);im.setMatrixAt(i,m4);
+      im.setColorAt(i,col.set(it.color));
+    });
+    if(im.instanceColor)im.instanceColor.needsUpdate=true;
+    im.castShadow=false;im.receiveShadow=false;
+    g.add(im);parts+=items.length;
+  });
+  return {parts};
 }
 
 function buildFarm(){
