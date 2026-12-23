@@ -1069,6 +1069,7 @@ buildEnvDetail107();
 buildEnvDetail108();
 buildEnvDetail109();
 buildEnvDetail110();
+buildEnvDetail111();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -8900,6 +8901,121 @@ function buildEnvDetail110(){
     transparent:true,opacity:0.35,side:THREE.DoubleSide}),flecks,false);
   return {flags:n,parts:strings.length+hems.length+stripes.length+
     tips.length+shadows.length+flecks.length};
+}
+
+
+// ✨ جزئیات ۱۱۱ محیط موجود: همان فواره مرکزی موجود میدان (buildPlaza —
+//    حوض سنگی، ستون میانی و گوی طلایی) — بندکشی عمودی و نوارهای سنگی
+//    دیواره بیرونی حوض، رگه خیس و جلبک پای آن، حلقه‌های طوق و شیار
+//    ستون، نوارهای گوی طلایی و حلقه خیس پاشش آب روی سنگفرش دور حوض؛
+//    هیچ چیز جدیدی اضافه نمی‌شود.
+function buildEnvDetail111(){
+  const joints=[],bands=[],streaks=[],algae=[],collars=[],flutes=[],
+        goldBands=[],sparkle=[],wet=[],drops=[];
+  const cx=px(1300), cz=pz(1300);
+  // دیواره بیرونی همان حوض: شعاع در ارتفاع y (مخروط ۵٫۶ تا ۶٫۱)
+  const basinR=y=>6.1-(y-0.15)/0.9*0.5;
+  // بندکشی عمودی سنگ‌های دیواره حوض
+  for(let i=0;i<36;i++){
+    const a=i/36*Math.PI*2, r=basinR(0.6)+0.015;
+    joints.push({x:cx+Math.cos(a)*r,y:0.6,z:cz+Math.sin(a)*r,ry:-a,
+      sx:0.06,sy:0.8,sz:0.07});
+  }
+  // دو نوار سنگی افقی قطعه‌قطعه دور دیواره حوض
+  [0.34,0.86].forEach((y,bi)=>{
+    const r=basinR(y)+0.02;
+    for(let i=0;i<40;i++){
+      const a=(i+(bi?0.5:0))/40*Math.PI*2;
+      bands.push({x:cx+Math.cos(a)*r,y,z:cz+Math.sin(a)*r,ry:-a,
+        sx:0.09,sy:0.1,sz:0.9,
+        color:i%2?'#c9ced6':'#dde1e8'});
+    }
+  });
+  // رگه‌های خیس زیر لبه حوض و جلبک تیره پای دیواره
+  for(let i=0;i<28;i++){
+    const seed=i*13.71+4.3;
+    if(rnd(seed)<0.25)continue;
+    const a=rnd(seed*1.9)*Math.PI*2, r=basinR(0.78)+0.02;
+    streaks.push({x:cx+Math.cos(a)*r,y:0.74,z:cz+Math.sin(a)*r,ry:-a,
+      sx:0.05,sy:0.42+rnd(seed*2.7)*0.25,sz:0.12+rnd(seed*3.3)*0.14});
+  }
+  for(let i=0;i<40;i++){
+    const seed=i*7.93+9.1;
+    if(rnd(seed)<0.3)continue;
+    const a=i/40*Math.PI*2+(rnd(seed*1.3)-0.5)*0.08;
+    const r=basinR(0.24)+0.02;
+    algae.push({x:cx+Math.cos(a)*r,y:0.24,z:cz+Math.sin(a)*r,ry:-a,
+      sx:0.07,sy:0.16,sz:0.55+rnd(seed*2.1)*0.4,
+      color:i%3?'#5d7263':'#4c6355'});
+  }
+  // همان ستون میانی: حلقه‌های طوق قطعه‌قطعه و شیارهای عمودی بدنه
+  const pillarR=y=>0.7-(y-0.5)/3.4*0.25;
+  [1.18,2.2,3.22].forEach(y=>{
+    const r=pillarR(y)+0.045;
+    for(let i=0;i<12;i++){
+      const a=i/12*Math.PI*2;
+      collars.push({x:cx+Math.cos(a)*r,y,z:cz+Math.sin(a)*r,ry:-a,
+        sx:0.1,sy:0.13,sz:0.34,color:i%2?'#c9ced6':'#e2e6ec'});
+    }
+  });
+  for(let i=0;i<10;i++){
+    const a=i/10*Math.PI*2+0.31;
+    flutes.push({x:cx+Math.cos(a)*0.6,y:2.2,z:cz+Math.sin(a)*0.6,ry:-a,
+      sx:0.05,sy:2.7,sz:0.06});
+  }
+  // همان گوی طلایی بالای ستون: نوار استوا و دو مدار، برق سطح
+  [[4.35,0.855,24],[4.77,0.745,20],[3.93,0.745,20]].forEach(([y,r,n],bi)=>{
+    for(let i=0;i<n;i++){
+      const a=i/n*Math.PI*2;
+      goldBands.push({x:cx+Math.cos(a)*r,y,z:cz+Math.sin(a)*r,ry:-a,
+        sx:0.05,sy:bi?0.07:0.1,sz:2*Math.PI*r/n*0.92,
+        color:i%2?'#c99612':'#e8b91f'});
+    }
+  });
+  for(let i=0;i<44;i++){
+    const seed=i*19.37+2.6;
+    const a=rnd(seed)*Math.PI*2, ph=0.35+rnd(seed*1.7)*1.15;
+    const r=0.86;
+    sparkle.push({x:cx+Math.cos(a)*Math.sin(ph)*r,
+      y:4.35+Math.cos(ph)*r,z:cz+Math.sin(a)*Math.sin(ph)*r,
+      ry:rnd(seed*2.3)*3,sx:0.09+rnd(seed*3.1)*0.1,sy:0.035,sz:0.06});
+  }
+  // حلقه خیس پاشش آب روی همان سنگفرش میدان، دور پای حوض
+  for(let i=0;i<130;i++){
+    const seed=i*23.53+6.8, a=rnd(seed)*Math.PI*2;
+    const r=6.35+Math.pow(rnd(seed*1.9),1.5)*1.9;
+    wet.push({x:cx+Math.cos(a)*r,y:0.368,z:cz+Math.sin(a)*r,
+      ry:rnd(seed*2.9)*3,sx:0.45+rnd(seed*3.7)*0.8,sy:0.018,
+      sz:0.3+rnd(seed*4.3)*0.5});
+  }
+  for(let i=0;i<90;i++){
+    const seed=i*29.11+1.4, a=rnd(seed)*Math.PI*2;
+    const r=6.3+Math.pow(rnd(seed*1.7),1.4)*2.1;
+    drops.push({x:cx+Math.cos(a)*r,y:0.378,z:cz+Math.sin(a)*r,
+      ry:rnd(seed*2.7)*3,sx:0.1+rnd(seed*3.9)*0.16,sy:0.016,sz:0.07});
+  }
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const std=new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.9});
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0x7c838e,
+    roughness:0.95}),joints,false);
+  instanced(cBox,std,bands,false);
+  instanced(cBox,new THREE.MeshBasicMaterial({color:0x2e4a5a,
+    transparent:true,opacity:0.4}),streaks,false);
+  instanced(cBox,std,algae,false);
+  instanced(cBox,std,collars,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0x8b929c,
+    roughness:0.95}),flutes,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,
+    roughness:0.32,metalness:0.65}),goldBands,false);
+  instanced(cBox,new THREE.MeshBasicMaterial({color:0xfff6d8,
+    transparent:true,opacity:0.85}),sparkle,false);
+  instanced(cBox,new THREE.MeshBasicMaterial({color:0x33566b,
+    transparent:true,opacity:0.32}),wet,false);
+  instanced(cBox,new THREE.MeshBasicMaterial({color:0xdff2ff,
+    transparent:true,opacity:0.7}),drops,false);
+  return {parts:joints.length+bands.length+streaks.length+algae.length+
+    collars.length+flutes.length+goldBands.length+sparkle.length+
+    wet.length+drops.length};
 }
 
 function buildFarm(){
