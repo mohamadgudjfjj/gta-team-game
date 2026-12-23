@@ -1108,6 +1108,7 @@ buildEnvDetail146();
 buildEnvDetail147();
 buildEnvDetail148();
 buildEnvDetail149();
+buildEnvDetail150();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -11471,6 +11472,52 @@ function buildEnvDetail149(){
     new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.95,
     flatShading:true}),grit,false);
   return {parts:grain.length+shade.length+rock.length+grit.length};
+}
+
+function buildEnvDetail150(){
+  // اسکله چوبی موجود ساحل جنوب‌شرق (کد زنده: x=2330، y از 2160 تا 2490،
+  // سطح عرشه در ارتفاع 1.15): رگه و گره چوب تخته‌ها، لکه خیس و نمک،
+  // سایش وسط مسیر و خرده‌شن روی همان عرشه؛ بدون اسکله/چیز جدید
+  const grain=[],wet=[],salt=[],grit=[];
+  for(let i=0;i<420;i++){
+    const seed=i*13.7+150;
+    grain.push({x:px(2330)+(rnd(seed)-0.5)*3.0,y:1.345,
+      z:pz(2162+rnd(seed*3.1)*326),ry:(rnd(seed*7)-0.5)*0.12,
+      sx:0.25+rnd(seed*11)*0.7,sy:0.025,sz:0.5+rnd(seed*13)*1.6,
+      color:['#7a5230','#8a6238','#6b472a','#966e40'][i%4]});
+  }
+  for(let i=0;i<260;i++){
+    const seed=i*17.3+3150;
+    wet.push({x:px(2330)+(rnd(seed)-0.5)*2.9,y:1.35,
+      z:pz(2162+rnd(seed*3.7)*326),ry:rnd(seed*7)*3.1,
+      sx:0.4+rnd(seed*11)*1.1,sy:0.02,sz:0.35+rnd(seed*13)*0.9,
+      color:['#4e3a26','#5a4430','#3f5a52','#6b5138'][i%4]});
+  }
+  for(let i=0;i<240;i++){
+    const seed=i*19.9+4725;
+    salt.push({x:px(2330)+(rnd(seed)-0.5)*3.1,y:1.352,
+      z:pz(2162+rnd(seed*3.3)*326),ry:rnd(seed*7)*3.1,
+      sx:0.18+rnd(seed*11)*0.55,sy:0.018,sz:0.15+rnd(seed*13)*0.45,
+      color:['#e8e2d2','#f2ecdc','#d8d2c2','#efe6ce'][i%4]});
+  }
+  for(let i=0;i<210;i++){
+    const seed=i*23.7+6300,sc=0.05+rnd(seed*7)*0.11;
+    grit.push({x:px(2330)+(rnd(seed)-0.5)*3.0,y:1.36,
+      z:pz(2162+rnd(seed*3.1)*326),ry:rnd(seed*13)*3.1,
+      sx:sc,sy:sc*0.5,sz:sc*0.8,
+      color:['#cbb98e','#a89878','#8a7a5e','#e0d2a8'][i%4]});
+  }
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,
+    roughness:0.95,flatShading:true}),grain,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,
+    roughness:0.6,transparent:true,opacity:0.55,depthWrite:false}),wet,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,
+    roughness:1,transparent:true,opacity:0.7,depthWrite:false}),salt,false);
+  instanced(new THREE.DodecahedronGeometry(0.5,0),
+    new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.95,
+    flatShading:true}),grit,false);
+  return {parts:grain.length+wet.length+salt.length+grit.length};
 }
 
 function buildFarm(){
