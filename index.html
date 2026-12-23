@@ -1100,6 +1100,7 @@ buildEnvDetail138();
 buildEnvDetail139();
 buildEnvDetail140();
 buildEnvDetail141();
+buildEnvDetail142();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -11044,6 +11045,58 @@ function buildEnvDetail141(){
     new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.4,
     transparent:true,opacity:0.45,depthWrite:false}),deep,false);
   return {parts:ripples.length+sparkle.length+foam.length+deep.length};
+}
+
+function buildEnvDetail142(){
+  // همان شن ساحل موجود جنوب‌شرق (1950..2580 ، 1950..2230): دانه‌بندی شن،
+  // رد پا و سایش رفت‌وآمد، نم چسبیده به خط ساحل و صدف‌ریزه؛ بدون چیز جدید
+  const grain=[],steps=[],damp=[],shells=[];
+  const onRoad=v=>{const m=((v%325)+325)%325;return m<64||m>261;};
+  const clear=(x,y)=>!onRoad(x)&&!onRoad(y)&&
+    !(x>2305&&x<2355&&y>2145)&&Math.hypot(x-2470,y-2110)>55;
+  let placed=0;
+  for(let i=0;i<3000&&placed<560;i++){ // دانه‌بندی ریز همان شن ساحل
+    const seed=i*13.7+142, x=1960+rnd(seed)*610, y=1960+rnd(seed*3.1)*262;
+    if(!clear(x,y))continue; placed++;
+    grain.push({x:px(x),y:0.042,z:pz(y),ry:rnd(seed*7)*3.1,
+      sx:0.14+rnd(seed*11)*0.3,sy:0.012,sz:0.10+rnd(seed*13)*0.2,
+      color:['#e8d29a','#dcc184','#f2e2b2','#d0b474'][i%4]});
+  }
+  placed=0;
+  for(let i=0;i<1600&&placed<250;i++){ // رد پا و سایش روی همان شن خشک
+    const seed=i*19.3+2840, x=1970+rnd(seed)*590, y=1970+rnd(seed*3.7)*230;
+    if(!clear(x,y))continue; placed++;
+    steps.push({x:px(x),y:0.045,z:pz(y),ry:rnd(seed*7)*3.1,
+      sx:0.16+rnd(seed*11)*0.14,sy:0.012,sz:0.34+rnd(seed*13)*0.22,
+      color:i%3?'#c9ab6e':'#bfa065'});
+  }
+  for(let i=0;i<190;i++){ // نم تیره چسبیده به همان خط ساحل موجود
+    const seed=i*23.9+4260, x=1965+rnd(seed)*600, y=2188+rnd(seed*3.1)*44;
+    if(!clear(x,y))continue;
+    damp.push({x:px(x),y:0.044,z:pz(y),ry:(rnd(seed*7)-0.5)*0.3,
+      sx:0.8+rnd(seed*11)*1.6,sy:0.012,sz:0.26+rnd(seed*13)*0.34,
+      color:i%3?'#b89a62':'#a98c58'});
+  }
+  placed=0;
+  for(let i=0;i<1000&&placed<170;i++){ // صدف‌ریزه و سنگریزه روی همان شن
+    const seed=i*29.3+5680, x=1960+rnd(seed)*610, y=1965+rnd(seed*3.1)*255;
+    if(!clear(x,y))continue; placed++;
+    const sc=0.07+rnd(seed*7)*0.12;
+    shells.push({x:px(x),y:0.055,z:pz(y),ry:rnd(seed*11)*3.1,
+      sx:sc,sy:sc*0.45,sz:sc*0.8,
+      color:['#f6efe2','#e8d8c8','#d8c4b0','#ffffff'][i%4]});
+  }
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,
+    roughness:1,transparent:true,opacity:0.55,depthWrite:false}),grain,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,
+    roughness:1,transparent:true,opacity:0.5,depthWrite:false}),steps,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,
+    roughness:0.55,transparent:true,opacity:0.5,depthWrite:false}),damp,false);
+  instanced(new THREE.DodecahedronGeometry(0.5,0),
+    new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.7,
+    flatShading:true}),shells,false);
+  return {parts:grain.length+steps.length+damp.length+shells.length};
 }
 
 function buildFarm(){
