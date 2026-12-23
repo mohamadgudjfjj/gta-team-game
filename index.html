@@ -1082,6 +1082,7 @@ buildEnvDetail120();
 buildEnvDetail121();
 buildEnvDetail122();
 buildEnvDetail123();
+buildEnvDetail124();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -9961,6 +9962,66 @@ function buildEnvDetail123(){
   instanced(cBox,flatMat,sand,false);
   return {edges:edges.length,parts:flecks.length+grit.length+
     blades.length+leaves.length+sand.length};
+}
+
+// ✨ جزئیات قرص خورشید موجود آسمان (بدون چیز جدید، همان خورشید قبلی):
+//    هسته روشن‌تر، حلقه‌های هاله محو، لکه‌های گرم سطح و برق لبه قرص
+function buildEnvDetail124(){
+  const C=new THREE.Vector3(180,190,-330);
+  const n=C.clone().multiplyScalar(-1).normalize();
+  const u=new THREE.Vector3(0,1,0).cross(n).normalize();
+  const v=n.clone().cross(u).normalize();
+  const at=(a,b,off)=>C.clone().addScaledVector(u,a)
+    .addScaledVector(v,b).addScaledVector(n,off||0);
+  // لایه میانی و هسته روشن‌تر وسط همان قرص
+  const mid=new THREE.Mesh(new THREE.CircleGeometry(13,32),
+    new THREE.MeshBasicMaterial({color:0xfff3b8,fog:false,
+      transparent:true,opacity:0.55,depthWrite:false}));
+  mid.position.copy(at(0,0,0.3));mid.lookAt(0,0,0);envGroup.add(mid);
+  const core=new THREE.Mesh(new THREE.CircleGeometry(9.5,32),
+    new THREE.MeshBasicMaterial({color:0xfffdf0,fog:false,
+      transparent:true,opacity:0.95,depthWrite:false}));
+  core.position.copy(at(0,0,0.6));core.lookAt(0,0,0);envGroup.add(core);
+  // حلقه‌های هاله محو دور همان قرص
+  [[16.4,19.5,0.34],[20,24.5,0.22],[25.5,31,0.13],[32,39,0.07]]
+  .forEach(([r0,r1,op])=>{
+    const ring=new THREE.Mesh(new THREE.RingGeometry(r0,r1,48),
+      new THREE.MeshBasicMaterial({color:0xffe9a8,fog:false,
+        transparent:true,opacity:op,side:THREE.DoubleSide,
+        depthWrite:false}));
+    ring.position.copy(at(0,0,-0.4));ring.lookAt(0,0,0);
+    envGroup.add(ring);
+  });
+  const flecks=[],sparks=[],edge=[];
+  for(let i=0;i<260;i++){ // لکه گرم روی سطح همان قرص
+    const a=rnd(i*3.1+7)*Math.PI*2, r=Math.sqrt(rnd(i*5.7+3))*14.6;
+    const p=at(Math.cos(a)*r,Math.sin(a)*r,0.9);
+    flecks.push({x:p.x,y:p.y,z:p.z,ry:rnd(i*7)*3,
+      sx:0.7+rnd(i*11)*1.5,sy:0.5+rnd(i*13)*0.9,sz:0.08,
+      color:['#ffe9a8','#ffd98a','#fff6c8','#ffcf70'][i%4]});
+  }
+  for(let i=0;i<180;i++){ // برق ریز نزدیک لبه قرص و هاله داخلی
+    const a=rnd(i*4.3+21)*Math.PI*2, r=13.5+rnd(i*6.1+9)*9;
+    const p=at(Math.cos(a)*r,Math.sin(a)*r,0.7);
+    sparks.push({x:p.x,y:p.y,z:p.z,ry:rnd(i*9)*3,
+      sx:0.35+rnd(i*3)*0.6,sy:0.3+rnd(i*5)*0.5,sz:0.08,
+      color:i%2?'#ffffff':'#fff0b8'});
+  }
+  for(let i=0;i<140;i++){ // خرده نور پراکنده در هاله بیرونی همان خورشید
+    const a=rnd(i*8.7+33)*Math.PI*2, r=23+rnd(i*2.9+15)*15;
+    const p=at(Math.cos(a)*r,Math.sin(a)*r,0.2);
+    edge.push({x:p.x,y:p.y,z:p.z,ry:rnd(i*6)*3,
+      sx:0.5+rnd(i*4)*1.1,sy:0.4+rnd(i*8)*0.7,sz:0.08,
+      color:i%3?'#ffe9a8':'#fff8dc'});
+  }
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  instanced(cBox,new THREE.MeshBasicMaterial({color:0xffffff,fog:false,
+    transparent:true,opacity:0.5,depthWrite:false}),flecks,false);
+  instanced(cBox,new THREE.MeshBasicMaterial({color:0xffffff,fog:false,
+    transparent:true,opacity:0.75,depthWrite:false}),sparks,false);
+  instanced(cBox,new THREE.MeshBasicMaterial({color:0xffffff,fog:false,
+    transparent:true,opacity:0.3,depthWrite:false}),edge,false);
+  return {parts:flecks.length+sparks.length+edge.length+6};
 }
 
 function buildFarm(){
