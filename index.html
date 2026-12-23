@@ -1113,7 +1113,7 @@ buildEnvDetail151();
 buildEnvDetail152();
 buildEnvDetail153();
 buildEnvDetail154();
-buildEnvDetail155(); buildEnvDetail156(); buildEnvDetail157(); buildEnvDetail158();
+buildEnvDetail155(); buildEnvDetail156(); buildEnvDetail157(); buildEnvDetail158(); buildEnvDetail159();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -11930,6 +11930,120 @@ function buildEnvDetail158(){
   instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.95}),wood,false);
   instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}),moss,false);
   return {parts:stone.length+damp.length+wood.length+moss.length};
+}
+
+function buildEnvDetail159(){
+  // وسایل موجود حیاط قلعه (buildCastle): رگه چوب و دوده کاسه شش مشعل،
+  // سنگ و نم دیواره چاه و برق آب و سفال سقفش، تخته و حلقه فلزی بشکه‌ها،
+  // رگه تخته صندوق‌ها، دانه و بند و خزه لبه مسیر سنگی؛ بدون چیز جدید
+  const wood=[],stone=[],dark=[],moss=[];
+  const torches=[[342,326],[418,326],[328,280],[432,280],[328,166],[432,166]];
+  torches.forEach((t,ti)=>{
+    const cx=px(t[0]),cz=pz(t[1]);
+    for(let i=0;i<40;i++){ // رگه چوب پایه مشعل موجود
+      const seed=i*17.9+ti*467+8159,a=rnd(seed)*Math.PI*2;
+      wood.push({x:cx+Math.cos(a)*0.165,y:1.9+rnd(seed*5.3)*2.4,
+        z:cz+Math.sin(a)*0.165,ry:-a+Math.PI/2,
+        sx:0.025+rnd(seed*7)*0.05,sy:0.35+rnd(seed*11)*0.9,sz:0.02,
+        color:['#8a6a44','#6e4f2e','#9c7c52','#5e4026'][i%4]});
+    }
+    for(let i=0;i<20;i++){ // دوده و ساییدگی کاسه فلزی موجود مشعل
+      const seed=i*19.3+ti*479+9159,a=rnd(seed)*Math.PI*2;
+      const y=4.48+rnd(seed*5.7)*0.46,r=0.2+(y-4.425)/0.55*0.22+0.015;
+      dark.push({x:cx+Math.cos(a)*r,y:y,z:cz+Math.sin(a)*r,ry:-a+Math.PI/2,
+        sx:0.05+rnd(seed*7)*0.12,sy:0.03+rnd(seed*11)*0.07,sz:0.02,
+        color:['#2e2a26','#453c33','#1f1c19','#574a3d'][i%4]});
+    }
+  });
+  const wx=px(322),wz=pz(246); // چاه موجود حیاط
+  for(let i=0;i<150;i++){ // رگه سنگ دیواره چاه
+    const seed=i*13.7+10159,a=rnd(seed)*Math.PI*2;
+    const y=1.85+rnd(seed*5.1)*1.0,r=1.3-(y-1.75)/1.1*0.15+0.02;
+    stone.push({x:wx+Math.cos(a)*r,y:y,z:wz+Math.sin(a)*r,ry:-a+Math.PI/2,
+      sx:0.1+rnd(seed*7)*0.32,sy:0.04+rnd(seed*11)*0.1,sz:0.025,
+      color:['#a8b0ba','#8d949e','#c2c9d2','#7d8590'][i%4]});
+  }
+  for(let i=0;i<50;i++){ // برق و موج ریز آب موجود چاه
+    const seed=i*21.1+11159,a=rnd(seed)*Math.PI*2,rr=Math.sqrt(rnd(seed*5.9))*0.82;
+    stone.push({x:wx+Math.cos(a)*rr,y:2.785,z:wz+Math.sin(a)*rr,ry:a,
+      sx:0.08+rnd(seed*7)*0.3,sy:0.012,sz:0.03+rnd(seed*11)*0.07,
+      color:['#bfe6f5','#8fd0ee','#e6f6fc','#6cbde4'][i%4]});
+  }
+  [310,334].forEach((gx,gi)=>{ // دو پایه چوبی موجود چاه
+    for(let i=0;i<25;i++){
+      const seed=i*15.3+gi*487+12159,side=i%2?1:-1;
+      wood.push({x:px(gx)+(rnd(seed)-0.5)*0.14,y:1.95+rnd(seed*5.3)*1.85,
+        z:wz+side*0.105,ry:side>0?0:Math.PI,
+        sx:0.025+rnd(seed*7)*0.05,sy:0.35+rnd(seed*11)*0.85,sz:0.02,
+        color:['#8a6a44','#6e4f2e','#9c7c52','#5e4026'][i%4]});
+    }
+  });
+  for(let i=0;i<70;i++){ // سفال سقف مخروطی موجود چاه
+    const seed=i*18.7+13159,a=rnd(seed)*Math.PI*2;
+    const y=4.0+rnd(seed*5.7)*1.0,r=1.8*(5.05-y)/1.1+0.03;
+    dark.push({x:wx+Math.cos(a)*r,y:y,z:wz+Math.sin(a)*r,ry:-a+Math.PI/2,
+      sx:0.1+rnd(seed*7)*0.3,sy:0.04+rnd(seed*11)*0.09,sz:0.03,
+      color:['#8a3a46','#6e2834','#9c4a54','#5e2230'][i%4]});
+  }
+  for(let i=0;i<45;i++){ // نم و خزه پای دیواره چاه
+    const seed=i*23.7+14159,a=rnd(seed)*Math.PI*2;
+    const y=1.8+rnd(seed*5.9)*0.55,r=1.3-(y-1.75)/1.1*0.15+0.025;
+    moss.push({x:wx+Math.cos(a)*r,y:y,z:wz+Math.sin(a)*r,ry:-a+Math.PI/2,
+      sx:0.08+rnd(seed*7)*0.24,sy:0.04+rnd(seed*11)*0.1,sz:0.02,
+      color:['#5a7a4a','#6e8a80','#48663c','#87a298'][i%4]});
+  }
+  [[438,252],[446,262],[432,266]].forEach((b,bi)=>{ // بشکه‌های موجود
+    const cx=px(b[0]),cz=pz(b[1]);
+    for(let i=0;i<45;i++){ // تخته‌های بدنه بشکه
+      const seed=i*16.1+bi*491+15159,a=rnd(seed)*Math.PI*2;
+      const y=1.85+rnd(seed*5.3)*1.1,r=0.68-(y-1.745)/1.25*0.06+0.02;
+      wood.push({x:cx+Math.cos(a)*r,y:y,z:cz+Math.sin(a)*r,ry:-a+Math.PI/2,
+        sx:0.03+rnd(seed*7)*0.07,sy:0.4+rnd(seed*11)*0.7,sz:0.02,
+        color:['#9c7c52','#7a5c3a','#b08c5e','#66502f'][i%4]});
+    }
+    [2.05,2.72].forEach((by,band)=>{ // حلقه‌های فلزی موجود بشکه
+      for(let i=0;i<15;i++){
+        const seed=i*24.3+bi*499+band*503+16159,a=rnd(seed)*Math.PI*2;
+        const r=0.68-(by-1.745)/1.25*0.06+0.03;
+        dark.push({x:cx+Math.cos(a)*r,y:by+(rnd(seed*5.1)-0.5)*0.05,
+          z:cz+Math.sin(a)*r,ry:-a+Math.PI/2,
+          sx:0.1+rnd(seed*7)*0.22,sy:0.045,sz:0.02,
+          color:['#3a3f46','#555c64','#2c3138','#6b727d'][i%4]});
+      }
+    });
+  });
+  [[0.75,2.5,0.4],[0.55,3.8,0.9]].forEach((c,ci)=>{ // صندوق‌های موجود
+    const cx=px(440),cz=pz(226),half=c[0],cy=c[1],ry=c[2];
+    for(let i=0;i<70;i++){
+      const seed=i*14.9+ci*509+17159,face=i%4,fa=ry+face*Math.PI/2;
+      const u=(rnd(seed)-0.5)*(half*2-0.12);
+      const tx=Math.cos(fa),tz=-Math.sin(fa),nx=Math.sin(fa),nz=Math.cos(fa);
+      wood.push({x:cx+tx*u+nx*(half+0.015),y:cy+(rnd(seed*5.3)-0.5)*(half*2-0.14),
+        z:cz+tz*u+nz*(half+0.015),ry:fa,
+        sx:0.3+rnd(seed*7)*0.75,sy:0.03+rnd(seed*11)*0.06,sz:0.02,
+        color:['#9c7c52','#7a5c3a','#b08c5e','#66502f'][i%4]});
+    }
+  });
+  for(let i=0;i<150;i++){ // دانه و ساییدگی مسیر سنگی موجود تا دروازه
+    const seed=i*12.9+18159;
+    stone.push({x:px(380)+(rnd(seed)-0.5)*3.35,y:1.935,
+      z:pz(280)+(rnd(seed*5.7)-0.5)*13.0,ry:rnd(seed*7)*Math.PI,
+      sx:0.12+rnd(seed*11)*0.5,sy:0.014,sz:0.08+rnd(seed*13)*0.3,
+      color:['#d8c9a2','#bfae86','#e6dab8','#a89772'][i%4]});
+  }
+  for(let i=0;i<50;i++){ // خزه و خاک لبه‌های مسیر موجود
+    const seed=i*22.3+19159,side=i%2?1:-1;
+    moss.push({x:px(380)+side*(1.55+rnd(seed)*0.3),y:1.9,
+      z:pz(280)+(rnd(seed*5.9)-0.5)*13.2,ry:rnd(seed*7)*Math.PI,
+      sx:0.1+rnd(seed*11)*0.35,sy:0.016,sz:0.07+rnd(seed*13)*0.22,
+      color:['#5a7a4a','#7a8a5a','#48663c','#97a06e'][i%4]});
+  }
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.95}),wood,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.85}),stone,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.7}),dark,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}),moss,false);
+  return {parts:wood.length+stone.length+dark.length+moss.length};
 }
 
 function buildFarm(){
