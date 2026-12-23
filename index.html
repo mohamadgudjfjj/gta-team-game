@@ -98,6 +98,11 @@ renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5)); // perf: سقف پی�
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+// perf3: نقشه سایه هر فریم رندر نشود؛ حلقه اصلی حداکثر ۲۰ بار/ثانیه
+// (حالت ضعیف ۱۰ بار) needsUpdate می‌دهد و خورشید فقط همان لحظه جابه‌جا
+// می‌شود تا سایه‌ها نسبت به نقشه قدیمی نلغزند.
+renderer.shadowMap.autoUpdate=false;
+renderer.shadowMap.needsUpdate=true;
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure=1.05;
@@ -13149,7 +13154,7 @@ function drawMinimap(){
 let last=performance.now(),camAngle=0;
 // perf: کیفیت تطبیقی — اگر FPS پایین بود پیکسل و در نهایت سایه کم می‌شود
 const perfLevels=[Math.min(devicePixelRatio||1,1.5),1.2,1.0,0.85,0.7];
-let perfLevel=0,perfFrames=0,perfTime=0,perfGood=0,perfCullT=0,mmT=0,blinkT=0;
+let perfLevel=0,perfFrames=0,perfTime=0,perfGood=0,perfCullT=0,mmT=0,blinkT=0,shadowT=-1e9;
 let lastSpeedTxt='',lastStarsTxt='';
 function perfAdapt(dt){
   perfFrames++; perfTime+=dt;
@@ -13164,7 +13169,7 @@ function perfAdapt(dt){
   }else if(fps>58&&perfLevel>0){
     if(++perfGood>=3){perfLevel--;perfGood=0;
       renderer.setPixelRatio(perfLevels[perfLevel]);
-      if(perfLevel<perfLevels.length-1)sun.castShadow=true;}
+      if(perfLevel<perfLevels.length-1){sun.castShadow=true;shadowT=-1e9;}}
   }else perfGood=0;
 }
 const camPos=new THREE.Vector3(px(car.x)-16,11,pz(car.y)+4);
@@ -13315,9 +13320,14 @@ function frame(now){
   camPos.lerp(target,Math.min(1,dt*4.5));
   camera.position.copy(camPos);
   camera.lookAt(px(car.x)+Math.cos(camAngle)*9,1.8,pz(car.y)+Math.sin(camAngle)*9);
-  // sun shadow follows player
-  sun.position.set(px(car.x)+70,95,pz(car.y)-45);
-  sun.target.position.set(px(car.x),0,pz(car.y));
+  // sun shadow follows player — perf3: فقط همراه به‌روزرسانی نقشه سایه
+  // (۲۰ بار/ثانیه، در سطح ضعیف ۱۰ بار) تا گذر سایه روی گوشی سبک شود
+  if(sun.castShadow&&now-shadowT>=(perfLevel>=2?100:50)){
+    shadowT=now;
+    sun.position.set(px(car.x)+70,95,pz(car.y)-45);
+    sun.target.position.set(px(car.x),0,pz(car.y));
+    renderer.shadowMap.needsUpdate=true;
+  }
   if(now-mmT>120){mmT=now;drawMinimap();} // perf: مینی‌مپ ۸ بار در ثانیه
   if(now-perfCullT>250){perfCullT=now; // perf: جزئیات ریز دور رندر نشوند
     const cx=camera.position.x,cz=camera.position.z;
