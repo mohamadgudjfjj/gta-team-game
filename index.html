@@ -1065,6 +1065,7 @@ buildEnvDetail103();
 buildEnvDetail104();
 buildEnvDetail105();
 buildEnvDetail106();
+buildEnvDetail107();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -8595,6 +8596,105 @@ function buildEnvDetail106(){
   instanced(new THREE.ConeGeometry(0.22,0.45,6),std,tufts,false);
   return {stopSigns:n,parts:collars.length+cracks.length+flanges.length+
     bolts.length+bands.length+chips.length+shadows.length+
+    grit.length+tufts.length};
+}
+
+// ✨ جزئیات ۱۰۷ محیط موجود: همان تیرهای برق موجود دو خیابان اصلی
+//    (buildStreetFurniture، ax=650/1950، چیز جدیدی اضافه نمی‌شود):
+//    کراس‌آرم چوبی و مقره‌های سرامیکی و سیم‌های آویزان بین همان تیرها،
+//    طوق بتنی و نوار هشدار و پله‌های بالا رفتن و سایه و شن پای تیر
+function buildEnvDetail107(){
+  const arms=[],insulators=[],wires=[],collars=[],bands=[],pegs=[],
+        shadows=[],grit=[],tufts=[];
+  let n=0;
+  [650,1950].forEach(ax=>{
+    // دو ردیف موجود: عمودی (x ثابت) و افقی (z ثابت)
+    const rows=[
+      {vert:true, fixed:ax+ROAD/2+16},
+      {vert:false,fixed:ax-ROAD/2-16}];
+    rows.forEach(row=>{
+      const pts=[];
+      for(let s2=120;s2<WORLD;s2+=190){
+        const X=row.vert?px(row.fixed):px(s2);
+        const Z=row.vert?pz(s2):pz(row.fixed);
+        pts.push({X,Z});
+        // کراس‌آرم عمود بر جهت ردیف، نزدیک سر تیر موجود (ارتفاع ۸٫۴)
+        arms.push({x:X,y:7.85,z:Z,ry:row.vert?0:Math.PI/2,
+          sx:2.7,sy:0.16,sz:0.18});
+        arms.push({x:X,y:7.15,z:Z,ry:row.vert?0:Math.PI/2,
+          sx:1.9,sy:0.13,sz:0.15});
+        // مقره‌های سرامیکی روی هر دو کراس‌آرم
+        [-1.15,0,1.15].forEach(o=>{
+          insulators.push({x:X+(row.vert?o:0),y:8.08,
+            z:Z+(row.vert?0:o),sx:1,sy:1,sz:1});
+        });
+        [-0.8,0.8].forEach(o=>{
+          insulators.push({x:X+(row.vert?o:0),y:7.36,
+            z:Z+(row.vert?0:o),sx:0.85,sy:0.85,sz:0.85});
+        });
+        collars.push({x:X,y:0.18,z:Z,sx:0.95,sy:0.36,sz:0.95,
+          color:n%2?'#9aa0a6':'#8b9299'});
+        bands.push({x:X,y:0.75,z:Z,sx:0.34,sy:0.3,sz:0.34,color:'#e8b81e'});
+        bands.push({x:X,y:0.52,z:Z,sx:0.35,sy:0.14,sz:0.35,color:'#22262c'});
+        bands.push({x:X,y:1.6,z:Z,sx:0.29,sy:0.13,sz:0.29,color:'#f4f6f8'});
+        // پله‌های فلزی بالا رفتن از تیر
+        for(let k=0;k<6;k++)pegs.push({
+          x:X+(k%2?0.16:-0.16),y:1.1+k*0.85,z:Z,
+          rz:Math.PI/2,sx:1,sy:1,sz:1});
+        shadows.push({x:X+0.35,y:0.055,z:Z+0.28,sx:2.1,sy:0.02,sz:2.1});
+        for(let k=0;k<6;k++){
+          const a=rnd(n*37+k*7)*6.28, r=0.6+rnd(n*19+k*11)*0.8;
+          grit.push({x:X+Math.cos(a)*r,y:0.075,z:Z+Math.sin(a)*r,
+            ry:rnd(k+n)*3.1,sx:0.12+rnd(k*3+n)*0.15,sy:0.05,sz:0.1,
+            color:['#9a8d76','#b0a186','#85765e'][k%3]});
+          if(k%2===0)tufts.push({x:X+Math.cos(a+1.1)*1.05,y:0.17,
+            z:Z+Math.sin(a+1.1)*1.05,ry:rnd(k*13+n)*3.1,
+            sx:0.65,sy:0.55+rnd(k*17+n)*0.4,sz:0.65,
+            color:['#4c7a34','#5c8a3a','#6a9a42'][k%3]});
+        }
+        n++;
+      }
+      // سیم‌های آویزان بین تیرهای پشت سر هم همان ردیف (سه سیم بالا)
+      for(let i=0;i<pts.length-1;i++){
+        [-1.15,0,1.15].forEach(o=>{
+          const a=pts[i], b=pts[i+1];
+          for(let k=0;k<6;k++){
+            const u0=k/6, u1=(k+1)/6, um=(u0+u1)/2;
+            const sag=Math.sin(um*Math.PI)*0.55;
+            wires.push({
+              x:(a.X+(b.X-a.X)*um)+(row.vert?o:0),
+              y:8.22-sag,
+              z:(a.Z+(b.Z-a.Z)*um)+(row.vert?0:o),
+              rx:row.vert?Math.PI/2:0, rz:row.vert?0:Math.PI/2,
+              sx:1,sy:Math.hypot(b.X-a.X,b.Z-a.Z)/6+0.06,sz:1});
+          }
+        });
+      }
+    });
+  });
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const std=new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.9});
+  instanced(new THREE.CylinderGeometry(0.5,0.5,1,16),
+    new THREE.MeshBasicMaterial({color:0x1a2028,transparent:true,
+      opacity:0.2}),shadows,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0x5a4630,
+    roughness:1}),arms,false);
+  instanced(new THREE.CylinderGeometry(0.09,0.13,0.3,8),
+    new THREE.MeshStandardMaterial({color:0x7fb8c9,roughness:0.25,
+      metalness:0.1}),insulators,false);
+  instanced(new THREE.CylinderGeometry(0.028,0.028,1,5),
+    new THREE.MeshBasicMaterial({color:0x22262c}),wires,false);
+  instanced(new THREE.CylinderGeometry(0.5,0.58,1,14),std,collars,false);
+  instanced(new THREE.CylinderGeometry(0.5,0.5,1,12),
+    new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.4,
+      emissive:0x333333,emissiveIntensity:0.35}),bands,false);
+  instanced(new THREE.CylinderGeometry(0.03,0.03,0.42,6),
+    new THREE.MeshStandardMaterial({color:0x39404a,roughness:0.5,
+      metalness:0.6}),pegs,false);
+  instanced(cBox,std,grit,false);
+  instanced(new THREE.ConeGeometry(0.22,0.45,6),std,tufts,false);
+  return {powerPoles:n,parts:arms.length+insulators.length+wires.length+
+    collars.length+bands.length+pegs.length+shadows.length+
     grit.length+tufts.length};
 }
 
