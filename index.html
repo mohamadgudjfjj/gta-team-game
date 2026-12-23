@@ -1066,6 +1066,7 @@ buildEnvDetail104();
 buildEnvDetail105();
 buildEnvDetail106();
 buildEnvDetail107();
+buildEnvDetail108();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -8696,6 +8697,88 @@ function buildEnvDetail107(){
   return {powerPoles:n,parts:arms.length+insulators.length+wires.length+
     collars.length+bands.length+pegs.length+shadows.length+
     grit.length+tufts.length};
+}
+
+// ✨ جزئیات ۱۰۸ محیط موجود: پای همان ۸ آسمان‌خراش مدل‌دار مرکز شهر
+//    شمال‌شرق (buildGLBLayer، bx=6..7 و by=0..1، چیز جدیدی اضافه
+//    نمی‌شود): سنگفرش قطعه‌قطعه محوطه پای هر برج با سایه‌های متناوب،
+//    قاب جدول و درزهای انبساط، پله و پادری ورودی رو به خیابان نزدیک‌تر،
+//    آب‌روی مشبک لبه محوطه، سایه نرم، شن‌ریزه و برگ و چمن لای درزها
+function buildEnvDetail108(){
+  const tiles=[],frames=[],joints=[],steps=[],mats=[],grates=[],
+        shadows=[],grit=[],leaves=[],tufts=[];
+  let n=0;
+  for(let bx=6;bx<8;bx++)for(let by=0;by<2;by++)for(let i=0;i<2;i++){
+    const gx=bx*BLOCK+(i?220:105), gy=by*BLOCK+(i?105:220);
+    const X=px(gx), Z=pz(gy), H=5.6; // نیم‌ضلع محوطه، داخل همان بلوک
+    shadows.push({x:X+0.55,y:0.045,z:Z+0.45,sx:H*2+1.1,sy:0.02,sz:H*2+1.1});
+    // سنگفرش ۴×۴ محوطه با دو سایه گرم متناوب
+    for(let a=0;a<4;a++)for(let b=0;b<4;b++)
+      tiles.push({x:X-H+(a+0.5)*(H*2/4),y:0.06,z:Z-H+(b+0.5)*(H*2/4),
+        sx:H*2/4-0.09,sy:0.05,sz:H*2/4-0.09,
+        color:(a+b+n)%2?'#a8adb4':'#9aa0a8'});
+    // قاب جدول دور محوطه
+    [[0,-H,H*2+0.3,0.3],[0,H,H*2+0.3,0.3],
+     [-H,0,0.3,H*2+0.3],[H,0,0.3,H*2+0.3]].forEach(([dx,dz,sx,sz])=>
+      frames.push({x:X+dx,y:0.1,z:Z+dz,sx,sy:0.16,sz}));
+    // درزهای انبساط روی سنگفرش
+    [-H/2,0,H/2].forEach(o=>{
+      joints.push({x:X+o,y:0.09,z:Z,sx:0.07,sy:0.02,sz:H*2-0.4});
+      joints.push({x:X,y:0.09,z:Z+o,sx:H*2-0.4,sy:0.02,sz:0.07});
+    });
+    // پله ورودی رو به خیابان عمودی نزدیک‌تر (غرب برای i=0، شرق برای i=1)
+    const sd=i?1:-1;
+    for(let k=0;k<3;k++)
+      steps.push({x:X+sd*(H-0.55-k*0.42),y:0.09+k*0.07,z:Z,
+        sx:0.42,sy:0.1+k*0.05,sz:3.4,
+        color:k%2?'#8b9299':'#9aa0a6'});
+    mats.push({x:X+sd*(H-1.95),y:0.1,z:Z,sx:0.85,sy:0.03,sz:2.6,
+      color:'#39404a'});
+    // نوار بازتابنده دو لبه پله ورودی
+    [-1.62,1.62].forEach(o=>
+      mats.push({x:X+sd*(H-0.55),y:0.17,z:Z+o,sx:0.4,sy:0.03,sz:0.16,
+        color:'#e8b81e'}));
+    // آب‌روی مشبک کنار جدول سمت خیابان: قاب تیره + میله‌های موازی
+    grates.push({x:X+sd*(H+0.02),y:0.09,z:Z+3.4,sx:0.34,sy:0.03,sz:1.7});
+    for(let k=0;k<6;k++)
+      joints.push({x:X+sd*(H+0.02),y:0.11,z:Z+3.4+(k-2.5)*0.26,
+        sx:0.3,sy:0.02,sz:0.09});
+    for(let k=0;k<10;k++){
+      const a=rnd(n*47+k*7)*6.28, r=H-0.4-rnd(n*19+k*11)*1.6;
+      grit.push({x:X+Math.cos(a)*r,y:0.1,z:Z+Math.sin(a)*r,
+        ry:rnd(k+n)*3.1,sx:0.12+rnd(k*3+n)*0.15,sy:0.05,sz:0.1,
+        color:['#9a8d76','#b0a186','#85765e'][k%3]});
+      if(k%2===0)leaves.push({x:X+Math.cos(a+0.9)*(r-0.5),y:0.1,
+        z:Z+Math.sin(a+0.9)*(r-0.5),ry:rnd(k*13+n)*3.1,
+        sx:0.3,sy:0.02,sz:0.2,
+        color:['#c98a3a','#a86a2e','#8a9a4a'][k%3]});
+      if(k%3===0)tufts.push({x:X+(k%2?H-0.25:-H+0.25),y:0.16,
+        z:Z-H+0.6+rnd(n*23+k*5)*(H*2-1.2),ry:rnd(k*17+n)*3.1,
+        sx:0.5,sy:0.45+rnd(k*7+n)*0.35,sz:0.5,
+        color:['#4c7a34','#5c8a3a','#6a9a42'][k%3]});
+    }
+    n++;
+  }
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const std=new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.95});
+  instanced(cBox,new THREE.MeshBasicMaterial({color:0x1a2028,
+    transparent:true,opacity:0.18}),shadows,false);
+  instanced(cBox,std,tiles,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0x7d848d,
+    roughness:1}),frames,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0x565e68,
+    roughness:1}),joints,false);
+  instanced(cBox,std,steps,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,
+    roughness:0.7}),mats,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0x2e343c,
+    roughness:0.6,metalness:0.4}),grates,false);
+  instanced(cBox,std,grit,false);
+  instanced(cBox,std,leaves,false);
+  instanced(new THREE.ConeGeometry(0.22,0.45,6),std,tufts,false);
+  return {towers:n,parts:tiles.length+frames.length+joints.length+
+    steps.length+mats.length+grates.length+shadows.length+
+    grit.length+leaves.length+tufts.length};
 }
 
 function buildFarm(){
