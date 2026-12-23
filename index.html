@@ -1067,6 +1067,7 @@ buildEnvDetail105();
 buildEnvDetail106();
 buildEnvDetail107();
 buildEnvDetail108();
+buildEnvDetail109();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -8779,6 +8780,70 @@ function buildEnvDetail108(){
   return {towers:n,parts:tiles.length+frames.length+joints.length+
     steps.length+mats.length+grates.length+shadows.length+
     grit.length+leaves.length+tufts.length};
+}
+
+// ✨ جزئیات ۱۰۹ محیط موجود: پای همان ۱۴ مخروط ترافیکی مدل‌دار موجود
+//    کنار خیابان مرکزی (buildGLBLayer، x=700+i*46 و y=1300+ROAD/2-18،
+//    چیز جدیدی اضافه نمی‌شود): صفحه پایه لاستیکی مربعی با لبه ساییده،
+//    سایه نرم، حلقه ساییدگی آسفالت و خط کشیدگی لاستیک، شن‌ریزه و
+//    تکه رنگ نارنجی ریخته و برگ خشک دور پایه هر مخروط
+function buildEnvDetail109(){
+  const bases=[],edges=[],shadows=[],scuffs=[],skids=[],grit=[],flecks=[],leaves=[];
+  let n=0;
+  for(let i=0;i<14;i++){
+    const gx=700+i*46, gy=1300+ROAD/2-18;
+    const X=px(gx), Z=pz(gy), ry=rnd(i*7+3)*0.5-0.25;
+    shadows.push({x:X+0.3,y:0.055,z:Z+0.24,sx:1.7,sy:0.02,sz:1.7});
+    bases.push({x:X,y:0.09,z:Z,ry,sx:0.95,sy:0.09,sz:0.95,
+      color:i%2?'#3a3f46':'#33383f'});
+    // لبه روشن ساییده چهار طرف صفحه پایه
+    [[0,-0.48,0.98,0.07],[0,0.48,0.98,0.07],
+     [-0.48,0,0.07,0.98],[0.48,0,0.07,0.98]].forEach(([dx,dz,sx,sz])=>{
+      const c=Math.cos(ry), s=Math.sin(ry);
+      edges.push({x:X+dx*c-dz*s,y:0.145,z:Z+dx*s+dz*c,ry,sx,sy:0.03,sz});
+    });
+    // حلقه ساییدگی آسفالت دور پایه (قطعه‌های کوتاه)
+    for(let k=0;k<8;k++){
+      const a=k/8*6.283+rnd(i*13+k)*0.3;
+      scuffs.push({x:X+Math.cos(a)*0.85,y:0.065,z:Z+Math.sin(a)*0.85,
+        ry:-a,sx:0.55,sy:0.02,sz:0.16,
+        color:k%2?'#565e68':'#6a727c'});
+    }
+    // خط کشیدگی تیره لاستیک کنار ردیف مخروط‌ها
+    skids.push({x:X+0.4,y:0.06,z:Z+1.35,ry:0.03,sx:3.6,sy:0.015,sz:0.3});
+    for(let k=0;k<7;k++){
+      const a=rnd(i*31+k*7)*6.28, r=0.75+rnd(i*17+k*11)*0.9;
+      grit.push({x:X+Math.cos(a)*r,y:0.075,z:Z+Math.sin(a)*r,
+        ry:rnd(k+i)*3.1,sx:0.1+rnd(k*3+i)*0.14,sy:0.05,sz:0.09,
+        color:['#9a8d76','#b0a186','#85765e'][k%3]});
+      if(k%2===0)flecks.push({x:X+Math.cos(a+0.8)*(r-0.25),y:0.08,
+        z:Z+Math.sin(a+0.8)*(r-0.25),ry:rnd(k*5+i)*3.1,
+        sx:0.22,sy:0.025,sz:0.14,
+        color:['#e8641e','#f4f6f8','#d6531a'][k%3]});
+      if(k%3===0)leaves.push({x:X+Math.cos(a+1.7)*1.25,y:0.075,
+        z:Z+Math.sin(a+1.7)*1.25,ry:rnd(k*13+i)*3.1,
+        sx:0.3,sy:0.02,sz:0.2,
+        color:['#c98a3a','#a86a2e','#8a9a4a'][k%3]});
+    }
+    n++;
+  }
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const std=new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.95});
+  instanced(new THREE.CylinderGeometry(0.5,0.5,1,18),
+    new THREE.MeshBasicMaterial({color:0x1a2028,transparent:true,
+      opacity:0.2}),shadows,false);
+  instanced(cBox,std,bases,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0x8b9299,
+    roughness:0.85}),edges,false);
+  instanced(cBox,std,scuffs,false);
+  instanced(cBox,new THREE.MeshBasicMaterial({color:0x22262c,
+    transparent:true,opacity:0.35}),skids,false);
+  instanced(cBox,std,grit,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,
+    roughness:0.6}),flecks,false);
+  instanced(cBox,std,leaves,false);
+  return {cones:n,parts:bases.length+edges.length+shadows.length+
+    scuffs.length+skids.length+grit.length+flecks.length+leaves.length};
 }
 
 function buildFarm(){
