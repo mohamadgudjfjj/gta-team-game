@@ -1068,6 +1068,7 @@ buildEnvDetail106();
 buildEnvDetail107();
 buildEnvDetail108();
 buildEnvDetail109();
+buildEnvDetail110();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -8844,6 +8845,61 @@ function buildEnvDetail109(){
   instanced(cBox,std,leaves,false);
   return {cones:n,parts:bases.length+edges.length+shadows.length+
     scuffs.length+skids.length+grit.length+flecks.length+leaves.length};
+}
+
+// ✨ جزئیات ۱۱۰ محیط موجود: همان ۴ ریسه پرچم جشن موجود روی خیابان‌های
+//    مرکزی نزدیک میدان (buildStreetDetail) — نخ آویزان بین پرچم‌ها، نوار
+//    دوخت بالای هر پرچم، نوار روشن وسط و نوک پایینی، سایه نرم روی آسفالت؛
+//    هیچ چیز جدیدی اضافه نمی‌شود.
+function buildEnvDetail110(){
+  const strings=[],hems=[],stripes=[],tips=[],shadows=[],flecks=[];
+  let n=0;
+  [[1300,975,1],[1300,1625,1],[975,1300,0],[1625,1300,0]].forEach(([cx,cy,vert],si)=>{
+    let prev=null;
+    for(let f=0;f<=16;f++){
+      const t=f/16, off=(t-0.5)*(ROAD+30), sag=Math.sin(t*Math.PI)*1.5;
+      const X=px(cx+(vert?off:0)), Z=pz(cy+(vert?0:off)), Y=6.4-sag;
+      const ry=vert?0:Math.PI/2;
+      // نخ بین بالای این پرچم و پرچم قبلی (قطعه باریک شیب‌دار)
+      if(prev){
+        const mx=(X+prev.x)/2, mz=(Z+prev.z)/2, my=(Y+prev.y)/2+0.55;
+        const len=Math.hypot(X-prev.x,Z-prev.z,Y-prev.y)+0.1;
+        const tilt=Math.atan2(Y-prev.y,Math.hypot(X-prev.x,Z-prev.z));
+        strings.push({x:mx,y:my,z:mz,ry,
+          rx:vert?0:tilt, rz:vert?-tilt:0,
+          sx:vert?len:0.035,sy:0.035,sz:vert?0.035:len});
+      }
+      prev={x:X,y:Y,z:Z};
+      // نوار دوخت تیره بالای پرچم و نوار روشن وسط آن
+      hems.push({x:X,y:Y+0.46,z:Z,ry,sx:0.87,sy:0.13,sz:0.075,
+        color:['#c2185b','#0097a7','#c49000','#5e35b1',
+               '#00a152','#e65100','#0277bd','#ad1457'][f%8]});
+      stripes.push({x:X,y:Y-0.05,z:Z,ry,sx:0.87,sy:0.16,sz:0.07});
+      // نوک مثلثی پایین پرچم (مربع چرخیده) هم‌رنگ خودش
+      tips.push({x:X,y:Y-0.62,z:Z,ry,rz:Math.PI/4,
+        sx:0.42,sy:0.42,sz:0.06,color:NEON[f%NEON.length]});
+      // سایه نرم پرچم روی آسفالت زیر آن
+      shadows.push({x:X+0.5,y:0.055,z:Z+0.4,ry,sx:0.95,sy:0.02,sz:1.15});
+      // برق ریز لبه پایینی پرچم
+      flecks.push({x:X,y:Y-0.38,z:Z,ry,sx:0.6,sy:0.05,sz:0.075});
+      n++;
+    }
+  });
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const std=new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.85,
+    side:THREE.DoubleSide});
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0x3a3f46,
+    roughness:0.7}),strings,false);
+  instanced(cBox,std,hems,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xf6f8fa,
+    roughness:0.8,side:THREE.DoubleSide}),stripes,false);
+  instanced(cBox,std,tips,false);
+  instanced(cBox,new THREE.MeshBasicMaterial({color:0x1a2028,
+    transparent:true,opacity:0.16}),shadows,false);
+  instanced(cBox,new THREE.MeshBasicMaterial({color:0xffffff,
+    transparent:true,opacity:0.35,side:THREE.DoubleSide}),flecks,false);
+  return {flags:n,parts:strings.length+hems.length+stripes.length+
+    tips.length+shadows.length+flecks.length};
 }
 
 function buildFarm(){
