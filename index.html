@@ -1064,6 +1064,7 @@ buildEnvDetail102();
 buildEnvDetail103();
 buildEnvDetail104();
 buildEnvDetail105();
+buildEnvDetail106();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -8523,6 +8524,78 @@ function buildEnvDetail105(){
   return {trafficLights:n,parts:collars.length+flanges.length+
     bolts.length+bands.length+panels.length+screws.length+
     trenches.length+shadows.length+grit.length+tufts.length};
+}
+
+// ✨ جزئیات ۱۰۶ محیط موجود: پای همان تابلوهای ایست مدل‌دار موجود
+//    چهارراه‌ها (buildGLBLayer، (cx*cy)%5===0، چیز جدیدی اضافه نمی‌شود):
+//    طوق بتنی ترک‌دار و فلنج و پیچ پایه، نوار هشدار و بازتابنده دور تیر،
+//    لکه‌های رنگ پریده و زنگ روی تیر، سایه و شن‌ریزه و چمن پای تابلو
+function buildEnvDetail106(){
+  const collars=[],cracks=[],flanges=[],bolts=[],bands=[],chips=[],
+        shadows=[],grit=[],tufts=[];
+  let n=0;
+  for(let cx=1;cx<8;cx++)for(let cy=1;cy<8;cy++){
+    if((cx*cy)%5!==0)continue;
+    const X=px(cx*BLOCK-ROAD/2-14), Z=pz(cy*BLOCK+ROAD/2+14);
+    shadows.push({x:X+0.24,y:0.055,z:Z+0.18,sx:1.5,sy:0.02,sz:1.5});
+    collars.push({x:X,y:0.17,z:Z,sx:0.85,sy:0.34,sz:0.85,
+      color:n%2?'#9aa0a6':'#8b9299'});
+    // ترک‌های ریز شعاعی روی سطح طوق بتنی
+    for(let k=0;k<5;k++){
+      const a=rnd(n*31+k*7)*6.28;
+      cracks.push({x:X+Math.cos(a)*0.2,y:0.345,z:Z+Math.sin(a)*0.2,
+        ry:-a,sx:0.34,sy:0.012,sz:0.03});
+    }
+    flanges.push({x:X,y:0.38,z:Z,sx:0.5,sy:0.09,sz:0.5});
+    [[-0.17,-0.17],[0.17,-0.17],[-0.17,0.17],[0.17,0.17]].forEach(([dx,dz])=>{
+      bolts.push({x:X+dx,y:0.46,z:Z+dz,sx:1,sy:1,sz:1});
+    });
+    // نوار هشدار زرد/مشکی پایین تیر و نوار بازتابنده سفید بالاتر
+    bands.push({x:X,y:0.68,z:Z,sx:0.24,sy:0.26,sz:0.24,color:'#e8b81e'});
+    bands.push({x:X,y:0.48,z:Z,sx:0.25,sy:0.12,sz:0.25,color:'#22262c'});
+    bands.push({x:X,y:1.45,z:Z,sx:0.21,sy:0.14,sz:0.21,color:'#f4f6f8'});
+    bands.push({x:X,y:2.05,z:Z,sx:0.2,sy:0.09,sz:0.2,color:'#c23a2e'});
+    // لکه‌های رنگ پریده و زنگ‌زدگی روی تنه تیر
+    for(let k=0;k<6;k++){
+      const a=rnd(n*43+k*11)*6.28, h=0.9+rnd(n*13+k*17)*1.7;
+      chips.push({x:X+Math.cos(a)*0.085,y:h,z:Z+Math.sin(a)*0.085,
+        ry:-a,sx:0.05+rnd(k+n)*0.05,sy:0.09+rnd(k*3+n)*0.14,sz:0.02,
+        color:['#8a5a3a','#6e4a30','#a8adb4'][k%3]});
+    }
+    for(let k=0;k<8;k++){
+      const a=rnd(n*53+k*7)*6.28, r=0.5+rnd(n*19+k*11)*0.65;
+      grit.push({x:X+Math.cos(a)*r,y:0.075,z:Z+Math.sin(a)*r,
+        ry:rnd(k+n*3)*3.1,sx:0.12+rnd(k*3+n)*0.15,sy:0.05,sz:0.1,
+        color:['#9a8d76','#b0a186','#85765e'][k%3]});
+      if(k%2===0)tufts.push({x:X+Math.cos(a+1.1)*0.9,y:0.17,
+        z:Z+Math.sin(a+1.1)*0.9,ry:rnd(k*13+n)*3.1,
+        sx:0.6,sy:0.55+rnd(k*17+n)*0.4,sz:0.6,
+        color:['#4c7a34','#5c8a3a','#6a9a42'][k%3]});
+    }
+    n++;
+  }
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const std=new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.9});
+  instanced(new THREE.CylinderGeometry(0.5,0.5,1,16),
+    new THREE.MeshBasicMaterial({color:0x1a2028,transparent:true,
+      opacity:0.22}),shadows,false);
+  instanced(new THREE.CylinderGeometry(0.5,0.58,1,14),std,collars,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0x565e68,
+    roughness:1}),cracks,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0x4a525c,
+    roughness:0.5,metalness:0.6}),flanges,false);
+  instanced(new THREE.CylinderGeometry(0.04,0.04,0.08,6),
+    new THREE.MeshStandardMaterial({color:0x2e343c,roughness:0.45,
+      metalness:0.7}),bolts,false);
+  instanced(new THREE.CylinderGeometry(0.5,0.5,1,12),
+    new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.4,
+      emissive:0x333333,emissiveIntensity:0.35}),bands,false);
+  instanced(cBox,std,chips,false);
+  instanced(cBox,std,grit,false);
+  instanced(new THREE.ConeGeometry(0.22,0.45,6),std,tufts,false);
+  return {stopSigns:n,parts:collars.length+cracks.length+flanges.length+
+    bolts.length+bands.length+chips.length+shadows.length+
+    grit.length+tufts.length};
 }
 
 function buildFarm(){
