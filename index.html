@@ -1090,6 +1090,7 @@ buildEnvDetail128();
 buildEnvDetail129();
 buildEnvDetail130();
 buildEnvDetail131();
+buildEnvDetail132();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -10461,6 +10462,67 @@ function buildEnvDetail131(){
   instanced(cBox,std,bank,false);
   return {parts:worn.length+grit.length+foam.length+depth.length+
     tufts.length+bank.length};
+}
+
+// جزئیات ۱۳۲: فقط بافت ریز همان مزرعه موجود شمال‌غرب (buildFarm؛
+// چیز جدیدی نیست): شیار و کلوخ خاک ردیف‌های کشت، جوانه روی نوارهای
+// موجود، کاه و لکه خاک مرطوب کرت شرقی، علف پای حصار جنوبی موجود
+function buildEnvDetail132(){
+  const furrows=[],clods=[],sprouts=[],straw=[],damp=[],weeds=[];
+  for(let r=0;r<10;r++){ // همان ۱۰ نوار کشت موجود
+    const y0=462+r*19;
+    for(let f=0;f<3;f++) // شیار طولی تیره روی همان نوار
+      furrows.push({x:px(245),y:0.082,z:pz(y0+2.5+f*3.5),
+        sx:27.5,sy:0.014,sz:0.14,color:r%2?'#4c6e34':'#a8892e'});
+    for(let i=0;i<46;i++){
+      const seed=r*977+i*31.7+132;
+      const x=112+rnd(seed)*266, y=y0+1.5+rnd(seed*3.1)*9;
+      if(i%2===0)sprouts.push({x:px(x),y:0.24,z:pz(y),ry:rnd(seed*5)*3.1,
+        rz:(rnd(seed*7)-0.5)*0.3,sx:0.34+rnd(seed*11)*0.3,
+        sy:0.4+rnd(seed*13)*0.34,sz:0.34+rnd(seed*17)*0.3,
+        color:r%2?['#4c9a3e','#5cab4a','#3e8a34'][i%3]
+                 :['#e8cc5e','#d8b84a','#f0d878'][i%3]});
+      if(i%3===1)clods.push({x:px(x),y:0.1,z:pz(y),ry:rnd(seed*19)*3.1,
+        sx:0.16+rnd(seed*23)*0.24,sy:0.1,sz:0.14+rnd(seed*29)*0.2,
+        color:['#5a4026','#6a4c2e','#4c3620','#7a5a38'][i%4]});
+    }
+  }
+  for(let i=0;i<900;i++){ // کرت شرقی موجود 405..610 × 455..650
+    const seed=i*27.3+1320;
+    const x=412+rnd(seed)*190, y=462+rnd(seed*3.3)*180;
+    if(i%3===0)straw.push({x:px(x),y:0.085,z:pz(y),ry:rnd(seed*5)*3.1,
+      sx:0.5+rnd(seed*7)*0.8,sy:0.02,sz:0.08,
+      color:['#e0c268','#d0ae50','#ecd080'][i%3]});
+    if(i%5===2)damp.push({x:px(x),y:0.08,z:pz(y),ry:rnd(seed*11)*3.1,
+      sx:0.8+rnd(seed*13)*1.5,sy:0.014,sz:0.55+rnd(seed*17)*1.0,
+      color:['#5d6e36','#4c5e2e','#6a7a40'][i%3]});
+    if(i%4===1)clods.push({x:px(x),y:0.1,z:pz(y),ry:rnd(seed*19)*3.1,
+      sx:0.15+rnd(seed*23)*0.22,sy:0.1,sz:0.13+rnd(seed*29)*0.18,
+      color:['#6a5a34','#5a4c2a','#7a6a40'][i%3]});
+  }
+  for(let x=102;x<606;x+=7){ // علف پای همان حصار جنوبی موجود
+    const seed=x*3.9+132;
+    weeds.push({x:px(x+rnd(seed)*5),y:0.2,z:pz(646+rnd(seed*3)*9),
+      ry:rnd(seed*5)*3.1,rz:(rnd(seed*7)-0.5)*0.35,
+      sx:0.36+rnd(seed*11)*0.3,sy:0.36+rnd(seed*13)*0.3,
+      sz:0.36+rnd(seed*17)*0.3,
+      color:['#3f7a3e','#4c8a46','#5a9a50'][x%3]});
+  }
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const std=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1});
+  instanced(cBox,std,furrows,false);
+  instanced(new THREE.SphereGeometry(0.5,7,5),std,clods,false);
+  const cone=new THREE.ConeGeometry(0.5,1,6);
+  const leaf=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,
+    flatShading:true});
+  instanced(cone,leaf,sprouts,false);
+  instanced(cBox,std,straw,false);
+  instanced(new THREE.CylinderGeometry(0.5,0.5,1,12),
+    new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.9,
+    transparent:true,opacity:0.55,depthWrite:false}),damp,false);
+  instanced(cone,leaf,weeds,false);
+  return {parts:furrows.length+clods.length+sprouts.length+straw.length+
+    damp.length+weeds.length};
 }
 
 function buildFarm(){
