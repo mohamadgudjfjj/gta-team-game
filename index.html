@@ -1087,6 +1087,7 @@ buildEnvDetail125();
 buildEnvDetail126();
 buildEnvDetail127();
 buildEnvDetail128();
+buildEnvDetail129();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -10261,6 +10262,85 @@ function buildEnvDetail128(){
     flatShading:true}),duneGrass,false);
   return {parts:ripples.length+wet.length+shells.length+pebbles.length+
     prints.length+duneGrass.length};
+}
+
+// جزئیات ۱۲۹: بافت ریز همان آسفالت و پیاده‌رو خیابان‌های مرکزی موجود
+// (افقی y=975/1300 و عمودی x=975/1300، دور میدان و نقطه شروع؛ چیز جدیدی نیست):
+// دانه‌بندی روشن/تیره آسفالت، نوار ساییده جای چرخ، درز قیر طولی،
+// درز انبساط و دانه‌بندی دال‌های پیاده‌رو و سایش لبه جدول همان خیابان‌ها
+function buildEnvDetail129(){
+  const grain=[],wheel=[],tar=[],joints=[],sideGrain=[],curbWear=[];
+  const roads=[975,1300];
+  const nearCross=s=>{const m=((s%BLOCK)+BLOCK)%BLOCK;
+    return m<72||m>BLOCK-72;}; // روی خط عابر/چهارراه موجود ننشيند
+  roads.forEach((c,ri)=>{
+    for(let i=0;i<900;i++){
+      const seed=i*19.7+129+ri*7717;
+      const along=660+rnd(seed)*1280;          // 660..1940 همان بخش مرکزی
+      const off=(rnd(seed*3.1)-0.5)*(ROAD-14); // داخل همان آسفالت موجود
+      if(Math.abs(off)<5||nearCross(along))continue; // خط‌چین وسط دست نخورد
+      const horiz=ri===0||i%2===0;
+      const x=horiz?along:c+off, y=horiz?c+off:along;
+      if(i%3!==2)grain.push({x:px(x),y:0.058,z:pz(y),
+        ry:rnd(seed*5)*3.1,sx:0.16+rnd(seed*7)*0.3,sy:0.015,
+        sz:0.12+rnd(seed*11)*0.24,
+        color:['#5a6068','#6a7078','#454b52','#7a8088'][i%4]});
+      if(i%7===3){ // نوار تیره ساییده جای چرخ در همان باند موجود
+        const lane=(i%14<7?-1:1)*(ROAD/4)+(rnd(seed*13)-0.5)*7;
+        const wx=horiz?along:c+lane, wy=horiz?c+lane:along;
+        wheel.push({x:px(wx),y:0.055,z:pz(wy),ry:horiz?0:Math.PI/2,
+          sx:2.6+rnd(seed*17)*3.2,sy:0.012,sz:0.85+rnd(seed*19)*0.5,
+          color:i%2?'#3c4249':'#42484f'});
+      }
+      if(i%11===5){ // درز قیر باریک طولی روی همان آسفالت
+        const lane=(rnd(seed*23)-0.5)*(ROAD-30);
+        if(Math.abs(lane)>7){
+          const tx=horiz?along:c+lane, ty=horiz?c+lane:along;
+          tar.push({x:px(tx),y:0.06,z:pz(ty),
+            ry:(horiz?0:Math.PI/2)+(rnd(seed*29)-0.5)*0.12,
+            sx:1.8+rnd(seed*31)*2.6,sy:0.014,sz:0.09,
+            color:'#2e3339'});
+        }
+      }
+    }
+    // پیاده‌روی ۹ واحدی دو طرف همان خیابان: درز دال + دانه + سایش جدول
+    [-1,1].forEach(sd=>{
+      for(let s=672;s<1940;s+=36){
+        if(nearCross(s))continue;
+        const off=sd*(ROAD/2+4.5);
+        joints.push({x:px(s),y:0.052,z:pz(c+off),sx:0.09,sy:0.014,sz:0.86,
+          color:'#8a8f96'});
+        joints.push({x:px(c+off),y:0.052,z:pz(s),sx:0.86,sy:0.014,sz:0.09,
+          color:'#8a8f96'});
+        const seed=s*3.7+129+sd*13+c;
+        for(let k=0;k<3;k++){
+          const a=s+rnd(seed+k*7)*32, o=sd*(ROAD/2+1.5+rnd(seed+k*11)*6);
+          sideGrain.push({x:px(a),y:0.05,z:pz(c+o),ry:rnd(seed+k)*3.1,
+            sx:0.14+rnd(seed+k*13)*0.22,sy:0.012,sz:0.11+rnd(seed+k*17)*0.18,
+            color:['#b8bcc0','#a6abb2','#c6c9cc'][k%3]});
+          sideGrain.push({x:px(c+o),y:0.05,z:pz(a),ry:rnd(seed+k*19)*3.1,
+            sx:0.14+rnd(seed+k*23)*0.22,sy:0.012,sz:0.11+rnd(seed+k*29)*0.18,
+            color:['#b8bcc0','#a6abb2','#c6c9cc'][(k+1)%3]});
+        }
+        curbWear.push({x:px(s+18),y:0.056,z:pz(c+sd*(ROAD/2-0.6)),
+          sx:2.2+rnd(seed*31)*2.4,sy:0.014,sz:0.16,color:'#9aa0a6'});
+        curbWear.push({x:px(c+sd*(ROAD/2-0.6)),y:0.056,z:pz(s+18),
+          sx:0.16,sy:0.014,sz:2.2+rnd(seed*37)*2.4,color:'#9aa0a6'});
+      }
+    });
+  });
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const std=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1});
+  instanced(cBox,std,grain,false);
+  instanced(new THREE.CylinderGeometry(0.5,0.5,1,12),
+    new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.95,
+    transparent:true,opacity:0.55,depthWrite:false}),wheel,false);
+  instanced(cBox,std,tar,false);
+  instanced(cBox,std,joints,false);
+  instanced(cBox,std,sideGrain,false);
+  instanced(cBox,std,curbWear,false);
+  return {parts:grain.length+wheel.length+tar.length+joints.length+
+    sideGrain.length+curbWear.length};
 }
 
 function buildFarm(){
