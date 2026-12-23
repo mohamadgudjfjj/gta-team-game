@@ -1093,6 +1093,7 @@ buildEnvDetail131();
 buildEnvDetail132();
 buildEnvDetail133();
 buildEnvDetail134();
+buildEnvDetail135();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -10658,6 +10659,52 @@ function buildEnvDetail134(){
     flatShading:true}),tufts,false);
   return {parts:flow.length+sparkle.length+shallow.length+
     pebbles.length+tufts.length};
+}
+
+
+// ✨ جزئیات ۱۳۵ محیط موجود: همان نوارهای سفید خط‌کشی عابر چهارراه‌های
+//    خیابان‌های مرکزی (cx یا cy برابر ۴، جای‌گذاری buildGroundAndRoads) —
+//    لکه ساییدگی تیره، برق بازتابنده روشن و شن‌ریزه پای نوارها؛ چیز جدیدی نیست
+function buildEnvDetail135(){
+  const worn=[],sparkle=[],grit=[];
+  const stripes=[];
+  for(let cx=0;cx<=WORLD/BLOCK;cx++)for(let cy=0;cy<=WORLD/BLOCK;cy++){
+    if(cx!==4&&cy!==4)continue; // فقط چهارراه‌های دو خیابان مرکزی موجود
+    for(let z=-3;z<=3;z++){
+      stripes.push({x:px(cx*BLOCK+z*13),z:pz(cy*BLOCK-ROAD/2-10),sx:0.8,sz:1.15});
+      stripes.push({x:px(cx*BLOCK+z*13),z:pz(cy*BLOCK+ROAD/2+10),sx:0.8,sz:1.15});
+      stripes.push({x:px(cx*BLOCK-ROAD/2-10),z:pz(cy*BLOCK+z*13),sx:1.15,sz:0.8});
+      stripes.push({x:px(cx*BLOCK+ROAD/2+10),z:pz(cy*BLOCK+z*13),sx:1.15,sz:0.8});
+    }
+  }
+  stripes.forEach((st,i)=>{
+    const seed=i*17.3+135;
+    // لکه ساییدگی روی همان نوار سفید موجود
+    worn.push({x:st.x+(rnd(seed)-0.5)*st.sx*0.55,y:0.085,
+      z:st.z+(rnd(seed*3.1)-0.5)*st.sz*0.55,ry:rnd(seed*5)*3.1,
+      sx:0.22+rnd(seed*7)*0.3,sy:0.012,sz:0.16+rnd(seed*11)*0.24,
+      color:['#5a5e63','#6e7278','#4c5056'][i%3]});
+    // برق بازتابنده ریز روی همان رنگ سفید نوار
+    sparkle.push({x:st.x+(rnd(seed*13)-0.5)*st.sx*0.7,y:0.09,
+      z:st.z+(rnd(seed*17)-0.5)*st.sz*0.7,ry:rnd(seed*19)*3.1,
+      sx:0.14+rnd(seed*23)*0.2,sy:0.012,sz:0.05+rnd(seed*29)*0.06,
+      color:i%4?'#ffffff':'#eef4ff'});
+    // شن‌ریزه چسبیده به لبه همان نوار، روی آسفالت موجود
+    const side=i%2?1:-1, sc=0.06+rnd(seed*31)*0.09;
+    grit.push({x:st.x+side*(st.sx/2+0.08+rnd(seed*37)*0.14),y:0.075,
+      z:st.z+(rnd(seed*41)-0.5)*st.sz,ry:rnd(seed*43)*3.1,
+      sx:sc,sy:sc*0.55,sz:sc*0.8,
+      color:['#9aa0a4','#7e858c','#b4b8ba'][i%3]});
+  });
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,
+    roughness:0.95,transparent:true,opacity:0.5,depthWrite:false}),worn,false);
+  instanced(cBox,new THREE.MeshBasicMaterial({color:0xffffff,
+    transparent:true,opacity:0.8,depthWrite:false}),sparkle,false);
+  instanced(new THREE.DodecahedronGeometry(0.5,0),
+    new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,
+    flatShading:true}),grit,false);
+  return {parts:worn.length+sparkle.length+grit.length};
 }
 
 function buildFarm(){
