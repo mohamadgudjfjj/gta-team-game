@@ -1070,6 +1070,7 @@ buildEnvDetail108();
 buildEnvDetail109();
 buildEnvDetail110();
 buildEnvDetail111();
+buildEnvDetail112();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -9016,6 +9017,67 @@ function buildEnvDetail111(){
   return {parts:joints.length+bands.length+streaks.length+algae.length+
     collars.length+flutes.length+goldBands.length+sparkle.length+
     wet.length+drops.length};
+}
+
+function buildEnvDetail112(){
+  // لبه داخلی همان حوض فواره میدان مرکزی: سنگ‌های لبه (کوپینگ) قطعه‌قطعه
+  // روی حلقه بالای دیواره، بندکشی بین آن‌ها، حلقه خیس کنار آب، کف و برق
+  // لبه آب و حلقه کف دور پای ستون میانی داخل آب؛ چیز جدیدی اضافه نمی‌شود
+  const coping=[],joints=[],wetEdge=[],foam=[],sparkle=[],pillarFoam=[];
+  const cx=px(1300), cz=pz(1300);
+  // سنگ‌های لبه روی حلقه بالای دیواره حوض (شعاع ۵٫۶ در ارتفاع ۱٫۰۵)
+  for(let i=0;i<36;i++){
+    const a=i/36*Math.PI*2;
+    coping.push({x:cx+Math.cos(a)*5.42,y:1.09,z:cz+Math.sin(a)*5.42,ry:-a,
+      sx:0.42,sy:0.09,sz:0.9,
+      color:i%2?'#c9ced6':'#dde1e8'});
+    const aj=a+Math.PI/36;
+    joints.push({x:cx+Math.cos(aj)*5.42,y:1.1,z:cz+Math.sin(aj)*5.42,ry:-aj,
+      sx:0.44,sy:0.1,sz:0.05});
+  }
+  // حلقه خیس تیره روی لبه داخلی، چسبیده به سطح آب موجود (شعاع ۵٫۲)
+  for(let i=0;i<44;i++){
+    const seed=i*11.37+3.9;
+    if(rnd(seed)<0.2)continue;
+    const a=i/44*Math.PI*2+(rnd(seed*1.3)-0.5)*0.06;
+    wetEdge.push({x:cx+Math.cos(a)*5.24,y:1.075,z:cz+Math.sin(a)*5.24,ry:-a,
+      sx:0.2,sy:0.03,sz:0.55+rnd(seed*2.1)*0.35});
+  }
+  // کف سفید لبه آب و برق سطح نزدیک دیواره داخلی حوض
+  for(let i=0;i<120;i++){
+    const seed=i*17.53+5.2, a=rnd(seed)*Math.PI*2;
+    const r=4.85+rnd(seed*1.7)*0.3;
+    foam.push({x:cx+Math.cos(a)*r,y:1.075,z:cz+Math.sin(a)*r,
+      ry:rnd(seed*2.9)*3,sx:0.14+rnd(seed*3.7)*0.22,sy:0.02,sz:0.08});
+  }
+  for(let i=0;i<70;i++){
+    const seed=i*23.91+8.4, a=rnd(seed)*Math.PI*2;
+    const r=4.4+rnd(seed*1.9)*0.65;
+    sparkle.push({x:cx+Math.cos(a)*r,y:1.08,z:cz+Math.sin(a)*r,
+      ry:rnd(seed*2.7)*3,sx:0.12+rnd(seed*3.9)*0.18,sy:0.015,sz:0.06});
+  }
+  // حلقه کف و موج ریز دور پای همان ستون میانی داخل آب
+  for(let i=0;i<48;i++){
+    const seed=i*13.71+1.8, a=i/48*Math.PI*2+(rnd(seed)-0.5)*0.1;
+    const r=0.78+rnd(seed*1.7)*0.28;
+    pillarFoam.push({x:cx+Math.cos(a)*r,y:1.075,z:cz+Math.sin(a)*r,ry:-a,
+      sx:0.16+rnd(seed*2.3)*0.14,sy:0.02,sz:0.1+rnd(seed*3.1)*0.12});
+  }
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const std=new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.9});
+  instanced(cBox,std,coping,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0x7c838e,
+    roughness:0.95}),joints,false);
+  instanced(cBox,new THREE.MeshBasicMaterial({color:0x2e4a5a,
+    transparent:true,opacity:0.45}),wetEdge,false);
+  instanced(cBox,new THREE.MeshBasicMaterial({color:0xf4fbff,
+    transparent:true,opacity:0.8}),foam,false);
+  instanced(cBox,new THREE.MeshBasicMaterial({color:0xfff6d8,
+    transparent:true,opacity:0.75}),sparkle,false);
+  instanced(cBox,new THREE.MeshBasicMaterial({color:0xeaf7ff,
+    transparent:true,opacity:0.85}),pillarFoam,false);
+  return {parts:coping.length+joints.length+wetEdge.length+foam.length+
+    sparkle.length+pillarFoam.length};
 }
 
 function buildFarm(){
