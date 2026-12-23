@@ -1091,6 +1091,7 @@ buildEnvDetail129();
 buildEnvDetail130();
 buildEnvDetail131();
 buildEnvDetail132();
+buildEnvDetail133();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -10523,6 +10524,67 @@ function buildEnvDetail132(){
   instanced(cone,leaf,weeds,false);
   return {parts:furrows.length+clods.length+sprouts.length+straw.length+
     damp.length+weeds.length};
+}
+
+// جزئیات ۱۳۳: فقط بافت ریز سطح همان دریاچه موجود پارک جنوب‌غرب
+// (buildWaterFeatures: مرکز پد 350,2250، بیضی شعاع جهانی 18.75×12.75،
+// چیز جدیدی نیست): موجک‌های ریز هم‌مرکز، برق نور، لکه کم‌عمق شنی
+// نزدیک لبه، سایه نرم عمق و کف ریز چسبیده به ساحل همان دریاچه
+function buildEnvDetail133(){
+  const ripples=[],sparkle=[],shallow=[],deep=[],foam=[];
+  const cx=px(350),cz=pz(2250),rx=18.75,rz=12.75;
+  for(let i=0;i<420;i++){ // موجک ریز روی همان سطح آب موجود
+    const seed=i*23.7+133;
+    const a=rnd(seed)*Math.PI*2, f=Math.sqrt(rnd(seed*3.1))*0.92;
+    const x=cx+Math.cos(a)*rx*f, z=cz+Math.sin(a)*rz*f;
+    ripples.push({x,y:0.155,z,ry:-a+Math.PI/2+(rnd(seed*5)-0.5)*0.5,
+      sx:0.5+rnd(seed*7)*1.3,sy:0.012,sz:0.07+rnd(seed*11)*0.06,
+      color:i%3?'#bfe4f2':'#8fc8e4'});
+  }
+  for(let i=0;i<260;i++){ // برق نور روی همان آب
+    const seed=i*31.3+1330;
+    const a=rnd(seed)*Math.PI*2, f=Math.sqrt(rnd(seed*3.7))*0.88;
+    sparkle.push({x:cx+Math.cos(a)*rx*f,y:0.16,z:cz+Math.sin(a)*rz*f,
+      ry:rnd(seed*5)*3.1,sx:0.16+rnd(seed*7)*0.34,sy:0.012,
+      sz:0.05+rnd(seed*11)*0.05,color:i%4?'#ffffff':'#dff4ff'});
+  }
+  for(let i=0;i<150;i++){ // لکه کم‌عمق شنی نزدیک لبه داخلی همان دریاچه
+    const seed=i*17.9+2660;
+    const a=rnd(seed)*Math.PI*2, f=0.8+rnd(seed*3.3)*0.16;
+    shallow.push({x:cx+Math.cos(a)*rx*f,y:0.148,z:cz+Math.sin(a)*rz*f,
+      ry:-a+Math.PI/2,sx:0.8+rnd(seed*7)*1.6,sy:0.012,
+      sz:0.4+rnd(seed*11)*0.7,
+      color:['#7fb8c8','#93c4cc','#6eaac0'][i%3]});
+  }
+  for(let i=0;i<90;i++){ // سایه عمق در میانه همان دریاچه
+    const seed=i*41.1+3990;
+    const a=rnd(seed)*Math.PI*2, f=Math.sqrt(rnd(seed*3.9))*0.55;
+    deep.push({x:cx+Math.cos(a)*rx*f,y:0.146,z:cz+Math.sin(a)*rz*f,
+      ry:rnd(seed*5)*3.1,sx:1.0+rnd(seed*7)*2.0,sy:0.012,
+      sz:0.6+rnd(seed*11)*1.0,color:i%2?'#1c5a84':'#256a96'});
+  }
+  for(let i=0;i<180;i++){ // کف ریز چسبیده به همان ساحل بیضوی
+    const seed=i*13.7+5320;
+    const a=(i/180)*Math.PI*2+(rnd(seed)-0.5)*0.02, f=0.965+rnd(seed*3)*0.025;
+    foam.push({x:cx+Math.cos(a)*rx*f,y:0.158,z:cz+Math.sin(a)*rz*f,
+      ry:-a+Math.PI/2,sx:0.35+rnd(seed*7)*0.6,sy:0.014,sz:0.09,
+      color:i%3?'#f4fbff':'#dceef6'});
+  }
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const std=new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.6});
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,
+    roughness:0.35,transparent:true,opacity:0.5,depthWrite:false}),ripples,false);
+  instanced(cBox,new THREE.MeshBasicMaterial({color:0xffffff,
+    transparent:true,opacity:0.75,depthWrite:false}),sparkle,false);
+  instanced(new THREE.CylinderGeometry(0.5,0.5,1,12),
+    new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.8,
+    transparent:true,opacity:0.45,depthWrite:false}),shallow,false);
+  instanced(new THREE.CylinderGeometry(0.5,0.5,1,12),
+    new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.8,
+    transparent:true,opacity:0.4,depthWrite:false}),deep,false);
+  instanced(cBox,std,foam,false);
+  return {parts:ripples.length+sparkle.length+shallow.length+
+    deep.length+foam.length};
 }
 
 function buildFarm(){
