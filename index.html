@@ -1096,6 +1096,7 @@ buildEnvDetail134();
 buildEnvDetail135();
 buildEnvDetail136();
 buildEnvDetail137();
+buildEnvDetail138();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -10836,6 +10837,59 @@ function buildEnvDetail137(){
     roughness:1,transparent:true,opacity:0.85,depthWrite:false}),leaves,false);
   return {parts:grain.length+wear.length+pebbles.length+
     tufts.length+leaves.length};
+}
+
+// جزئیات ۱۳۸: فقط سطح عرشه همان سه پل موجود روی رود (buildWaterFeatures؛
+// عرشه ۲۱×۱۰٫۵ در px(1787) و pz(325/975/1625)، رویه در ارتفاع ۱٫۱۰) —
+// دانه‌بندی بتن، سایش جای چرخ در راستای گذر، نم و شن‌ریزه کنار نرده‌ها و
+// لکه روشن سایش وسط عرشه؛ هیچ پل یا چیز جدیدی اضافه نمی‌شود
+function buildEnvDetail138(){
+  const grain=[],wear=[],damp=[],grit=[];
+  const bridges=[325,975,1625];
+  for(let b=0;b<3;b++){
+    const cx=px(1787), cz=pz(bridges[b]);
+    for(let i=0;i<170;i++){ // دانه‌بندی ریز بتن روی همان عرشه
+      const seed=b*1000+i*13.7+138;
+      grain.push({x:cx+(rnd(seed)-0.5)*20.2,y:1.115,
+        z:cz+(rnd(seed*3.1)-0.5)*9.6,ry:rnd(seed*7)*3.1,
+        sx:0.13+rnd(seed*11)*0.28,sy:0.012,sz:0.09+rnd(seed*13)*0.18,
+        color:['#9aa0a8','#848b94','#b0b6be','#767e88'][i%4]});
+    }
+    for(let i=0;i<90;i++){ // سایش تیره جای چرخ، هم‌جهت با گذر از پل
+      const seed=b*2000+i*19.3+2760;
+      const lane=(i%4<2?-1:1)*(1.5+rnd(seed*5)*1.6);
+      wear.push({x:cx+(rnd(seed)-0.5)*19.6,y:1.12,z:cz+lane,
+        ry:Math.PI/2+(rnd(seed*7)-0.5)*0.05,
+        sx:0.32+rnd(seed*11)*0.22,sy:0.012,sz:0.9+rnd(seed*13)*1.7,
+        color:i%3?'#5c626a':'#6a7078'});
+    }
+    for(let i=0;i<70;i++){ // نم تیره چسبیده به پای نرده‌های همان پل
+      const seed=b*3000+i*23.9+4140, side=i%2?1:-1;
+      damp.push({x:cx+(rnd(seed)-0.5)*20.4,y:1.118,
+        z:cz+side*(4.35+rnd(seed*3.7)*0.45),ry:Math.PI/2,
+        sx:0.22+rnd(seed*11)*0.3,sy:0.012,sz:0.7+rnd(seed*13)*1.3,
+        color:i%3?'#4e5a58':'#5c6a64'});
+    }
+    for(let i=0;i<60;i++){ // شن‌ریزه و خرده‌سنگ کنار لبه همان عرشه
+      const seed=b*4000+i*29.3+5520, side=i%2?1:-1;
+      const sc=0.06+rnd(seed*7)*0.11;
+      grit.push({x:cx+(rnd(seed)-0.5)*20.4,y:1.13,
+        z:cz+side*(4.15+rnd(seed*3.7)*0.7),ry:rnd(seed*11)*3.1,
+        sx:sc,sy:sc*0.55,sz:sc*0.8,
+        color:['#a8adb4','#8a9098','#c0c4ca','#98907c'][i%4]});
+    }
+  }
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,
+    roughness:1,transparent:true,opacity:0.55,depthWrite:false}),grain,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,
+    roughness:0.85,transparent:true,opacity:0.5,depthWrite:false}),wear,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,
+    roughness:0.6,transparent:true,opacity:0.45,depthWrite:false}),damp,false);
+  instanced(new THREE.DodecahedronGeometry(0.5,0),
+    new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,
+    flatShading:true}),grit,false);
+  return {parts:grain.length+wear.length+damp.length+grit.length};
 }
 
 function buildFarm(){
