@@ -1097,6 +1097,7 @@ buildEnvDetail135();
 buildEnvDetail136();
 buildEnvDetail137();
 buildEnvDetail138();
+buildEnvDetail139();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -10884,6 +10885,63 @@ function buildEnvDetail138(){
     roughness:1,transparent:true,opacity:0.55,depthWrite:false}),grain,false);
   instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,
     roughness:0.85,transparent:true,opacity:0.5,depthWrite:false}),wear,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,
+    roughness:0.6,transparent:true,opacity:0.45,depthWrite:false}),damp,false);
+  instanced(new THREE.DodecahedronGeometry(0.5,0),
+    new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,
+    flatShading:true}),grit,false);
+  return {parts:grain.length+wear.length+damp.length+grit.length};
+}
+
+
+function buildEnvDetail139(){
+  // همان زمین بتنی موجود مرکز شهر شمال‌شرق (1850..2600 ، 0..800):
+  // دانه‌بندی بتن، سایش، نم کنار جدول و شن‌ریزه؛ بدون چیز جدید
+  const grain=[],wear=[],damp=[],grit=[];
+  const onRoad=v=>{const m=((v%325)+325)%325;return m<64||m>261;};
+  let placed=0;
+  for(let i=0;i<2600&&placed<520;i++){ // دانه‌بندی ریز بتن همان زمین
+    const seed=i*13.7+139, x=1870+rnd(seed)*710, y=20+rnd(seed*3.1)*760;
+    if(onRoad(x)||onRoad(y))continue; placed++;
+    grain.push({x:px(x),y:0.042,z:pz(y),ry:rnd(seed*7)*3.1,
+      sx:0.14+rnd(seed*11)*0.3,sy:0.012,sz:0.1+rnd(seed*13)*0.2,
+      color:['#9aa0a8','#7e858e','#aeb4bc','#8b9096'][i%4]});
+  }
+  placed=0;
+  for(let i=0;i<1400&&placed<240;i++){ // سایش روشن/تیره رفت‌وآمد روی همان بتن
+    const seed=i*19.3+2780, x=1880+rnd(seed)*690, y=30+rnd(seed*3.7)*740;
+    if(onRoad(x)||onRoad(y))continue; placed++;
+    wear.push({x:px(x),y:0.045,z:pz(y),ry:rnd(seed*7)*3.1,
+      sx:0.35+rnd(seed*11)*0.55,sy:0.012,sz:0.22+rnd(seed*13)*0.4,
+      color:i%3?'#6e747c':'#b8bec6'});
+  }
+  placed=0;
+  for(let i=0;i<1200&&placed<200;i++){ // نم تیره چسبیده به لبه پیاده‌روهای همان مرکز شهر
+    const seed=i*23.9+4170;
+    const vert=i%2===0, c=[1950,2275][i%2===0?(i>>1)%2:0];
+    const along=30+rnd(seed)*740, off=(rnd(seed*5)>0.5?1:-1)*(58+rnd(seed*7)*14);
+    const x=vert?c+off:1870+rnd(seed*3.1)*710;
+    const y=vert?along:[0,325,650][(i>>1)%3]+off;
+    if(x<1860||x>2590||y<12||y>790)continue;
+    if(vert?onRoad(y):onRoad(x))continue; placed++;
+    damp.push({x:px(x),y:0.044,z:pz(y),ry:vert?0:Math.PI/2,
+      sx:0.24+rnd(seed*11)*0.3,sy:0.012,sz:0.8+rnd(seed*13)*1.4,
+      color:i%3?'#565e5a':'#646e68'});
+  }
+  placed=0;
+  for(let i=0;i<900&&placed<170;i++){ // شن‌ریزه روی همان زمین مرکز شهر
+    const seed=i*29.3+5560, x=1870+rnd(seed)*710, y=20+rnd(seed*3.1)*760;
+    if(onRoad(x)||onRoad(y))continue; placed++;
+    const sc=0.06+rnd(seed*7)*0.11;
+    grit.push({x:px(x),y:0.055,z:pz(y),ry:rnd(seed*11)*3.1,
+      sx:sc,sy:sc*0.55,sz:sc*0.8,
+      color:['#a8adb4','#8a9098','#c0c4ca','#98907c'][i%4]});
+  }
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,
+    roughness:1,transparent:true,opacity:0.55,depthWrite:false}),grain,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,
+    roughness:0.85,transparent:true,opacity:0.45,depthWrite:false}),wear,false);
   instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,
     roughness:0.6,transparent:true,opacity:0.45,depthWrite:false}),damp,false);
   instanced(new THREE.DodecahedronGeometry(0.5,0),
