@@ -1092,6 +1092,7 @@ buildEnvDetail130();
 buildEnvDetail131();
 buildEnvDetail132();
 buildEnvDetail133();
+buildEnvDetail134();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -10585,6 +10586,78 @@ function buildEnvDetail133(){
   instanced(cBox,std,foam,false);
   return {parts:ripples.length+sparkle.length+shallow.length+
     deep.length+foam.length};
+}
+
+// ✨ جزئیات ۱۳۴ محیط موجود: سطح و کناره همان رودخانه موجود
+//    (buildWaterFeatures) — رگه جریان، برق نور، لبه کم‌عمق، سنگریزه و
+//    علف کناره؛ بدون چیز جدید، دور از همان سه پل موجود
+function buildEnvDetail134(){
+  const flow=[],sparkle=[],shallow=[],pebbles=[],tufts=[];
+  const nearBridge=y=>[325,975,1625].some(b=>Math.abs(y-b)<62);
+  const riverAt=t=>({x:1787+Math.sin(t*Math.PI*2.2)*55,y:t*2240,
+    dx:55*Math.cos(t*Math.PI*2.2)*Math.PI*2.2,dy:2240});
+  for(let i=0;i<380;i++){ // رگه جریان هم‌جهت با مسیر همان رود
+    const seed=i*19.7+134, t=rnd(seed), r=riverAt(t);
+    if(nearBridge(r.y))continue;
+    const off=(rnd(seed*3.1)-0.5)*46;
+    flow.push({x:px(r.x+off),y:0.145,z:pz(r.y+(rnd(seed*5)-0.5)*30),
+      ry:-Math.atan2(r.dy,r.dx)+(rnd(seed*7)-0.5)*0.16,
+      sx:0.9+rnd(seed*11)*1.8,sy:0.012,sz:0.07+rnd(seed*13)*0.07,
+      color:i%3?'#cfeaf6':'#9fd0e8'});
+  }
+  for(let i=0;i<220;i++){ // برق نور روی همان آب رود
+    const seed=i*27.3+1340, r=riverAt(rnd(seed));
+    if(nearBridge(r.y))continue;
+    sparkle.push({x:px(r.x+(rnd(seed*3.7)-0.5)*50),y:0.152,
+      z:pz(r.y+(rnd(seed*5)-0.5)*36),ry:rnd(seed*7)*3.1,
+      sx:0.16+rnd(seed*11)*0.34,sy:0.012,sz:0.05+rnd(seed*13)*0.05,
+      color:i%4?'#ffffff':'#e2f4ff'});
+  }
+  for(let i=0;i<200;i++){ // لکه کم‌عمق چسبیده به دو لبه همان رود
+    const seed=i*15.9+2680, r=riverAt(rnd(seed));
+    if(nearBridge(r.y))continue;
+    const side=i%2?1:-1;
+    shallow.push({x:px(r.x+side*(26+rnd(seed*3.3)*7)),y:0.138,
+      z:pz(r.y+(rnd(seed*5)-0.5)*30),
+      ry:-Math.atan2(r.dy,r.dx),sx:1.1+rnd(seed*7)*1.7,sy:0.012,
+      sz:0.45+rnd(seed*11)*0.6,
+      color:['#8fc4cc','#a4cdbd','#7ab4c4'][i%3]});
+  }
+  for(let i=0;i<170;i++){ // سنگریزه همان کناره خاکی رود
+    const seed=i*23.1+4020, r=riverAt(rnd(seed));
+    if(nearBridge(r.y))continue;
+    const side=i%2?1:-1, sc=0.1+rnd(seed*7)*0.22;
+    pebbles.push({x:px(r.x+side*(36+rnd(seed*3.1)*16)),y:0.1,
+      z:pz(r.y+(rnd(seed*5)-0.5)*40),ry:rnd(seed*11)*3.1,
+      sx:sc,sy:sc*0.55,sz:sc*0.8,
+      color:['#9aa0a4','#7e858c','#b4b8ba','#8a7f70'][i%4]});
+  }
+  for(let i=0;i<150;i++){ // دسته علف ریز همان کناره سبز رود
+    const seed=i*29.7+5360, r=riverAt(rnd(seed));
+    if(nearBridge(r.y))continue;
+    const side=i%2?1:-1;
+    tufts.push({x:px(r.x+side*(40+rnd(seed*3.3)*22)),y:0.2,
+      z:pz(r.y+(rnd(seed*5)-0.5)*44),ry:rnd(seed*7)*3.1,
+      sx:0.28+rnd(seed*11)*0.3,sy:0.34+rnd(seed*13)*0.3,
+      sz:0.28+rnd(seed*17)*0.3,
+      color:['#4e8a3e','#5f9c48','#3e7a36','#74ac54'][i%4]});
+  }
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,
+    roughness:0.35,transparent:true,opacity:0.5,depthWrite:false}),flow,false);
+  instanced(cBox,new THREE.MeshBasicMaterial({color:0xffffff,
+    transparent:true,opacity:0.75,depthWrite:false}),sparkle,false);
+  instanced(new THREE.CylinderGeometry(0.5,0.5,1,12),
+    new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.8,
+    transparent:true,opacity:0.45,depthWrite:false}),shallow,false);
+  instanced(new THREE.DodecahedronGeometry(0.5,0),
+    new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,
+    flatShading:true}),pebbles,false);
+  instanced(new THREE.ConeGeometry(0.5,1,6),
+    new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,
+    flatShading:true}),tufts,false);
+  return {parts:flow.length+sparkle.length+shallow.length+
+    pebbles.length+tufts.length};
 }
 
 function buildFarm(){
