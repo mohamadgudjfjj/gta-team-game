@@ -1086,6 +1086,7 @@ buildEnvDetail124();
 buildEnvDetail125();
 buildEnvDetail126();
 buildEnvDetail127();
+buildEnvDetail128();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -10201,6 +10202,65 @@ function buildEnvDetail127(){
     flatShading:true}),blades,false);
   return {parts:clover.length+stems.length+heads.length+dew.length+
     bare.length+blades.length};
+}
+
+
+// جزئیات شن همان ساحل موجود جنوب‌شرق: موج‌های ریز شن، شن خیس کنار خط کف،
+// صدف و سنگریزه، ردپا و چمن تپه‌ای لبه پشتی ساحل (بدون چیز تازه)
+function buildEnvDetail128(){
+  const ripples=[],wet=[],shells=[],pebbles=[],prints=[],duneGrass=[];
+  const onRoadX=v=>[1950,2275,2600].some(c=>Math.abs(v-c)<64);
+  const onRoadY=v=>[1950,2275].some(c=>Math.abs(v-c)<64);
+  for(let i=0;i<1500;i++){
+    const seed=i*17.3+128;
+    const x=1930+rnd(seed)*640, y=1930+rnd(seed*3.7)*285;
+    if(onRoadX(x)||onRoadY(y))continue;
+    if(i%3===0)ripples.push({x:px(x),y:0.05,z:pz(y),
+      ry:0.25+(rnd(seed*5)-0.5)*0.5,sx:1.6+rnd(seed*7)*2.6,sy:0.05,
+      sz:0.22+rnd(seed*11)*0.18,
+      color:['#e8d29a','#f0dcab','#dcc184','#e2c98e'][i%4]});
+    if(i%5===1)shells.push({x:px(x),y:0.06,z:pz(y),ry:rnd(seed*13)*3.1,
+      sx:0.16+rnd(seed*17)*0.14,sy:0.05,sz:0.13+rnd(seed*19)*0.12,
+      color:['#ffffff','#f6e3d3','#f2c9c0','#e8d8f2'][i%4]});
+    if(i%6===2)pebbles.push({x:px(x),y:0.06,z:pz(y),ry:rnd(seed*23)*3.1,
+      sx:0.14+rnd(seed*29)*0.2,sy:0.09,sz:0.12+rnd(seed*31)*0.16,
+      color:['#b8b0a0','#9a9284','#c8c0b0','#8a8478'][i%4]});
+    if(i%7===3)prints.push({x:px(x),y:0.045,z:pz(y),
+      ry:0.4+(rnd(seed*37)-0.5)*0.8,sx:0.16,sy:0.02,sz:0.34,
+      color:'#cbb27c'});
+  }
+  // نوار شن خیس چسبیده به همان خط کف موجود دریا (y≈2232)
+  for(let i=0;i<220;i++){
+    const seed=i*9.1+9128;
+    const x=1935+rnd(seed)*630, y=2195+rnd(seed*3)*34;
+    if(onRoadX(x))continue;
+    wet.push({x:px(x),y:0.048,z:pz(y),ry:(rnd(seed*5)-0.5)*0.3,
+      sx:2.2+rnd(seed*7)*3.4,sy:0.02,sz:0.7+rnd(seed*11)*1.1,
+      color:['#c9a86a','#bfa05f','#d4b878'][i%3]});
+  }
+  // چمن تپه‌ای فقط روی لبه پشتی همان شن موجود
+  for(let i=0;i<260;i++){
+    const seed=i*11.7+5128;
+    const x=1935+rnd(seed)*630, y=2005+rnd(seed*3)*40;
+    if(onRoadX(x)||onRoadY(y))continue;
+    duneGrass.push({x:px(x),y:0.22,z:pz(y),ry:rnd(seed*5)*3.1,
+      rz:(rnd(seed*7)-0.5)*0.4,sx:0.3+rnd(seed*11)*0.3,
+      sy:0.45+rnd(seed*13)*0.35,sz:0.3+rnd(seed*17)*0.3,
+      color:['#7a9a4e','#8aa85a','#6a8a44','#9ab86a'][i%4]});
+  }
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const std=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1});
+  instanced(cBox,std,ripples,false);
+  instanced(new THREE.CylinderGeometry(0.5,0.5,1,12),std,wet,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,
+    roughness:0.55}),shells,false);
+  instanced(new THREE.SphereGeometry(0.5,8,6),std,pebbles,false);
+  instanced(new THREE.CylinderGeometry(0.5,0.5,1,10),std,prints,false);
+  instanced(new THREE.ConeGeometry(0.5,1,5),
+    new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,
+    flatShading:true}),duneGrass,false);
+  return {parts:ripples.length+wet.length+shells.length+pebbles.length+
+    prints.length+duneGrass.length};
 }
 
 function buildFarm(){
