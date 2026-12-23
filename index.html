@@ -1081,6 +1081,7 @@ buildEnvDetail119();
 buildEnvDetail120();
 buildEnvDetail121();
 buildEnvDetail122();
+buildEnvDetail123();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -9863,6 +9864,103 @@ function buildEnvDetail122(){
   instanced(cBox,leafMat,blades,false);
   return {hedges:hedges.length,parts:twigs.length+tips.length+
     blossoms.length+mulch.length+blades.length};
+}
+
+
+// ✨ جزئیات ۱۲۳ محیط موجود: فقط لبه‌های داخلی همان چهار منطقه موجود
+//    buildGroundAndRoads (جنگل، مرکز شهر، پارک، ساحل) — گذر نرم رنگی دو
+//    طرف لبه، شن و سنگریزه، تیغه چمن، برگ ریخته، پاشش ماسه و خاک آسفالت؛
+//    هیچ منطقه یا چیز جدیدی اضافه نمی‌شود
+function buildEnvDetail123(){
+  const flecks=[],grit=[],blades=[],leaves=[],sand=[];
+  // لبه‌های داخلی موجود: [x1,y1,x2,y2,نوع] در مختصات پد
+  const edges=[
+    [700,0,700,700,'forest'],[0,700,700,700,'forest'],
+    [1850,0,1850,800,'downtown',-1],[1850,800,2600,800,'downtown',1],
+    [800,1850,800,2600,'park'],[0,1850,800,1850,'park'],
+    [1900,1900,1900,2600,'beach',-1],[1900,1900,2600,1900,'beach',-1]];
+  const nearRoad=v=>{const m=((v%325)+325)%325;return m<62||m>263;};
+  const fleckCols={forest:['#2c5a34','#3f7a44','#26492c'],
+    downtown:['#7d838c','#9aa0a8','#6e747e'],
+    park:['#4a9a52','#63b86a','#3d8a46'],
+    beach:['#e8d29a','#dcc084','#f2e2b2']};
+  edges.forEach((e,ei)=>{
+    const [x1,y1,x2,y2,type,out]=e, horiz=y1===y2;
+    const len=Math.hypot(x2-x1,y2-y1), n=Math.floor(len/14);
+    for(let i=0;i<n;i++){
+      const t=(i+0.5)/n, seed=ei*977+i*13.7+5.3;
+      const bx=x1+(x2-x1)*t, by=y1+(y2-y1)*t;
+      if(nearRoad(horiz?bx:by))continue; // روی خیابان موجود نیفتد
+      const nx=horiz?0:1, ny=horiz?1:0;
+      // لکه‌های گذر نرم دو طرف همان لبه موجود
+      for(let q=0;q<3;q++){
+        const sd=q%2?1:-1, off=sd*(4+rnd(seed+q*3)*16);
+        const along=(rnd(seed+q*7)-0.5)*12;
+        flecks.push({x:px(bx+nx*off+(horiz?along:0)),y:0.055,
+          z:pz(by+ny*off+(horiz?0:along)),
+          ry:rnd(seed+q*11)*3,sx:1.1+rnd(seed+q)*1.3,sy:0.025,
+          sz:0.7+rnd(seed+q*5)*0.8,
+          color:fleckCols[type][q%3]});
+      }
+      // شن و سنگریزه روی خط همان لبه
+      for(let q=0;q<2;q++){
+        const off=(rnd(seed+40+q*3)-0.5)*10;
+        const along=(rnd(seed+44+q*7)-0.5)*12;
+        grit.push({x:px(bx+nx*off+(horiz?along:0)),y:0.07,
+          z:pz(by+ny*off+(horiz?0:along)),ry:rnd(seed+48+q)*3,
+          sx:0.16+rnd(seed+52+q)*0.2,sy:0.1,sz:0.16+rnd(seed+56+q)*0.2,
+          color:q?'#8a8f98':'#6e747e'});
+      }
+      if(type==='forest'||type==='park'){
+        // تیغه چمن و برگ ریخته لبه جنگل و پارک موجود
+        for(let q=0;q<3;q++){
+          const off=(rnd(seed+60+q*3)-0.5)*22;
+          const along=(rnd(seed+64+q*7)-0.5)*12;
+          blades.push({x:px(bx+nx*off+(horiz?along:0)),y:0.16,
+            z:pz(by+ny*off+(horiz?0:along)),ry:rnd(seed+68+q)*3,
+            rz:(rnd(seed+72+q)-0.5)*0.5,sx:0.06,sy:0.32,sz:0.025,
+            color:q%2?'#57a83e':'#3f8a4a'});
+        }
+        const off=(rnd(seed+80)-0.5)*20, along=(rnd(seed+84)-0.5)*12;
+        leaves.push({x:px(bx+nx*off+(horiz?along:0)),y:0.06,
+          z:pz(by+ny*off+(horiz?0:along)),ry:rnd(seed+88)*3,
+          sx:0.34,sy:0.03,sz:0.24,
+          color:['#c98a3a','#a86a2e','#8a9a4a'][ei%3]});
+      }
+      if(type==='beach'){
+        // پاشش ماسه به بیرون لبه ساحل موجود
+        for(let q=0;q<3;q++){
+          const off=out*(6+rnd(seed+90+q*3)*20);
+          const along=(rnd(seed+94+q*7)-0.5)*12;
+          sand.push({x:px(bx+nx*off+(horiz?along:0)),y:0.05,
+            z:pz(by+ny*off+(horiz?0:along)),ry:rnd(seed+98+q)*3,
+            sx:0.8+rnd(seed+102+q)*1.1,sy:0.025,sz:0.6+rnd(seed+106+q)*0.7,
+            color:q%2?'#e8d29a':'#dcc084'});
+        }
+      }
+      if(type==='downtown'){
+        // خاک و غبار آسفالت لبه مرکز شهر موجود
+        for(let q=0;q<2;q++){
+          const off=out*(5+rnd(seed+110+q*3)*18);
+          const along=(rnd(seed+114+q*7)-0.5)*12;
+          sand.push({x:px(bx+nx*off+(horiz?along:0)),y:0.05,
+            z:pz(by+ny*off+(horiz?0:along)),ry:rnd(seed+118+q)*3,
+            sx:0.9+rnd(seed+122+q)*1.2,sy:0.025,sz:0.6+rnd(seed+126+q)*0.8,
+            color:q?'#7d838c':'#8b9096'});
+        }
+      }
+    }
+  });
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const flatMat=new THREE.MeshStandardMaterial({color:0xffffff,
+    roughness:1});
+  instanced(cBox,flatMat,flecks,false);
+  instanced(new THREE.IcosahedronGeometry(1,0),flatMat,grit,false);
+  instanced(cBox,flatMat,blades,false);
+  instanced(cBox,flatMat,leaves,false);
+  instanced(cBox,flatMat,sand,false);
+  return {edges:edges.length,parts:flecks.length+grit.length+
+    blades.length+leaves.length+sand.length};
 }
 
 function buildFarm(){
