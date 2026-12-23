@@ -1113,7 +1113,7 @@ buildEnvDetail151();
 buildEnvDetail152();
 buildEnvDetail153();
 buildEnvDetail154();
-buildEnvDetail155();
+buildEnvDetail155(); buildEnvDetail156();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -11760,6 +11760,53 @@ function buildEnvDetail155(){
   instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.85}),cap,false);
   instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}),moss,false);
   return {parts:stone.length+damp.length+cap.length+moss.length};
+}
+
+function buildEnvDetail156(){
+  // چهار برج گوشه موجود قلعه (buildCastle، مرکز 380,228، گوشه‌ها ±88):
+  // رگه و بند سنگ بدنه استوانه‌ای، رگه نم زیر طوقه، ساییدگی سفال سقف مخروطی
+  // و خزه و شن پای برج‌ها؛ بدون برج/قلعه/چیز جدید
+  const stone=[],damp=[],roof=[],moss=[];
+  const cx=px(380),cz=pz(228);
+  [[-8.8,-8.8],[8.8,-8.8],[-8.8,8.8],[8.8,8.8]].forEach((tw,ti)=>{
+    const tx=cx+tw[0],tz=cz+tw[1];
+    for(let i=0;i<140;i++){
+      const seed=i*17.9+ti*331+8156,a=rnd(seed)*Math.PI*2;
+      const y=2.1+rnd(seed*5.3)*11.6,r=2.75-(y-1.75)/12.5*0.4+0.02;
+      stone.push({x:tx+Math.cos(a)*r,y:y,z:tz+Math.sin(a)*r,ry:-a+Math.PI/2,
+        sx:0.14+rnd(seed*7)*0.42,sy:0.05+rnd(seed*11)*0.13,sz:0.025,
+        color:['#a8b0ba','#8d949e','#c2c9d2','#7d8590'][i%4]});
+    }
+    for(let i=0;i<60;i++){
+      const seed=i*23.7+ti*337+9156,a=rnd(seed)*Math.PI*2;
+      const y=12.4+rnd(seed*5.7)*1.7,r=2.75-(y-1.75)/12.5*0.4+0.02;
+      damp.push({x:tx+Math.cos(a)*r,y:y,z:tz+Math.sin(a)*r,ry:-a+Math.PI/2,
+        sx:0.05+rnd(seed*7)*0.13,sy:0.5+rnd(seed*11)*1.1,sz:0.02,
+        color:['#5f7a72','#6e8a80','#4e6a64','#87a298'][i%4]});
+    }
+    for(let i=0;i<50;i++){
+      const seed=i*19.3+ti*347+10156,a=rnd(seed)*Math.PI*2;
+      const y=15.4+rnd(seed*5.9)*3.9,r=3.15*(19.65-y)/4.6+0.03;
+      roof.push({x:tx+Math.cos(a)*r,y:y,z:tz+Math.sin(a)*r,ry:-a+Math.PI/2,
+        sx:0.12+rnd(seed*7)*0.34,sy:0.04+rnd(seed*11)*0.1,sz:0.03,
+        color:['#8a3a46','#6e2834','#9c4a54','#5e2230'][i%4]});
+    }
+    for(let i=0;i<40;i++){
+      const seed=i*13.7+ti*349+11156,a=rnd(seed)*Math.PI*2;
+      const r=2.9+rnd(seed*3.9)*0.55;
+      moss.push({x:tx+Math.cos(a)*r,y:1.82,z:tz+Math.sin(a)*r,
+        ry:rnd(seed*5.1)*Math.PI,
+        sx:0.1+rnd(seed*7)*0.3,sy:0.02,sz:0.07+rnd(seed*11)*0.18,
+        color:['#5a7a4a','#6e8f56','#48663c','#7fa065'][i%4]});
+    }
+  });
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.92}),stone,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.6,
+    transparent:true,opacity:0.5,depthWrite:false}),damp,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.85}),roof,false);
+  instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}),moss,false);
+  return {parts:stone.length+damp.length+roof.length+moss.length};
 }
 
 function buildFarm(){
