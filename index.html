@@ -652,6 +652,30 @@ function instanced(geo,mat,list,shadow=true){
 // سایه فقط برای سازه‌های بزرگ می‌ماند و جزئیات ریز دور از دوربین
 // اصلاً رندر نمی‌شوند. ظاهر شهر همان است، فقط ارزان‌تر کشیده می‌شود.
 const perfCull=[]; // {m,cx,cz,r,view}
+// perf2: اشیای ثابت غیرنمونه‌ای (مدل‌های GLB، تک‌مش‌های محیط) هم از دور
+// حذف شوند؛ قبلاً صدها مدل درخت/ساختمان/تابلو در هر فریم برای رندر و
+// پاس سایه بررسی می‌شدند حتی وقتی آن سر شهر بودند. فاصله دید بر اساس
+// اندازه جسم است تا ساختمان بلند دیرتر از مخروط و بوته ناپدید شود.
+let perfCulledRoots=0;
+function registerCullRoot(root){
+  if(!root||root.userData.__cullReg)return;
+  const bb=new THREE.Box3().setFromObject(root);
+  if(bb.isEmpty())return;
+  const c=new THREE.Vector3(),sz=new THREE.Vector3();
+  bb.getCenter(c);bb.getSize(sz);
+  const r=Math.hypot(sz.x,sz.z)/2, h=sz.y;
+  const view=(r<2&&h<3)?115:(r<7&&h<9)?200:(r<16&&h<22)?320:560;
+  root.userData.__cullReg=true;
+  perfCull.push({m:root,cx:c.x,cz:c.z,r,view});
+  perfCulledRoots++;
+}
+function registerStaticCull(group,meshesOnly){
+  for(const ch of [...group.children]){
+    if(ch.isInstancedMesh)continue; // نمونه‌ها در optimizeEnv ثبت شده‌اند
+    if(meshesOnly&&!ch.isMesh&&!ch.isLineSegments)continue; // گروه‌های متحرک (کابین) نه
+    registerCullRoot(ch);
+  }
+}
 function optimizeEnv(){
   const CELL=52, groups=new Map(); let srcMeshes=0, srcInst=0, kept=0;
   const matKey=m=>{
@@ -714,8 +738,9 @@ function optimizeEnv(){
     perfCull.push({m:im,cx:bs.center.x,cz:bs.center.z,r:bs.radius,view});
     envGroup.add(im); merged++;
   }
+  registerStaticCull(envGroup,true);
   window.__perfStats={srcMeshes,srcInst,merged,kept,casters,
-    envChildren:envGroup.children.length};
+    culledRoots:perfCulledRoots,envChildren:envGroup.children.length};
   console.log('perf optimizeEnv',window.__perfStats);
 }
 const NEON=['#ff2e88','#00e5ff','#ffd23f','#7C4DFF','#00e676','#ff6d00','#40c4ff','#f50057'];
@@ -12883,6 +12908,8 @@ function buildGLBLayer(){
     }
     o.matrixAutoUpdate=false;o.updateMatrix();
   });
+  registerStaticCull(glbGroup,false);
+  if(window.__perfStats)window.__perfStats.culledRoots=perfCulledRoots;
 }
 
 // ================= player / traffic / pedestrians =================
@@ -13297,6 +13324,15 @@ function frame(now){
     for(const c of perfCull){
       const dx=c.cx-cx,dz=c.cz-cz,lim=c.view+c.r;
       c.m.visible=(dx*dx+dz*dz)<lim*lim;
+    }
+    // perf2: ماشین و عابر خیلی دور هم رندر نشوند (حرکتشان ادامه دارد)
+    for(const tr of traffic){
+      const dx=tr.mesh.position.x-cx,dz=tr.mesh.position.z-cz;
+      tr.mesh.visible=(dx*dx+dz*dz)<230*230;
+    }
+    for(const pd of peds){
+      const dx=pd.mesh.position.x-cx,dz=pd.mesh.position.z-cz;
+      pd.mesh.visible=(dx*dx+dz*dz)<150*150;
     }
     if(window.__perfStats){
       window.__perfStats.drawCalls=renderer.info.render.calls;
