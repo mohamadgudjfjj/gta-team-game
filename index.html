@@ -94,7 +94,7 @@ function toast(msg){const el=document.getElementById('toast');el.textContent=msg
 // ================= renderer / scene =================
 const canvas=document.getElementById('game');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.8));
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5)); // perf: سقف پیکسل کمتر + کیفیت تطبیقی پایین‌تر
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -110,9 +110,9 @@ const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,0.1,900);
 const hemi=new THREE.HemisphereLight(0xcfe8ff,0x3d5a34,0.95);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xfff2d8,2.4);
 sun.castShadow=true;
-sun.shadow.mapSize.set(2048,2048);
-sun.shadow.camera.left=-70;sun.shadow.camera.right=70;
-sun.shadow.camera.top=70;sun.shadow.camera.bottom=-70;
+sun.shadow.mapSize.set(1024,1024); // perf: سایه سبک‌تر روی گوشی
+sun.shadow.camera.left=-58;sun.shadow.camera.right=58;
+sun.shadow.camera.top=58;sun.shadow.camera.bottom=-58;
 sun.shadow.camera.near=1;sun.shadow.camera.far=260;
 sun.shadow.bias=-0.0006;sun.shadow.radius=2;
 scene.add(sun);scene.add(sun.target);
@@ -644,6 +644,80 @@ function instanced(geo,mat,list,shadow=true){
   if(m.instanceColor)m.instanceColor.needsUpdate=true;
   m.castShadow=shadow;m.receiveShadow=true;envGroup.add(m);return m;
 }
+
+// ================= perf: ادغام جزئیات ریز + حذف از دور =================
+// بیش از هزار InstancedMesh ریز ساخته شده بود؛ هر کدام یک draw call
+// (و خیلی‌ها یک پاس سایه) می‌گرفتند و لگ اصلی همین بود. اینجا همه
+// نمونه‌های ثابت محیط بر اساس هندسه+متریال+خانه مکانی ادغام می‌شوند،
+// سایه فقط برای سازه‌های بزرگ می‌ماند و جزئیات ریز دور از دوربین
+// اصلاً رندر نمی‌شوند. ظاهر شهر همان است، فقط ارزان‌تر کشیده می‌شود.
+const perfCull=[]; // {m,cx,cz,r,view}
+function optimizeEnv(){
+  const CELL=52, groups=new Map(); let srcMeshes=0, srcInst=0, kept=0;
+  const matKey=m=>{
+    if(m.map||m.emissiveMap||m.normalMap||m.roughnessMap||m.alphaMap)return null;
+    return [m.type,m.color?m.color.getHexString():'',m.emissive?m.emissive.getHexString():'',
+      m.emissiveIntensity??'',m.roughness??'',m.metalness??'',m.transparent?1:0,
+      m.opacity,m.flatShading?1:0,m.side,m.depthWrite?1:0,m.alphaTest||0,
+      m.vertexColors?1:0,m.fog===false?0:1,m.toneMapped===false?0:1].join('|');
+  };
+  const geoKey=g=>{
+    if(!g.parameters)return null;
+    if(!g.boundingBox)g.computeBoundingBox();
+    const b=g.boundingBox; // هندسه جابه‌جاشده (مثل unitBox) جدا بماند
+    const bb=[b.min.x,b.min.y,b.min.z,b.max.x,b.max.y,b.max.z]
+      .map(v=>Math.round(v*1000)).join(',');
+    return g.type+'|'+JSON.stringify(g.parameters)+'|'+bb;
+  };
+  for(const m of [...envGroup.children]){
+    if(!m.isInstancedMesh)continue;
+    const gk=geoKey(m.geometry), mk=matKey(m.material);
+    if(!gk||!mk){kept++;continue;}
+    srcMeshes++; srcInst+=m.count;
+    const arr=m.instanceMatrix.array, col=m.instanceColor?m.instanceColor.array:null;
+    for(let i=0;i<m.count;i++){
+      const o=i*16, x=arr[o+12], z=arr[o+14];
+      const sx=Math.hypot(arr[o],arr[o+1],arr[o+2]),
+            sy=Math.hypot(arr[o+4],arr[o+5],arr[o+6]),
+            sz=Math.hypot(arr[o+8],arr[o+9],arr[o+10]);
+      const mx=Math.max(sx,sy,sz);
+      const tier=mx<0.9?0:mx<2.2?1:2; // ریز / متوسط / سازه
+      const cast=(m.castShadow&&tier===2&&sy>0.7&&sx>0.5)?1:0;
+      const recv=(m.receiveShadow&&tier===2)?1:0;
+      const cell=Math.floor((x+130)/CELL)+':'+Math.floor((z+130)/CELL);
+      const key=gk+'#'+mk+'#'+tier+'#'+cast+'#'+recv+'#'+cell;
+      let g=groups.get(key);
+      if(!g){g={geo:m.geometry,mat:m.material,tier,cast:!!cast,recv:!!recv,
+        mats:[],cols:[],hasCol:false};groups.set(key,g);}
+      g.mats.push(arr.slice(o,o+16));
+      if(col){g.hasCol=true;g.cols.push(col[i*3],col[i*3+1],col[i*3+2]);}
+      else g.cols.push(1,1,1);
+    }
+    envGroup.remove(m);
+  }
+  let merged=0, casters=0;
+  for(const g of groups.values()){
+    const n=g.mats.length;
+    const im=new THREE.InstancedMesh(g.geo,g.mat,n);
+    const dst=im.instanceMatrix.array;
+    g.mats.forEach((mm,i)=>dst.set(mm,i*16));
+    im.instanceMatrix.needsUpdate=true;
+    if(g.hasCol){
+      im.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(g.cols),3);
+    }
+    im.castShadow=g.cast; im.receiveShadow=g.recv;
+    if(g.cast)casters++;
+    im.matrixAutoUpdate=false; im.updateMatrix();
+    im.computeBoundingSphere();
+    const bs=im.boundingSphere;
+    const view=g.tier===0?100:g.tier===1?200:600;
+    perfCull.push({m:im,cx:bs.center.x,cz:bs.center.z,r:bs.radius,view});
+    envGroup.add(im); merged++;
+  }
+  window.__perfStats={srcMeshes,srcInst,merged,kept,casters,
+    envChildren:envGroup.children.length};
+  console.log('perf optimizeEnv',window.__perfStats);
+}
 const NEON=['#ff2e88','#00e5ff','#ffd23f','#7C4DFF','#00e676','#ff6d00','#40c4ff','#f50057'];
 function buildCityBlocks(){
   // dense 2x2 lots per block, street-facing shops, roof clutter, balconies
@@ -1114,6 +1188,7 @@ buildEnvDetail152();
 buildEnvDetail153();
 buildEnvDetail154();
 buildEnvDetail155(); buildEnvDetail156(); buildEnvDetail157(); buildEnvDetail158(); buildEnvDetail159(); buildEnvDetail160(); buildEnvDetail161(); buildEnvDetail162(); buildEnvDetail163(); buildEnvDetail164(); buildEnvDetail165(); buildEnvDetail166();
+optimizeEnv(); // perf: ادغام + آماده‌سازی حذف از دور
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -12798,6 +12873,16 @@ function buildGLBLayer(){
   }
   for(let i=0;i<14;i++)
     placeModel(glbGroup,'cone',700+i*46,1300+ROAD/2-18,0.95,0);
+  // perf: مدل‌های GLB ثابت‌اند؛ ماتریسشان هر فریم حساب نشود و
+  // اشیای کوچک (مخروط، بوته، تابلو) سایه نیندازند
+  glbGroup.updateMatrixWorld(true);
+  glbGroup.traverse(o=>{
+    if(o.isMesh){
+      const sz=new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3());
+      if(Math.max(sz.x,sz.y,sz.z)<2.2)o.castShadow=false;
+    }
+    o.matrixAutoUpdate=false;o.updateMatrix();
+  });
 }
 
 // ================= player / traffic / pedestrians =================
@@ -13035,10 +13120,31 @@ function drawMinimap(){
 
 // ================= main loop =================
 let last=performance.now(),camAngle=0;
+// perf: کیفیت تطبیقی — اگر FPS پایین بود پیکسل و در نهایت سایه کم می‌شود
+const perfLevels=[Math.min(devicePixelRatio||1,1.5),1.2,1.0,0.85,0.7];
+let perfLevel=0,perfFrames=0,perfTime=0,perfGood=0,perfCullT=0,mmT=0,blinkT=0;
+let lastSpeedTxt='',lastStarsTxt='';
+function perfAdapt(dt){
+  perfFrames++; perfTime+=dt;
+  if(perfFrames<90)return;
+  const fps=perfFrames/Math.max(perfTime,0.001);
+  perfFrames=0; perfTime=0;
+  if(window.__perfStats)window.__perfStats.fps=Math.round(fps);
+  if(fps<42&&perfLevel<perfLevels.length-1){
+    perfLevel++; perfGood=0;
+    renderer.setPixelRatio(perfLevels[perfLevel]);
+    if(perfLevel>=perfLevels.length-1)sun.castShadow=false;
+  }else if(fps>58&&perfLevel>0){
+    if(++perfGood>=3){perfLevel--;perfGood=0;
+      renderer.setPixelRatio(perfLevels[perfLevel]);
+      if(perfLevel<perfLevels.length-1)sun.castShadow=true;}
+  }else perfGood=0;
+}
 const camPos=new THREE.Vector3(px(car.x)-16,11,pz(car.y)+4);
 function frame(now){
   requestAnimationFrame(frame);
   const dt=Math.min((now-last)/1000,0.05);last=now;
+  perfAdapt(dt);
   const t=now/1000;
   // driving physics (pad coordinates, same feel as 2D)
   const gas=keys['w']||keys['arrowup'],brake=keys['s']||keys['arrowdown'];
@@ -13061,8 +13167,12 @@ function frame(now){
     if(d2<26*26){const d=Math.sqrt(d2)||1;car.x=nx+dx/d*26;car.y=ny+dy/d*26;car.v*=0.35;}
   }
   const stars=Math.abs(car.v)>330?3:Math.abs(car.v)>230?2:Math.abs(car.v)>140?1:0;
-  document.getElementById('speed').textContent=fa(Math.round(Math.abs(car.v)*0.36))+' کیلومتر/ساعت';
-  document.getElementById('stars').textContent='★★★'.slice(0,stars)+'☆☆☆'.slice(0,3-stars);
+  const speedTxt=fa(Math.round(Math.abs(car.v)*0.36))+' کیلومتر/ساعت';
+  if(speedTxt!==lastSpeedTxt){lastSpeedTxt=speedTxt;
+    document.getElementById('speed').textContent=speedTxt;}
+  const starsTxt='★★★'.slice(0,stars)+'☆☆☆'.slice(0,3-stars);
+  if(starsTxt!==lastStarsTxt){lastStarsTxt=starsTxt;
+    document.getElementById('stars').textContent=starsTxt;}
   // player mesh
   const activeCar=playerGLB||playerCar;
   activeCar.position.set(px(car.x),0,pz(car.y));
@@ -13107,20 +13217,22 @@ function frame(now){
       an.mesh.position.y=Math.abs(Math.sin(t*6+an.phase))*0.06;
     }
   }
-  liveGroup.traverse(o=>{
-    if(o.userData&&o.userData.policeLights){
-      const blink=Math.floor(now/280)%2===0;
-      o.userData.policeLights[0].material.emissiveIntensity=blink?2.4:0.15;
-      o.userData.policeLights[1].material.emissiveIntensity=blink?0.15:2.4;
-    }
-  });
+  if(now-blinkT>280){blinkT=now; // perf: پیمایش کل گروه فقط هنگام چشمک
+    const blink=Math.floor(now/280)%2===0;
+    liveGroup.traverse(o=>{
+      if(o.userData&&o.userData.policeLights){
+        o.userData.policeLights[0].material.emissiveIntensity=blink?2.4:0.15;
+        o.userData.policeLights[1].material.emissiveIntensity=blink?0.15:2.4;
+      }
+    });
+  }
   // water + foam + fountain + clouds
   if(animated.seaGeo){
     const pos=animated.seaGeo.attributes.position;
     for(let i=0;i<pos.count;i++){
       pos.setZ(i,Math.sin(t*1.8+pos.getX(i)*0.35+pos.getY(i)*0.5)*0.16);
     }
-    pos.needsUpdate=true;animated.seaGeo.computeVertexNormals();
+    pos.needsUpdate=true; // perf: نرمال آب هر فریم دوباره حساب نمی‌شود
   }
   if(animated.foam){
     animated.foam.position.z=pz(2232)+Math.sin(t*1.6)*0.55;
@@ -13179,7 +13291,19 @@ function frame(now){
   // sun shadow follows player
   sun.position.set(px(car.x)+70,95,pz(car.y)-45);
   sun.target.position.set(px(car.x),0,pz(car.y));
-  drawMinimap();
+  if(now-mmT>120){mmT=now;drawMinimap();} // perf: مینی‌مپ ۸ بار در ثانیه
+  if(now-perfCullT>250){perfCullT=now; // perf: جزئیات ریز دور رندر نشوند
+    const cx=camera.position.x,cz=camera.position.z;
+    for(const c of perfCull){
+      const dx=c.cx-cx,dz=c.cz-cz,lim=c.view+c.r;
+      c.m.visible=(dx*dx+dz*dz)<lim*lim;
+    }
+    if(window.__perfStats){
+      window.__perfStats.drawCalls=renderer.info.render.calls;
+      window.__perfStats.triangles=renderer.info.render.triangles;
+      window.__perfStats.perfLevel=perfLevel;
+    }
+  }
   renderer.render(scene,camera);
 }
 
