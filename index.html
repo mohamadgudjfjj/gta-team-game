@@ -1073,6 +1073,7 @@ buildEnvDetail111();
 buildEnvDetail112();
 buildEnvDetail113();
 buildEnvDetail114();
+buildEnvDetail115();
 
 // ✨ جزئیات بیشتر محیط موجود (بدون منطقه/ساختمان/جاذبه جدید): جدول و پیاده‌رو،
 //    درپوش فاضلاب و آب‌رو، لکه و چاله آب خیابان، بولارد، خاک پای درخت،
@@ -9222,6 +9223,64 @@ function buildEnvDetail114(){
     roughness:1}),leaves,false);
   return {parts:grooves.length+edges.length+legs.length+bolts.length+
     worn.length+shadows.length+grit.length+leaves.length};
+}
+
+
+// ✨ جزئیات ۱۱۵ محیط موجود: همان حاشیه ماسه‌ای دور جزیره
+//    (صفحه ماسه ۲۶۸×۲۶۸ زیر چمن ۲۶۰×۲۶۰ در buildGroundAndRoads،
+//    بدون چیز جدید): نوار ماسه خیس لبه آب، کف قطعه‌قطعه، لکه نم،
+//    سنگریزه و خرده‌صدف و ریشه چمن لبه داخلی همان حاشیه
+function buildEnvDetail115(){
+  const wet=[],foam=[],damp=[],pebbles=[],shells=[],fringe=[];
+  // چهار ضلع همان حاشیه: چمن تا ۱۳۰، لبه ماسه تا ۱۳۴، سطح ماسه y=-0.18
+  for(let side=0;side<4;side++){
+    const horiz=side<2, sgn=side%2?1:-1;
+    for(let i=0;i<72;i++){
+      const t=-131+i*(262/71), seed=side*131.7+i*7.93+3.1;
+      const put=(list,off,y,sx,sy,sz,color)=>{
+        const along=t+(rnd(seed+off*13.7)-0.5)*1.6, across=sgn*(130+off);
+        list.push({x:horiz?along:across,y,z:horiz?across:along,
+          ry:(horiz?0:Math.PI/2)+(rnd(seed+off*7.1)-0.5)*0.35,
+          sx,sy,sz,color});
+      };
+      // نوار ماسه خیس چسبیده به لبه آب همان حاشیه
+      put(wet,3.55,-0.165,3.4,0.025,0.85,i%2?'#c9a86a':'#b8945a');
+      // کف قطعه‌قطعه روی همان لبه بیرونی
+      if(i%2===0)put(foam,3.95,-0.15,1.5+rnd(seed*1.9)*1.3,0.02,0.32,
+        i%4?'#ffffff':'#dff2f8');
+      // لکه نم روی ماسه خشک‌تر همان حاشیه
+      if(i%3===0)put(damp,1.5+rnd(seed*2.7)*1.2,-0.168,
+        1.1+rnd(seed*3.3)*1.4,0.02,0.7+rnd(seed*4.1)*0.6,
+        i%2?'#d8bc82':'#c8a868');
+      // سنگریزه و خرده‌صدف روی همان ماسه
+      for(let k=0;k<3;k++){
+        const sd=seed+k*17.31;
+        const along=t+(rnd(sd)-0.5)*3.4, across=sgn*(130.4+rnd(sd*1.7)*3.2);
+        pebbles.push({x:horiz?along:across,y:-0.145,
+          z:horiz?across:along,ry:rnd(sd*2.3)*3,
+          sx:0.1+rnd(sd*3.1)*0.16,sy:0.06,sz:0.1+rnd(sd*3.9)*0.14,
+          color:['#9a8f7d','#7d7466','#b5a98f'][k%3]});
+        if(k===0)shells.push({x:horiz?along+0.7:across,y:-0.15,
+          z:horiz?across:along+0.7,ry:rnd(sd*4.7)*3,
+          sx:0.16,sy:0.03,sz:0.11,
+          color:['#f6e8d8','#f2c9b8','#ffffff'][i%3]});
+      }
+      // ریشه و برگ چمن لبه داخلی، چسبیده به همان چمن جزیره
+      if(i%2===1)put(fringe,0.25,-0.12,1.2+rnd(seed*5.3)*1.1,0.09,0.4,
+        i%4===1?'#4c9448':'#3f7a3a');
+    }
+  }
+  const cBox=new THREE.BoxGeometry(1,1,1);
+  const std=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1});
+  instanced(cBox,std,wet,false);
+  instanced(cBox,new THREE.MeshBasicMaterial({color:0xffffff,
+    transparent:true,opacity:0.8}),foam,false);
+  instanced(cBox,std,damp,false);
+  instanced(cBox,std,pebbles,false);
+  instanced(cBox,std,shells,false);
+  instanced(cBox,std,fringe,false);
+  return {parts:wet.length+foam.length+damp.length+pebbles.length+
+    shells.length+fringe.length};
 }
 
 function buildFarm(){
