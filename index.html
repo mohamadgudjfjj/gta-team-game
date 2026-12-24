@@ -13305,7 +13305,14 @@ function drawMinimap(){
 let last=performance.now(),camAngle=0;
 // perf: کیفیت تطبیقی — اگر FPS پایین بود پیکسل و در نهایت سایه کم می‌شود
 const perfLevels=[Math.min(devicePixelRatio||1,1.35),1.15,1.0,0.85,0.7];
-let perfLevel=0,perfFrames=0,perfTime=0,perfGood=0,perfCullT=0,mmT=0,blinkT=0,shadowT=-1e9;
+// perf13: گوشی از همان فریم اول سبک شروع کند (پیکسل ۱٫۰ به‌جای ۱٫۳۵)؛
+// قبلاً چند ثانیه با کیفیت بالا لگ می‌زد تا کیفیت تطبیقی پایین بیاید، و
+// اگر فریم روی ۴۵ می‌ماند اصلاً پایین نمی‌آمد. اگر گوشی قوی بود و فریم
+// بالای ۵۸ ماند، کیفیت پله‌پله خودش بالا برمی‌گردد.
+const perfWeakStart=(window.matchMedia&&matchMedia('(pointer:coarse)').matches)||
+  innerWidth<900||(navigator.deviceMemory&&navigator.deviceMemory<=4);
+let perfLevel=perfWeakStart?2:0,perfFrames=0,perfTime=0,perfGood=0,perfCullT=0,mmT=0,blinkT=0,shadowT=-1e9;
+if(perfLevel>0)renderer.setPixelRatio(perfLevels[perfLevel]);
 let lastSpeedTxt='',lastStarsTxt='';
 // perf8: در سطح‌های ضعیف نقشه سایه هم نصف شود (۵۱۲) و با برگشت روانی
 // به ۱۰۲۴ برگردد؛ سایه حذف نمی‌شود، فقط ارزان‌تر کشیده می‌شود.
@@ -13327,8 +13334,9 @@ function perfAdapt(dt){
   const fps=perfFrames/Math.max(perfTime,0.001);
   perfFrames=0; perfTime=0;
   if(window.__perfStats)window.__perfStats.fps=Math.round(fps);
-  if(fps<42&&perfLevel<perfLevels.length-1){
-    perfLevel=Math.min(perfLevels.length-1,perfLevel+(fps<28?2:1)); perfGood=0;
+  // perf13: آستانه افت ۴۲→۵۰ فریم؛ ۴۵ فریم روی گوشی هنوز لگ حس می‌شود
+  if(fps<50&&perfLevel<perfLevels.length-1){
+    perfLevel=Math.min(perfLevels.length-1,perfLevel+(fps<30?2:1)); perfGood=0;
     renderer.setPixelRatio(perfLevels[perfLevel]);perfShadowSize();
     if(perfLevel>=perfLevels.length-1)sun.castShadow=false;
   }else if(fps>58&&perfLevel>0){
