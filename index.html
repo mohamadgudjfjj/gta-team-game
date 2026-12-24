@@ -112,6 +112,11 @@ renderer.shadowMap.type=THREE.PCFShadowMap; // perf8: سایه نرم PCFSoft ر
 // می‌شود تا سایه‌ها نسبت به نقشه قدیمی نلغزند.
 renderer.shadowMap.autoUpdate=false;
 renderer.shadowMap.needsUpdate=true;
+// perf34: فیلتر ناهمسانگرد (anisotropy=4) تکسچر زمین و جاده که بخش
+// بزرگی از صفحه گوشی را با زاویه خوابیده می‌پوشاند، روی GPU ضعیف نمونه‌برداری
+// تکسچر را چند برابر می‌کند؛ روی گوشی ضعیف ۱ شود (زمین دور کمی نرم‌تر
+// دیده می‌شود) و دسکتاپ همان ۴ قبلی را نگه دارد.
+const perfAniso=perfWeakDevice?1:4; // perf34
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure=1.05;
@@ -219,7 +224,7 @@ function noiseTexture(base,speck,tiles=0){
       g.beginPath();g.moveTo(t,0);g.lineTo(t,256);g.stroke();
       g.beginPath();g.moveTo(0,t);g.lineTo(256,t);g.stroke();}}
   const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
-  tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(24,24);tex.anisotropy=4; // perf8: فیلتر تکسچر زمین سبک‌تر
+  tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(24,24);tex.anisotropy=perfAniso; // perf8: فیلتر تکسچر زمین سبک‌تر
   return tex;
 }
 MAT.asphalt.map=noiseTexture('#333943',['#4a5260','#22272f','#5a6372','#171b21']);
@@ -241,7 +246,7 @@ MAT.sand.map=noiseTexture('#e8d29a',['#f4e4b8','#d4ba7c','#fff3d0']);
     g.stroke();}
   g.globalAlpha=1;
   const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
-  tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(18,18);tex.anisotropy=4; // perf8: فیلتر تکسچر زمین سبک‌تر
+  tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(18,18);tex.anisotropy=perfAniso; // perf8: فیلتر تکسچر زمین سبک‌تر
   MAT.water.map=tex;
 }
 function box(w,h,d,mat,x=0,y=0,z=0,shadow=true){
@@ -406,7 +411,7 @@ function buildingTexture(base){
     if(col===2){g.fillStyle='#24303c';g.fillRect(x+9,224,16,28); // entrance door
       g.fillStyle='#ffd23f';g.fillRect(x+21,237,2.4,2.4);}}
   const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
-  tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.anisotropy=4;
+  tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.anisotropy=perfAniso;
   windowTexCache[base]=tex;return tex;
 }
 function procBuilding(w,h,d,color){
@@ -1872,7 +1877,7 @@ function buildEnvDetail4(){
     g.fillStyle='#ffffff';g.textAlign='center';g.textBaseline='middle';
     g.font='bold 30px Tahoma';g.fillText(name,128,30);
     const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
-    tex.anisotropy=4;
+    tex.anisotropy=perfAniso;
     return new THREE.MeshStandardMaterial({map:tex,roughness:0.6,
       emissive:0xffffff,emissiveMap:tex,emissiveIntensity:0.18});
   };
