@@ -12780,7 +12780,7 @@ function buildCableCar(){
   const red=new THREE.MeshStandardMaterial({color:0xc23a2e,roughness:0.6});
   const cableMat=new THREE.MeshBasicMaterial({color:0x22262c});
   const heightAt=u=>A.h+(B.h-A.h)*u+Math.sin(u*Math.PI)*3.5;
-  const posAt=(u,side)=>new THREE.Vector3(px(A.x)+side,heightAt(u),pz(A.y+(B.y-A.y)*u));
+  const posAt=(u,side,out)=>{out=out||new THREE.Vector3();return out.set(px(A.x)+side,heightAt(u),pz(A.y+(B.y-A.y)*u));}; // perf15: بردار کابین هر فریم ساخته نشود
   // stations: platform + roof + big wheel
   [A,B].forEach((st,i)=>{
     const g=new THREE.Group();g.position.set(px(st.x),0,pz(st.y));envGroup.add(g);
@@ -13352,6 +13352,7 @@ function perfAdapt(dt){
   }else perfGood=0;
 }
 const camPos=new THREE.Vector3(px(car.x)-16,11,pz(car.y)+4);
+const camTarget=new THREE.Vector3(); // perf15: بردار هدف دوربین هر فریم ساخته نشود (GC روی گوشی)
 function frame(now){
   requestAnimationFrame(frame);
   const dt=Math.min((now-last)/1000,0.05);last=now;
@@ -13372,6 +13373,7 @@ function frame(now){
   car.y=Math.max(35,Math.min(WORLD-35,car.y));
   // building collision
   for(const b of colliders){
+    if(Math.abs(car.x-b.x)>b.w/2+26||Math.abs(car.y-b.y)>b.h/2+26)continue; // perf15: رد سریع ساختمان دور
     const nx=Math.max(b.x-b.w/2,Math.min(car.x,b.x+b.w/2));
     const ny=Math.max(b.y-b.h/2,Math.min(car.y,b.y+b.h/2));
     const dx=car.x-nx,dy=car.y-ny,d2=dx*dx+dy*dy;
@@ -13469,13 +13471,14 @@ function frame(now){
   }
   if(animated.cabins)for(const cb of animated.cabins){
     let u=(cb.phase+t*0.011)%1; if(cb.dir<0)u=1-u;
-    const p=cb.posAt(u,cb.side);
-    cb.g.position.copy(p);
+    cb.posAt(u,cb.side,cb.g.position); // perf15: مستقیم در موقعیت کابین
     cb.g.rotation.z=Math.sin(t*1.4+cb.phase*20)*0.045;
     cb.g.rotation.x=Math.sin(t*1.1+cb.phase*14)*0.03;
   }
-  if(animated.beacons)animated.beacons.forEach((b,i)=>{
-    b.material.color.setHex(Math.sin(t*3.2+i*1.3)>0?0xff2222:0x551111);});
+  if(animated.beacons)animated.beacons.forEach((b,i)=>{ // perf15: رنگ فقط هنگام تغییر چشمک عوض شود
+    const on=Math.sin(t*3.2+i*1.3)>0;
+    if(b.userData._on!==on){b.userData._on=on;b.material.color.setHex(on?0xff2222:0x551111);}
+  });
   if(animated.castle){
     for(const f of animated.castle.flags){
       f.m.rotation.y=Math.sin(t*2.6+f.ph)*0.38;
@@ -13500,9 +13503,8 @@ function frame(now){
   while(da>Math.PI)da-=Math.PI*2;while(da<-Math.PI)da+=Math.PI*2;
   camAngle+=da*Math.min(1,dt*2.6);
   const dist=12.5+Math.abs(car.v)/420*5, height=6.8+Math.abs(car.v)/420*2.5;
-  const target=new THREE.Vector3(
-    px(car.x)-Math.cos(camAngle)*dist,height,pz(car.y)-Math.sin(camAngle)*dist);
-  camPos.lerp(target,Math.min(1,dt*4.5));
+  camTarget.set(px(car.x)-Math.cos(camAngle)*dist,height,pz(car.y)-Math.sin(camAngle)*dist);
+  camPos.lerp(camTarget,Math.min(1,dt*4.5));
   camera.position.copy(camPos);
   camera.lookAt(px(car.x)+Math.cos(camAngle)*9,1.8,pz(car.y)+Math.sin(camAngle)*9);
   // sun shadow follows player — perf3: فقط همراه به‌روزرسانی نقشه سایه
@@ -13513,7 +13515,7 @@ function frame(now){
     sun.target.position.set(px(car.x),0,pz(car.y));
     renderer.shadowMap.needsUpdate=true;
   }
-  if(now-mmT>120){mmT=now;drawMinimap();} // perf: مینی‌مپ ۸ بار در ثانیه
+  if(now-mmT>(perfLevel>=2?220:120)){mmT=now;drawMinimap();} // perf15: مینی‌مپ در حالت ضعیف ~۴٫۵ بار/ثانیه
   if(now-perfCullT>250){perfCullT=now; // perf: جزئیات ریز دور رندر نشوند
     const cx=camera.position.x,cz=camera.position.z;
     for(const c of perfCull){
