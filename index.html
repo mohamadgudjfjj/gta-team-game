@@ -881,7 +881,7 @@ function optimizeEnv(){
     }
     envGroup.remove(m);
   }
-  let merged=0, casters=0;
+  let merged=0, casters=0, microMeshes=0, transpMicroMeshes=0; // perf23
   for(const g of groups.values()){
     const n=g.mats.length;
     const im=new THREE.InstancedMesh(g.geo,g.mat,n);
@@ -898,7 +898,10 @@ function optimizeEnv(){
     const bs=im.boundingSphere;
     const view=g.tier===0?85:g.tier===1?170:600; // perf9: جزئیات ریز/متوسط دورتر از این چند پیکسل‌اند
     im.userData.__cullReg=true; // perf6: دوباره ثبت نشود
-    perfCull.push({m:im,cx:bs.center.x,cz:bs.center.z,r:bs.radius,view});
+    // perf23: ریز/شفاف بودن نگه داشته شود تا در سطح ضعیف خاموش شوند
+    perfCull.push({m:im,cx:bs.center.x,cz:bs.center.z,r:bs.radius,view,
+      micro:g.tier===0,transp:!!g.mat.transparent});
+    if(g.tier===0){microMeshes++;if(g.mat.transparent)transpMicroMeshes++;}
     envGroup.add(im); merged++;
   }
   registerStaticCull(envGroup,true);
@@ -910,6 +913,7 @@ function optimizeEnv(){
   window.__perfStats={srcMeshes,srcInst,merged,kept,casters,
     cloudMeshesBefore,cloudMeshesAfter,sceneStaticCulled,
     culledRoots:perfCulledRoots,lambertMats:lambertCache.size,sceneLambert,
+    microMeshes,transpMicroMeshes, // perf23
     envChildren:envGroup.children.length};
   console.log('perf optimizeEnv',window.__perfStats);
 }
@@ -13584,7 +13588,13 @@ function frame(now){
     for(const c of perfCull){
       const dx=c.cx-cx,dz=c.cz-cz;
       const lim=(c.view<=175?c.view*viewScale:c.view*structScale)+c.r; // perf20+perf21
-      c.m.visible=(dx*dx+dz*dz)<lim*lim;
+      // perf23: وقتی گوشی هنوز لگ دارد، جزئیات ریز شفاف (برق/لک روی
+      // زمین؛ overdraw و مرتب‌سازی شفاف گران است) از سطح ۳ و همه
+      // جزئیات ریز (کمتر از ۰٫۹ واحد، در پیکسل ۰٫۷ زیرپیکسلی‌اند) در
+      // سطح ۴ خاموش شوند؛ ساختمان/درخت/جاده دست نمی‌خورند و با برگشت
+      // روانی در همین تیک خودشان برمی‌گردند.
+      c.m.visible=(dx*dx+dz*dz)<lim*lim&&
+        !(c.micro&&(perfLevel>=4||(perfLevel>=3&&c.transp)));
     }
     // perf2: ماشین و عابر خیلی دور هم رندر نشوند (حرکتشان ادامه دارد)
     const trafficView=195*(perfLevel>=3?0.8:1); // perf20: در سطح ضعیف زودتر حذف شوند
