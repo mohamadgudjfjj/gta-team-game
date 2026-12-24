@@ -13676,8 +13676,14 @@ const fakeCtx=new Proxy({canvas:null},{
 // از جعبه هندسه × مقیاس جهانی می‌آید تا برای هر مش Box3 کامل روی
 // صحنه حساب نشود و نمونه‌ای‌ها (InstancedMesh) مستثنا هستند چون
 // اندازه هندسه‌شان اندازه کل پخش نمونه‌ها نیست.
+// perf62: مش‌های مستقیم این گروه‌ها ثابت‌اند (perf47 همان‌ها را با
+// مرکز ثابت از دور حذف می‌کند و بخش متحرک زیرگروه است) ولی
+// matrixAutoUpdateشان روشن بود و Three هر فریم ماتریس محلی صدها مش
+// را از نو می‌ساخت؛ مثل perf59 برای ماشین و عابر، اینجا هم ماتریس
+// یک بار ساخته و فریز می‌شود. زیرگروه‌های متحرک و خود گروه دست
+// نمی‌خورند تا انیمیشن فایل زنده همان قبلی بماند.
 function perfPadEnvGroups(){
-  let groups=0,culled=0,groupCulled=0,smallCastersOff=0; // perf55+perf61
+  let groups=0,culled=0,groupCulled=0,smallCastersOff=0,frozen=0; // perf55+perf61+perf62
   for(const g of scene.children){
     if(!g.isGroup||!/^env-.+-v\d+$/.test(g.name||'')||
        g.name==='env-castle-v1')continue; // perf47
@@ -13707,6 +13713,7 @@ function perfPadEnvGroups(){
     });
     for(const ch of g.children){
       if(!ch.isMesh)continue; // perf47: زیرگروه متحرک حذف از دور نگیرد
+      ch.updateMatrix();ch.matrixAutoUpdate=false;frozen++; // perf62: مش ثابت، ماتریسش هر فریم بازسازی نشود
       const bb=new THREE.Box3().setFromObject(ch);
       if(bb.isEmpty())continue;
       const c=new THREE.Vector3(),sz=new THREE.Vector3();
@@ -13732,6 +13739,7 @@ function perfPadEnvGroups(){
     window.__perfStats.padEnvCulled=culled; // perf47
     window.__perfStats.padEnvGroupCulled=groupCulled; // perf55
     window.__perfStats.padEnvSmallCastersOff=smallCastersOff; // perf61
+    window.__perfStats.padEnvFrozen=frozen; // perf62
   }
   return culled;
 }
