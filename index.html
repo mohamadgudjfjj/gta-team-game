@@ -13022,16 +13022,36 @@ function buildCableCar(){
     (animated.beacons=animated.beacons||[]).push(beacon);
   }
   // cables (two directions), segmented to follow the sag curve
-  [-2.3,2.3].forEach(side=>{
-    for(let i=0;i<48;i++){
-      const p0=posAt(i/48,side), p1=posAt((i+1)/48,side);
-      const seg=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.07,p0.distanceTo(p1),5),cableMat);
-      seg.position.copy(p0).add(p1).multiplyScalar(0.5);
-      seg.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),
-        p1.clone().sub(p0).normalize());
-      envGroup.add(seg);
-    }
-  });
+  // perf46: دو کابل ۹۶ قطعه استوانه جدا بودند (هر قطعه یک draw call،
+  // نزدیک خیابان غربی و نقطه شروع ده‌ها قطعه با هم کشیده می‌شدند) با
+  // اینکه هندسه و متریالشان یکی بود و هیچ‌کدام سایه نمی‌انداخت یا
+  // نمی‌گرفت. حالا هر ۹۶ قطعه یک InstancedMesh واحد روی استوانه واحد
+  // است (شعاع ۰٫۵×۰٫۱۴=۰٫۰۷ و طول هر قطعه در مقیاس Y) و ادغام
+  // optimizeEnv آن را بر اساس خانه مکانی چند تکه می‌کند تا حذف از دور
+  // هم بماند؛ جای، جهت، طول و ضخامت هر قطعه دقیقاً همان قبلی است.
+  {
+    const segs=new THREE.InstancedMesh(
+      new THREE.CylinderGeometry(0.5,0.5,1,5),cableMat,96); // perf46
+    const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),
+          up=new THREE.Vector3(0,1,0),dir=new THREE.Vector3(),
+          mid=new THREE.Vector3(),sc=new THREE.Vector3();
+    let n=0;
+    [-2.3,2.3].forEach(side=>{
+      for(let i=0;i<48;i++){
+        const p0=posAt(i/48,side), p1=posAt((i+1)/48,side);
+        dir.copy(p1).sub(p0);
+        const len=dir.length(); // perf46
+        q.setFromUnitVectors(up,dir.normalize());
+        mid.copy(p0).add(p1).multiplyScalar(0.5);
+        sc.set(0.14,len,0.14); // perf46: شعاع نهایی ۰٫۰۷ مثل قبل
+        m4.compose(mid,q,sc);
+        segs.setMatrixAt(n++,m4);
+      }
+    });
+    segs.instanceMatrix.needsUpdate=true;
+    segs.castShadow=false;segs.receiveShadow=false; // perf46: مثل قطعه‌های قبلی
+    envGroup.add(segs);
+  }
   // cabins: colorful gondolas looping both ways
   const cabinColors=[0xe23a2e,0x2a7fd6,0xffb020,0x2ea85c,0x8a4fd6,0xff6a9a,0x20b8b0,0xf2f2f2];
   animated.cabins=[];
