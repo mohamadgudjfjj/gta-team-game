@@ -13343,6 +13343,7 @@ const perfLevels=[Math.min(devicePixelRatio||1,1.35),1.15,1.0,0.85,0.7];
 // بالای ۵۸ ماند، کیفیت پله‌پله خودش بالا برمی‌گردد.
 const perfWeakStart=perfWeakDevice; // perf14: همان شرط ساخت رندرر
 let perfLevel=perfWeakStart?2:0,perfFrames=0,perfTime=0,perfGood=0,perfCullT=0,mmT=0,blinkT=0,shadowT=-1e9;
+let shadowCX=NaN,shadowCZ=NaN; // perf24: مرکز نقشه سایه شبکه‌ای شود
 let seaT=0,fountainT=0,fountainDt=0; // perf19: آپلود هندسه آب/فواره هر فریم نشود
 if(perfLevel>0)renderer.setPixelRatio(perfLevels[perfLevel]);
 let lastSpeedTxt='',lastStarsTxt='';
@@ -13395,7 +13396,7 @@ function perfAdapt(dt){
     if(++perfGood>=6){perfLevel--;perfGood=0;
       renderer.setPixelRatio(perfLevels[perfLevel]);perfShadowSize();perfFog();perfSkyBands(); // perf21+perf22
       clouds.visible=perfLevel<3; // perf17: با برگشت روانی ابرها برمی‌گردند
-      if(perfLevel<perfLevels.length-1){sun.castShadow=true;shadowT=-1e9;}}
+      if(perfLevel<perfLevels.length-1){sun.castShadow=true;shadowT=-1e9;shadowCX=NaN;}}
   }else perfGood=0;
 }
 const camPos=new THREE.Vector3(px(car.x)-16,11,pz(car.y)+4);
@@ -13567,11 +13568,19 @@ function frame(now){
   camera.lookAt(px(car.x)+Math.cos(camAngle)*9,1.8,pz(car.y)+Math.sin(camAngle)*9);
   // sun shadow follows player — perf3: فقط همراه به‌روزرسانی نقشه سایه
   // (۲۰ بار/ثانیه، در سطح ضعیف ۱۰ بار) تا گذر سایه روی گوشی سبک شود
-  if(sun.castShadow&&now-shadowT>=(perfLevel>=2?100:50)){
-    shadowT=now;
-    sun.position.set(px(car.x)+70,95,pz(car.y)-45);
-    sun.target.position.set(px(car.x),0,pz(car.y));
-    renderer.shadowMap.needsUpdate=true;
+  // perf24: مرکز سایه روی شبکه ۳ واحدی گرد شود و نقشه فقط وقتی مرکز
+  // شبکه عوض شد دوباره کشیده شود؛ قبلاً حتی وقتی ماشین ایستاده بود
+  // گذر سایه (کشیدن دوباره همه سایه‌اندازها) ۱۰ تا ۲۰ بار در ثانیه
+  // اجرا می‌شد. سایه جهت‌دار با جابه‌جایی مرکز در دنیای بازی حرکت
+  // نمی‌کند، پس ظاهر همان قبلی است و فقط هزینه اضافی حذف می‌شود.
+  if(sun.castShadow){
+    const qx=Math.round(px(car.x)/3)*3,qz=Math.round(pz(car.y)/3)*3;
+    if((qx!==shadowCX||qz!==shadowCZ)&&now-shadowT>=(perfLevel>=2?100:50)){
+      shadowT=now;shadowCX=qx;shadowCZ=qz;
+      sun.position.set(qx+70,95,qz-45);
+      sun.target.position.set(qx,0,qz);
+      renderer.shadowMap.needsUpdate=true;
+    }
   }
   if(now-mmT>(perfLevel>=2?220:120)){mmT=now;drawMinimap();} // perf15: مینی‌مپ در حالت ضعیف ~۴٫۵ بار/ثانیه
   if(now-perfCullT>250){perfCullT=now; // perf: جزئیات ریز دور رندر نشوند
