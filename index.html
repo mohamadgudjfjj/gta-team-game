@@ -614,27 +614,51 @@ function buildWaterFeatures(){
   lake.position.set(px(350),0.14,pz(2250));lake.receiveShadow=true;lake.renderOrder=1; // perf41
   scene.add(lake);animated.water.push(lake);
   // river: series of overlapping discs along a curve + bridges
+  // perf45: رودخانه ۴۱ دیسک جدا و سه پل روی هم ۶۹ مکعب جدا بودند؛
+  // نزدیک رودخانه هر کدام یک draw call (و پل‌ها یک پاس سایه جدا) روی
+  // گوشی می‌گرفتند، با اینکه هندسه و متریالشان یکی بود. حالا دیسک‌ها
+  // یک InstancedMesh و قطعات پل بر اساس متریال سه InstancedMesh
+  // هستند (۱۱۰ مش ← ۴ draw call)؛ جای و اندازه و سایه هر قطعه دقیقاً
+  // همان قبلی است. مستقیم روی صحنه‌اند، نه envGroup، تا ادغام
+  // optimizeEnv سایه گرفتن آب و قطعات ریز پل را حذف نکند.
   const riverMat=MAT.water.clone();
+  const discs=[],decks=[],rails=[],rocks=[];
   for(let t=0;t<=1.001;t+=0.025){
     const y=t*2240;
     const x=1787+Math.sin(t*Math.PI*2.2)*55;
-    const disc=new THREE.Mesh(new THREE.CircleGeometry(3.4,18),riverMat);
     // perf29: اختلاف ارتفاع ناچیز دیسک‌های هم‌پوشان رودخانه تا آب مات
     // در ناحیه هم‌پوشانی z-fight و چشمک نزند (۲ میلی‌متر در مقیاس بازی)
-    disc.rotation.x=-Math.PI/2;disc.position.set(px(x),0.12+t*0.004,pz(y));
-    disc.receiveShadow=true;scene.add(disc);
+    discs.push({x:px(x),y:0.12+t*0.004,z:pz(y),rx:-Math.PI/2});
   }
   [325,975,1625].forEach(by=>{
-    const bridge=new THREE.Group();
-    const deck=box(21,0.7,10.5,new THREE.MeshStandardMaterial({color:0x7a7f88,roughness:0.9}),0,0.75,0);
-    bridge.add(deck);
+    const bx=px(1787),bz=pz(by);
+    decks.push({x:bx,y:0.75,z:bz,sx:21,sy:0.7,sz:10.5});
     [-4.9,4.9].forEach(z=>{
-      bridge.add(box(21,0.85,0.35,MAT.sidewalk,0,1.5,z));
-      for(let i=-4;i<=4;i++)bridge.add(box(0.28,0.9,0.28,MAT.rock,i*2.4,1.45,z));
+      rails.push({x:bx,y:1.5,z:bz+z,sx:21,sy:0.85,sz:0.35});
+      for(let i=-4;i<=4;i++)
+        rocks.push({x:bx+i*2.4,y:1.45,z:bz+z,sx:0.28,sy:0.9,sz:0.28});
     });
-    [-7,7].forEach(x=>bridge.add(box(1.6,1.6,9,MAT.rock,x,0.1,0)));
-    bridge.position.set(px(1787),0,pz(by));scene.add(bridge);
+    [-7,7].forEach(x=>
+      rocks.push({x:bx+x,y:0.1,z:bz,sx:1.6,sy:1.6,sz:9}));
   });
+  const waterInstanced=(geo,mat,list,cast)=>{ // perf45
+    const m=new THREE.InstancedMesh(geo,mat,list.length);
+    const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),
+          e=new THREE.Euler(),v=new THREE.Vector3(),sc=new THREE.Vector3();
+    list.forEach((it,i)=>{
+      e.set(it.rx||0,0,0);q.setFromEuler(e);
+      v.set(it.x,it.y,it.z);sc.set(it.sx||1,it.sy||1,it.sz||1);
+      m4.compose(v,q,sc);m.setMatrixAt(i,m4);
+    });
+    m.instanceMatrix.needsUpdate=true;
+    m.castShadow=cast;m.receiveShadow=true;scene.add(m);return m;
+  };
+  waterInstanced(new THREE.CircleGeometry(3.4,18),riverMat,discs,false); // perf45
+  const unitBox45=new THREE.BoxGeometry(1,1,1); // perf45
+  waterInstanced(unitBox45,
+    new THREE.MeshStandardMaterial({color:0x7a7f88,roughness:0.9}),decks,true);
+  waterInstanced(unitBox45,MAT.sidewalk,rails,true); // perf45
+  waterInstanced(unitBox45,MAT.rock,rocks,true); // perf45
 }
 function buildMountains(){
   for(let m=0;m<8;m++){
