@@ -13547,8 +13547,18 @@ const fakeCtx=new Proxy({canvas:null},{
 // هم تبدیل نمی‌شود چون کد فایل زنده ممکن است خودش آن را انیمیت کند
 // (نوار نورانی مونوریل). قلعه داخلی بازی هم قبلاً در
 // optimizeSceneStatic ثبت شده و دوباره ثبت نمی‌شود.
+// perf55: perf47 فقط مش‌های مستقیم این گروه‌ها را از دور حذف می‌کرد؛
+// زیرگروه‌های متحرک (چرخ‌وفلک و کابین‌ها، قایق‌ها، بالن‌ها، بازیکن‌های
+// ورزشگاه، هواپیما، پرنده‌ها و مانند آن) از هر جای شهر در لیست رندر و
+// بررسی سایه می‌ماندند. حالا خود گروهِ محلی هم وقتی مرکز آن از انتهای
+// مه دورتر است کامل پنهان می‌شود؛ شعاع گروه + ۲۰ واحد حاشیه (برای
+// زیرگروهی که در محدوده گروه جابه‌جا می‌شود) به مرز اضافه می‌شود تا
+// لبه نزدیک گروه تازه وقتی در مه کامل محو است پنهان شود و پرش دیده
+// نشود. انیمیشن و هوک‌های فایل زنده دست نمی‌خورند (زمانی‌اند و با
+// نزدیک شدن بازیکن سر جایشان برمی‌گردند) و دسکتاپ (پله ۰ و ۱، سقف
+// سازه ۹۹۹۹) عملاً هیچ گروهی را پنهان نمی‌کند.
 function perfPadEnvGroups(){
-  let groups=0,culled=0;
+  let groups=0,culled=0,groupCulled=0; // perf55
   for(const g of scene.children){
     if(!g.isGroup||!/^env-.+-v\d+$/.test(g.name||'')||
        g.name==='env-castle-v1')continue; // perf47
@@ -13574,10 +13584,22 @@ function perfPadEnvGroups(){
       const view=(r<2&&h<3)?100:(r<7&&h<9)?175:(r<16&&h<22)?300:560; // perf47
       perfCull.push({m:ch,cx:c.x,cz:c.z,r,view,live:true});culled++;
     }
+    // perf55: کل گروه محلی از دور پنهان شود (زیرگروه متحرک همراهش)
+    const gbb=new THREE.Box3().setFromObject(g); // perf55
+    if(!gbb.isEmpty()){ // perf55
+      const gc=new THREE.Vector3(),gsz=new THREE.Vector3(); // perf55
+      gbb.getCenter(gc);gbb.getSize(gsz); // perf55
+      const gr=Math.hypot(gsz.x,gsz.z)/2; // perf55
+      if(gr<=120){ // perf55: گروه سراسری (مثل حلقه مونوریل بزرگ) نه
+        perfCull.push({m:g,cx:gc.x,cz:gc.z,r:gr+20,view:560,live:true}); // perf55
+        groupCulled++; // perf55
+      }
+    }
   }
   if(window.__perfStats){
     window.__perfStats.padEnvGroups=groups; // perf47
     window.__perfStats.padEnvCulled=culled; // perf47
+    window.__perfStats.padEnvGroupCulled=groupCulled; // perf55
   }
   return culled;
 }
