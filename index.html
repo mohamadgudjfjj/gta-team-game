@@ -852,9 +852,40 @@ function optimizeEnv(){
   }
   registerStaticCull(envGroup,true);
   optimizeSceneStatic(); // perf6
+  // perf11: متریال‌های Standard باقی‌مانده صحنه (زمین و جاده‌های بزرگ،
+  // ساختمان‌های بافت‌دار، قلعه، پل‌ها، ماشین و عابر) هم Lambert شوند؛
+  // این‌ها بیشترین سطح صفحه را پر می‌کنند و PBR روی گوشی گران است.
+  // بافت/رنگ/شفافیت/نور محیط حفظ می‌شود؛ آسمان و خورشید دست نمی‌خورند.
+  let sceneLambert=0; const sceneMatCache=new Map();
+  scene.traverse(o=>{
+    if(!o.isMesh&&!o.isInstancedMesh)return;
+    const mats=Array.isArray(o.material)?o.material:[o.material];
+    const conv=mats.map(m=>{
+      if(!m||m.type!=='MeshStandardMaterial'||m.fog===false)return m;
+      let out=sceneMatCache.get(m.uuid);
+      if(!out){
+        out=new THREE.MeshLambertMaterial({color:m.color.clone(),
+          map:m.map||null,emissive:m.emissive?m.emissive.clone():0x000000,
+          emissiveMap:m.emissiveMap||null,
+          emissiveIntensity:m.emissiveIntensity??1,
+          alphaMap:m.alphaMap||null,lightMap:m.lightMap||null,
+          aoMap:m.aoMap||null,transparent:m.transparent,opacity:m.opacity,
+          side:m.side,depthWrite:m.depthWrite,alphaTest:m.alphaTest||0,
+          vertexColors:m.vertexColors,fog:m.fog!==false,
+          toneMapped:m.toneMapped!==false,
+          polygonOffset:m.polygonOffset,polygonOffsetFactor:m.polygonOffsetFactor,
+          polygonOffsetUnits:m.polygonOffsetUnits});
+        if(m.flatShading)out.flatShading=true;
+        if((m.metalness||0)>0.3)out.color.multiplyScalar(0.78);
+        sceneMatCache.set(m.uuid,out); sceneLambert++;
+      }
+      return out;
+    });
+    o.material=Array.isArray(o.material)?conv:conv[0];
+  });
   window.__perfStats={srcMeshes,srcInst,merged,kept,casters,
     cloudMeshesBefore,cloudMeshesAfter,sceneStaticCulled,
-    culledRoots:perfCulledRoots,lambertMats:lambertCache.size,
+    culledRoots:perfCulledRoots,lambertMats:lambertCache.size,sceneLambert,
     envChildren:envGroup.children.length};
   console.log('perf optimizeEnv',window.__perfStats);
 }
