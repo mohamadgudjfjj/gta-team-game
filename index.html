@@ -13453,6 +13453,51 @@ const fakeCtx=new Proxy({canvas:null},{
   },
   set(){return true;}
 });
+// perf47: بخش‌های محیطی فایل زنده (فانوس، شهربازی، مونوریل، ورزشگاه،
+// فرودگاه، بندر، برج و توربین‌ها) گروه‌های env-*-v1 را مستقیم روی
+// صحنه می‌سازند، نه داخل liveGroup؛ پس از optimizeEnv و perf37 جا
+// مانده بودند: صدها مش ثابت با متریال PBR و بدون حذف از دور، از هر
+// جای شهر در لیست رندر و سایه بودند. حالا متریالشان مثل بقیه شهر
+// Lambert می‌شود و هر مش مستقیم بر اساس اندازه‌اش فاصله دید می‌گیرد.
+// زیرگروه‌های متحرک (چرخ‌وفلک، قایق، قطار، هواپیما و مانند آن) و
+// ماتریس‌ها دست نمی‌خورند تا انیمیشنشان نشکند؛ متریال مشترک چند مش
+// هم تبدیل نمی‌شود چون کد فایل زنده ممکن است خودش آن را انیمیت کند
+// (نوار نورانی مونوریل). قلعه داخلی بازی هم قبلاً در
+// optimizeSceneStatic ثبت شده و دوباره ثبت نمی‌شود.
+function perfPadEnvGroups(){
+  let groups=0,culled=0;
+  for(const g of scene.children){
+    if(!g.isGroup||!/^env-.+-v\d+$/.test(g.name||'')||
+       g.name==='env-castle-v1')continue; // perf47
+    groups++;
+    const matUse=new Map(); // perf47: متریال مشترک دست نخورد
+    g.traverse(o=>{
+      if(!o.isMesh)return;
+      for(const m of Array.isArray(o.material)?o.material:[o.material])
+        if(m)matUse.set(m.uuid,(matUse.get(m.uuid)||0)+1);
+    });
+    g.traverse(o=>{
+      if(!o.isMesh)return;
+      const mats=Array.isArray(o.material)?o.material:[o.material];
+      if(mats.every(m=>!m||matUse.get(m.uuid)===1))perfLambertify(o); // perf47
+    });
+    for(const ch of g.children){
+      if(!ch.isMesh)continue; // perf47: زیرگروه متحرک حذف از دور نگیرد
+      const bb=new THREE.Box3().setFromObject(ch);
+      if(bb.isEmpty())continue;
+      const c=new THREE.Vector3(),sz=new THREE.Vector3();
+      bb.getCenter(c);bb.getSize(sz);
+      const r=Math.hypot(sz.x,sz.z)/2,h=sz.y;
+      const view=(r<2&&h<3)?100:(r<7&&h<9)?175:(r<16&&h<22)?300:560; // perf47
+      perfCull.push({m:ch,cx:c.x,cz:c.z,r,view,live:true});culled++;
+    }
+  }
+  if(window.__perfStats){
+    window.__perfStats.padEnvGroups=groups; // perf47
+    window.__perfStats.padEnvCulled=culled; // perf47
+  }
+  return culled;
+}
 function runLiveCode(code){
   // remove live colliders from previous run
   for(let i=colliders.length-1;i>=0;i--)if(colliders[i].live)colliders.splice(i,1);
@@ -13497,6 +13542,7 @@ function runLiveCode(code){
     registerCullRoot(ch); // perf37
     if(perfCull.length>before)perfCull[perfCull.length-1].live=true;
   }
+  perfPadEnvGroups(); // perf47: گروه‌های محیطی مستقیم روی صحنه هم سبک و حذف از دور شوند
   liveGroup.traverse(o=>{if(o.userData&&o.userData.policeLights)livePolice.push(o.userData.policeLights);}); // perf16: فقط همین‌جا پیمایش شود
   frameHooks=hooks;groundHooks=ghooks;
   document.getElementById('sharedCount').textContent='ساخته‌های فایل زنده: '+fa(shared.length);
