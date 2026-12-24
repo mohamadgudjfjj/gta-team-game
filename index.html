@@ -14190,9 +14190,11 @@ function frame(now){
     // نمی‌شود؛ چرخاندن ۴ مش هر ماشینِ مرئی (تا ۱۹۵ واحد) هر فریم روی
     // گوشی هزینه بی‌فایده بود. نزدیک که شد چرخش از همان‌جا ادامه دارد
     // و فاز چرخ از دور قابل تشخیص نیست، پس ظاهر عوض نمی‌شود.
-    if(tr.mesh.userData.wheels){
-      const wdx=tr.mesh.position.x-camPos.x,wdz=tr.mesh.position.z-camPos.z;
-      if(wdx*wdx+wdz*wdz<80*80)tr.mesh.userData.wheels.forEach(w=>w.rotation.z-=tr.sp*S*dt/0.42);
+    // perf68: چرخ پنهان (دورتر از ۶۰/۴۲، perf68 در تیک حذف) چرخش هم
+    // نمی‌خواهد؛ حلقه ساده به‌جای forEach تا هر فریم تابع ساخته نشود.
+    if(tr.mesh.userData.wheels&&tr.mesh.userData.wheels[0].visible){
+      const spin=tr.sp*S*dt/0.42; // perf68
+      for(const w of tr.mesh.userData.wheels)w.rotation.z-=spin;
     }
     if(tr.mesh.visible&&tr.mesh.userData.policeLights){
       const blink=Math.floor(now/280)%2===0; // perf16: فقط هنگام برگشتن چشمک بنویس
@@ -14383,10 +14385,23 @@ function frame(now){
     // draw call و انیمیشن چرخ/دست‌وپا نصف شود؛ حرکت منطقی‌شان ادامه
     // دارد و با برگشت روانی در همین تیک خودشان برمی‌گردند.
     const thin=perfLevel>=4; // perf27
+    // perf68: نیمی از ترافیک رویه‌ای است و هر ماشینش ۴ مش چرخ جدا دارد
+    // که تا مرز دید ترافیک (۱۹۵ واحد) کشیده می‌شدند، در حالی که چرخ
+    // ۰٫۸۴ واحدی از حدود ۶۰ واحد به بعد روی گوشی چند پیکسل بیشتر نیست
+    // و بدنه همان‌جا دیده می‌شود؛ مثل دست‌وپای عابر (perf49) چرخ‌ها فقط
+    // نزدیک دیده شوند (۶۰ واحد، در پله ضعیف ۴۲) تا برای هر ماشین دور
+    // ۴ draw call و به‌روزرسانی ماتریس چرخ حذف شود. ماشین‌های GLB
+    // ادغام‌شده (perf66) چرخ جدا ندارند و دست نمی‌خورند.
+    const wheelView=perfLevel>=3?42:60; // perf68
     let ti=0;
     for(const tr of traffic){ ti++; // perf17: مختصات منطقی، چون موقعیت مش دور به‌روز نمی‌شود
       const dx=px(tr.vert?tr.lane:tr.p)-cx,dz=pz(tr.vert?tr.p:tr.lane)-cz;
-      tr.mesh.visible=(!thin||ti%2===0)&&(dx*dx+dz*dz)<trafficView*trafficView; // perf9+perf20+perf27
+      const d2=dx*dx+dz*dz; // perf68
+      tr.mesh.visible=(!thin||ti%2===0)&&d2<trafficView*trafficView; // perf9+perf20+perf27
+      if(tr.mesh.userData.wheels){ // perf68
+        const showWheels=d2<wheelView*wheelView;
+        for(const w of tr.mesh.userData.wheels)w.visible=showWheels;
+      }
     }
     let pi=0;
     // perf49: باگ perf48 دست‌وپای عابرها را داخل کامنت برده بود و اصلاً
