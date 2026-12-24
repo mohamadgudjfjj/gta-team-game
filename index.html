@@ -539,14 +539,16 @@ function procPerson(color){
     armMat=new THREE.MeshStandardMaterial({color:new THREE.Color(bodyColor),roughness:0.8});
     perfArmMatCache.set(bodyColor,armMat);
   }
-  g.userData.legs=[];g.userData.arms=[];
+  g.userData.legs=[];g.userData.arms=[];g.userData.limbMeshes=[]; // perf49
   [0.16,-0.16].forEach(z=>{
     const leg=new THREE.Group();leg.position.set(0,0.82,z);
     const lm=new THREE.Mesh(perfLegGeo,perfPantsMat);
-    lm.position.y=-0.4;lm.castShadow=true;lm.userData.sharedGeo=true; // perf48leg.add(lm);g.add(leg);g.userData.legs.push(leg);
+    lm.position.y=-0.4;lm.castShadow=true;lm.userData.sharedGeo=true;
+    leg.add(lm);g.add(leg);g.userData.legs.push(leg);g.userData.limbMeshes.push(lm); // perf49
     const arm=new THREE.Group();arm.position.set(0,1.42,z*1.9);
     const am=new THREE.Mesh(perfArmGeo,armMat);
-    am.position.y=-0.34;am.castShadow=true;am.userData.sharedGeo=true; // perf48arm.add(am);g.add(arm);g.userData.arms.push(arm);
+    am.position.y=-0.34;am.castShadow=true;am.userData.sharedGeo=true;
+    arm.add(am);g.add(arm);g.userData.arms.push(arm);g.userData.limbMeshes.push(am); // perf49
   });
   return g;
 }
@@ -14034,9 +14036,20 @@ function frame(now){
       tr.mesh.visible=(!thin||ti%2===0)&&(dx*dx+dz*dz)<trafficView*trafficView; // perf9+perf20+perf27
     }
     let pi=0;
+    // perf49: باگ perf48 دست‌وپای عابرها را داخل کامنت برده بود و اصلاً
+    // به صحنه اضافه نمی‌شدند؛ برگشتند، ولی هر عابر ۴ مش دست‌وپا دارد و
+    // از دور زیرپیکسلی‌اند، پس فقط عابر نزدیک (۵۵ واحد، در پله ضعیف ۳۸)
+    // دست‌وپا می‌کشد و دورترها فقط تنه؛ انیمیشن راه‌رفتن نزدیک‌ها همان
+    // قبلی است و هزینه برگشت باگ روی گوشی تقریباً صفر می‌ماند.
+    const limbView=perfLevel>=3?38:55; // perf49
     for(const pd of peds){ pi++;
       const dx=px(pd.x)-cx,dz=pz(pd.y)-cz;
-      pd.mesh.visible=(!thin||pi%2===0)&&(dx*dx+dz*dz)<pedView*pedView; // perf9+perf20+perf27
+      const d2=dx*dx+dz*dz;
+      pd.mesh.visible=(!thin||pi%2===0)&&d2<pedView*pedView; // perf9+perf20+perf27
+      if(pd.mesh.userData.limbMeshes){
+        const showLimbs=d2<limbView*limbView; // perf49
+        for(const lm of pd.mesh.userData.limbMeshes)lm.visible=showLimbs;
+      }
     }
     // perf28: کابین‌های تله‌کابین گروه‌اند و registerStaticCull گروه
     // متحرک را رد می‌کند، پس ۸ کابین × ۶ مش از آن سر شهر هم هر فریم
