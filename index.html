@@ -13344,6 +13344,17 @@ function perfShadowSize(){
   if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}
   shadowT=-1e9;renderer.shadowMap.needsUpdate=true;
 }
+// perf21: در سطح‌های ضعیف مه نزدیک‌تر شود تا سازه‌های خیلی دور
+// (ساختمان/کوه با فاصله دید ۳۰۰ تا ۵۶۰) که در مه کاملاً محو بودند
+// اصلاً کشیده نشوند؛ perf20 فقط جزئیات ریز را کوتاه کرده بود و
+// ساختمان‌های دور هنوز هر فریم draw call می‌گرفتند. مرز حذف از دور
+// هم‌قدم با انتهای مه جلو می‌آید تا چیزی ناگهان ظاهر/غیب نشود و با
+// برگشت روانی مه و فاصله دید هر دو به حالت اول برمی‌گردند.
+function perfFog(){
+  if(perfLevel>=4){scene.fog.near=110;scene.fog.far=320;}
+  else if(perfLevel===3){scene.fog.near=130;scene.fog.far=400;}
+  else{scene.fog.near=170;scene.fog.far=560;}
+}
 function perfAdapt(dt){
   perfFrames++; perfTime+=dt;
   // perf7: پنجره کوتاه‌تر (۴۵ فریم) تا لگ زودتر مهار شود؛ افت شدید
@@ -13356,12 +13367,12 @@ function perfAdapt(dt){
   // perf13: آستانه افت ۴۲→۵۰ فریم؛ ۴۵ فریم روی گوشی هنوز لگ حس می‌شود
   if(fps<50&&perfLevel<perfLevels.length-1){
     perfLevel=Math.min(perfLevels.length-1,perfLevel+(fps<30?2:1)); perfGood=0;
-    renderer.setPixelRatio(perfLevels[perfLevel]);perfShadowSize();
+    renderer.setPixelRatio(perfLevels[perfLevel]);perfShadowSize();perfFog(); // perf21
     clouds.visible=perfLevel<3; // perf17: ابر شفاف روی گوشی ضعیف گران است (overdraw)
     if(perfLevel>=perfLevels.length-1)sun.castShadow=false;
   }else if(fps>58&&perfLevel>0){
     if(++perfGood>=6){perfLevel--;perfGood=0;
-      renderer.setPixelRatio(perfLevels[perfLevel]);perfShadowSize();
+      renderer.setPixelRatio(perfLevels[perfLevel]);perfShadowSize();perfFog(); // perf21
       clouds.visible=perfLevel<3; // perf17: با برگشت روانی ابرها برمی‌گردند
       if(perfLevel<perfLevels.length-1){sun.castShadow=true;shadowT=-1e9;}}
   }else perfGood=0;
@@ -13549,9 +13560,13 @@ function frame(now){
     // کم‌کردن پیکسل کافی نبود. ساختمان و سازه (view بزرگ) دست
     // نمی‌خورند تا شهر خالی نشود و با برگشت روانی فاصله‌ها برمی‌گردند.
     const viewScale=perfLevel>=4?0.55:perfLevel===3?0.7:perfLevel===2?0.85:1;
+    // perf21: سازه‌های بزرگ هم در سطح ضعیف تا انتهای مه کوتاه‌تر
+    // دیده شوند (۵۶۰→۴۲۰ در سطح ۳ و →۳۳۶ در سطح ۴)؛ لبه نزدیکشان
+    // آنجا در مه کاملاً محو است، پس حذفشان دیده نمی‌شود.
+    const structScale=perfLevel>=4?0.6:perfLevel===3?0.75:1;
     for(const c of perfCull){
       const dx=c.cx-cx,dz=c.cz-cz;
-      const lim=(c.view<=175?c.view*viewScale:c.view)+c.r; // perf20
+      const lim=(c.view<=175?c.view*viewScale:c.view*structScale)+c.r; // perf20+perf21
       c.m.visible=(dx*dx+dz*dz)<lim*lim;
     }
     // perf2: ماشین و عابر خیلی دور هم رندر نشوند (حرکتشان ادامه دارد)
