@@ -118,7 +118,12 @@ renderer.shadowMap.needsUpdate=true;
 // دیده می‌شود) و دسکتاپ همان ۴ قبلی را نگه دارد.
 const perfAniso=perfWeakDevice?1:4; // perf34
 renderer.outputColorSpace=THREE.SRGBColorSpace;
-renderer.toneMapping=THREE.ACESFilmicToneMapping;
+// perf52: نگاشت تون ACES برای هر پیکسلِ هر متریال روی GPU گوشی حساب
+// می‌شود و شهر تقریباً تمام صفحه را می‌پوشاند؛ روی گوشی ضعیف خاموش
+// شود و شدت نورها پایین‌تر بیاید تا روشنایی تقریباً همان قبلی بماند
+// (بدون ACES رنگ‌ها روشن‌تر و سفیدها سوخته می‌شدند). دسکتاپ همان
+// ACES قبلی را نگه می‌دارد و روانی اولویت محمد است.
+renderer.toneMapping=perfWeakDevice?THREE.NoToneMapping:THREE.ACESFilmicToneMapping; // perf52
 renderer.toneMappingExposure=1.05;
 
 const scene=new THREE.Scene();
@@ -126,8 +131,8 @@ scene.background=new THREE.Color(0x87bfe8);
 scene.fog=new THREE.Fog(0xa8cfe8,170,560);
 const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,0.1,700) // perf9: دورتر از مه+آسمان چیزی نیست؛ دقت عمق بهتر;
 
-const hemi=new THREE.HemisphereLight(0xcfe8ff,0x3d5a34,0.95);scene.add(hemi);
-const sun=new THREE.DirectionalLight(0xfff2d8,2.4);
+const hemi=new THREE.HemisphereLight(0xcfe8ff,0x3d5a34,perfWeakDevice?0.75:0.95);scene.add(hemi); // perf52
+const sun=new THREE.DirectionalLight(0xfff2d8,perfWeakDevice?1.85:2.4); // perf52: جبران خاموشی ACES روی گوشی
 sun.castShadow=true;
 sun.shadow.mapSize.set(1024,1024); // perf: سایه سبک‌تر روی گوشی
 sun.shadow.camera.left=-58;sun.shadow.camera.right=58;
