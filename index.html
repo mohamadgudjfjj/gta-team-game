@@ -13627,13 +13627,20 @@ function frame(now){
     // perf2: ماشین و عابر خیلی دور هم رندر نشوند (حرکتشان ادامه دارد)
     const trafficView=195*(perfLevel>=3?0.8:1); // perf20: در سطح ضعیف زودتر حذف شوند
     const pedView=135*(perfLevel>=3?0.8:1); // perf20
-    for(const tr of traffic){ // perf17: مختصات منطقی، چون موقعیت مش دور به‌روز نمی‌شود
+    // perf27: هر ماشین/عابر چند مش جدا دارد و در پله‌های ۴ و ۵ که
+    // گوشی هنوز لگ دارد، نصفشان (یکی در میان) اصلاً کشیده نشوند تا
+    // draw call و انیمیشن چرخ/دست‌وپا نصف شود؛ حرکت منطقی‌شان ادامه
+    // دارد و با برگشت روانی در همین تیک خودشان برمی‌گردند.
+    const thin=perfLevel>=4; // perf27
+    let ti=0;
+    for(const tr of traffic){ ti++; // perf17: مختصات منطقی، چون موقعیت مش دور به‌روز نمی‌شود
       const dx=px(tr.vert?tr.lane:tr.p)-cx,dz=pz(tr.vert?tr.p:tr.lane)-cz;
-      tr.mesh.visible=(dx*dx+dz*dz)<trafficView*trafficView; // perf9+perf20
+      tr.mesh.visible=(!thin||ti%2===0)&&(dx*dx+dz*dz)<trafficView*trafficView; // perf9+perf20+perf27
     }
-    for(const pd of peds){
+    let pi=0;
+    for(const pd of peds){ pi++;
       const dx=px(pd.x)-cx,dz=pz(pd.y)-cz;
-      pd.mesh.visible=(dx*dx+dz*dz)<pedView*pedView; // perf9+perf20
+      pd.mesh.visible=(!thin||pi%2===0)&&(dx*dx+dz*dz)<pedView*pedView; // perf9+perf20+perf27
     }
     if(window.__perfStats){
       window.__perfStats.drawCalls=renderer.info.render.calls;
