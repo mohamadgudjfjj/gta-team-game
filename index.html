@@ -13285,20 +13285,28 @@ addEventListener('resize',()=>{
 
 // ================= minimap =================
 const mmx=document.getElementById('minimap').getContext('2d');
+// perf18: پس‌زمینه ثابت مینی‌مپ (منطقه‌ها و شبکه خیابان) فقط یک‌بار روی
+// بوم جدا کشیده شود؛ هر به‌روزرسانی فقط همان عکس + نقطه‌ها و ماشین است،
+// نه ده‌ها fillRect و stroke روی گوشی در هر تیک مینی‌مپ.
+const mmBg=document.createElement('canvas');mmBg.width=236;mmBg.height=236;
+(function(){
+  const b=mmBg.getContext('2d'),ms=236/WORLD;
+  b.fillStyle='#2c4632';b.fillRect(0,0,236,236);
+  b.fillStyle='#1e3d26';b.fillRect(0,0,700*ms,700*ms);
+  b.fillStyle='#8b9096';b.fillRect(1850*ms,0,750*ms,800*ms);
+  b.fillStyle='#4c9448';b.fillRect(0,1850*ms,800*ms,750*ms);
+  b.fillStyle='#e8d29a';b.fillRect(1900*ms,1900*ms,700*ms,700*ms);
+  b.fillStyle='#1f7fb8';b.fillRect(1900*ms,2240*ms,700*ms,360*ms);
+  b.beginPath();b.ellipse(350*ms,2250*ms,170*ms,120*ms,0,0,7);b.fill();
+  b.strokeStyle='#4a5568';b.lineWidth=4;
+  for(let m=0;m<=WORLD/BLOCK;m++){
+    b.beginPath();b.moveTo(m*BLOCK*ms,0);b.lineTo(m*BLOCK*ms,236);b.stroke();
+    b.beginPath();b.moveTo(0,m*BLOCK*ms);b.lineTo(236,m*BLOCK*ms);b.stroke();
+  }
+})();
 function drawMinimap(){
   const ms=236/WORLD;
-  mmx.fillStyle='#2c4632';mmx.fillRect(0,0,236,236);
-  mmx.fillStyle='#1e3d26';mmx.fillRect(0,0,700*ms,700*ms);
-  mmx.fillStyle='#8b9096';mmx.fillRect(1850*ms,0,750*ms,800*ms);
-  mmx.fillStyle='#4c9448';mmx.fillRect(0,1850*ms,800*ms,750*ms);
-  mmx.fillStyle='#e8d29a';mmx.fillRect(1900*ms,1900*ms,700*ms,700*ms);
-  mmx.fillStyle='#1f7fb8';mmx.fillRect(1900*ms,2240*ms,700*ms,360*ms);
-  mmx.beginPath();mmx.ellipse(350*ms,2250*ms,170*ms,120*ms,0,0,7);mmx.fill();
-  mmx.strokeStyle='#4a5568';mmx.lineWidth=4;
-  for(let m=0;m<=WORLD/BLOCK;m++){
-    mmx.beginPath();mmx.moveTo(m*BLOCK*ms,0);mmx.lineTo(m*BLOCK*ms,236);mmx.stroke();
-    mmx.beginPath();mmx.moveTo(0,m*BLOCK*ms);mmx.lineTo(236,m*BLOCK*ms);mmx.stroke();
-  }
+  mmx.drawImage(mmBg,0,0); // perf18
   shared.forEach(o=>{
     mmx.fillStyle=o.color||'#ffd23f';
     mmx.beginPath();mmx.arc(o.x*ms,o.y*ms,3.4,0,7);mmx.fill();
