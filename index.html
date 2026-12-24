@@ -730,7 +730,7 @@ function optimizeSceneStatic(){
 let cloudMeshesBefore=0, cloudMeshesAfter=0;
 function optimizeClouds(){
   const geo=new THREE.SphereGeometry(1,7,6);
-  const mat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,
+  const mat=new THREE.MeshLambertMaterial({color:0xffffff, // perf10: ابر هم Lambert سبک
     flatShading:true,transparent:true,opacity:0.9});
   const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),
         v=new THREE.Vector3(),sc=new THREE.Vector3();
@@ -770,8 +770,11 @@ function optimizeEnv(){
   const CELL=52, groups=new Map(); let srcMeshes=0, srcInst=0, kept=0;
   const matKey=m=>{
     if(m.map||m.emissiveMap||m.normalMap||m.roughnessMap||m.alphaMap)return null;
-    return [m.type,m.color?m.color.getHexString():'',m.emissive?m.emissive.getHexString():'',
-      m.emissiveIntensity??'',m.roughness??'',m.metalness??'',m.transparent?1:0,
+    // perf10: Standard به Lambert تبدیل می‌شود؛ roughness/metalness در
+    // Lambert نیست، پس از کلید حذف شد تا ادغام بیشتر و draw call کمتر شود
+    return [m.type==='MeshStandardMaterial'?'Lambert':m.type,
+      m.color?m.color.getHexString():'',m.emissive?m.emissive.getHexString():'',
+      m.emissiveIntensity??'',m.transparent?1:0,
       m.opacity,m.flatShading?1:0,m.side,m.depthWrite?1:0,m.alphaTest||0,
       m.vertexColors?1:0,m.fog===false?0:1,m.toneMapped===false?0:1].join('|');
   };
@@ -782,6 +785,24 @@ function optimizeEnv(){
     const bb=[b.min.x,b.min.y,b.min.z,b.max.x,b.max.y,b.max.z]
       .map(v=>Math.round(v*1000)).join(',');
     return g.type+'|'+JSON.stringify(g.parameters)+'|'+bb;
+  };
+  // perf10: متریال Standard (PBR) روی GPU گوشی برای صدها جزئیات ریز
+  // سنگین است؛ نسخه Lambert همان رنگ/شفافیت/نور محیط را با هزینه
+  // خیلی کمتر می‌کشد. فلزی‌ها کمی تیره‌تر تا ظاهرشان نزدیک بماند.
+  const lambertCache=new Map();
+  const perfMat=(m,mk)=>{
+    if(m.type!=='MeshStandardMaterial')return m;
+    let out=lambertCache.get(mk); if(out)return out;
+    out=new THREE.MeshLambertMaterial({color:m.color.clone(),
+      emissive:m.emissive?m.emissive.clone():0x000000,
+      emissiveIntensity:m.emissiveIntensity??1,
+      transparent:m.transparent,opacity:m.opacity,side:m.side,
+      depthWrite:m.depthWrite,alphaTest:m.alphaTest||0,
+      vertexColors:m.vertexColors,fog:m.fog!==false,
+      toneMapped:m.toneMapped!==false});
+    if(m.flatShading)out.flatShading=true;
+    if((m.metalness||0)>0.3)out.color.multiplyScalar(0.78);
+    lambertCache.set(mk,out); return out;
   };
   for(const m of [...envGroup.children]){
     if(!m.isInstancedMesh)continue;
@@ -801,7 +822,7 @@ function optimizeEnv(){
       const cell=Math.floor((x+130)/CELL)+':'+Math.floor((z+130)/CELL);
       const key=gk+'#'+mk+'#'+tier+'#'+cast+'#'+recv+'#'+cell;
       let g=groups.get(key);
-      if(!g){g={geo:m.geometry,mat:m.material,tier,cast:!!cast,recv:!!recv,
+      if(!g){g={geo:m.geometry,mat:perfMat(m.material,mk),tier,cast:!!cast,recv:!!recv,
         mats:[],cols:[],hasCol:false};groups.set(key,g);}
       g.mats.push(arr.slice(o,o+16));
       if(col){g.hasCol=true;g.cols.push(col[i*3],col[i*3+1],col[i*3+2]);}
@@ -833,7 +854,8 @@ function optimizeEnv(){
   optimizeSceneStatic(); // perf6
   window.__perfStats={srcMeshes,srcInst,merged,kept,casters,
     cloudMeshesBefore,cloudMeshesAfter,sceneStaticCulled,
-    culledRoots:perfCulledRoots,envChildren:envGroup.children.length};
+    culledRoots:perfCulledRoots,lambertMats:lambertCache.size,
+    envChildren:envGroup.children.length};
   console.log('perf optimizeEnv',window.__perfStats);
 }
 const NEON=['#ff2e88','#00e5ff','#ffd23f','#7C4DFF','#00e676','#ff6d00','#40c4ff','#f50057'];
