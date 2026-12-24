@@ -13402,6 +13402,18 @@ function perfSkyBands(){
   if(animated.skyBands)
     for(const b of animated.skyBands)b.visible=perfLevel<3;
 }
+// perf30: ابرها ۲۶ مش شفاف جدا هستند (هر کدام یک draw call + مرتب‌سازی
+// شفاف) و گوشی ضعیف از پله ۲ شروع می‌کند ولی تا پله ۳ همه را می‌کشید؛
+// یعنی در همان ثانیه‌های اول لگ، آسمان گران‌ترین حالت را داشت. حالا از
+// پله ۲ یکی در میان ابرها خاموش‌اند (۱۳ draw call کمتر، آسمان هنوز
+// ابری است)، از پله ۳ مثل قبل همه خاموش و با برگشت روانی برمی‌گردند.
+function perfClouds(){
+  clouds.visible=perfLevel<3; // perf17
+  const thin=perfLevel>=2; // perf30
+  for(let i=0;i<clouds.children.length;i++)
+    clouds.children[i].visible=!thin||i%2===0;
+}
+perfClouds(); // perf30: شروع ضعیف گوشی از همان فریم اول سبک باشد
 function perfAdapt(dt){
   perfFrames++; perfTime+=dt;
   // perf7: پنجره کوتاه‌تر (۴۵ فریم) تا لگ زودتر مهار شود؛ افت شدید
@@ -13415,12 +13427,12 @@ function perfAdapt(dt){
   if(fps<50&&perfLevel<perfLevels.length-1){
     perfLevel=Math.min(perfLevels.length-1,perfLevel+(fps<30?2:1)); perfGood=0;
     renderer.setPixelRatio(perfLevels[perfLevel]);perfShadowSize();perfFog();perfSkyBands(); // perf21+perf22
-    clouds.visible=perfLevel<3; // perf17: ابر شفاف روی گوشی ضعیف گران است (overdraw)
+    perfClouds(); // perf30: ابرها در پله ضعیف نصف شوند
     if(perfLevel>=4)sun.castShadow=false; // perf25: سایه از پله ۴ خاموش بماند، نه فقط پله آخر
   }else if(fps>58&&perfLevel>0){
     if(++perfGood>=6){perfLevel--;perfGood=0;
       renderer.setPixelRatio(perfLevels[perfLevel]);perfShadowSize();perfFog();perfSkyBands(); // perf21+perf22
-      clouds.visible=perfLevel<3; // perf17: با برگشت روانی ابرها برمی‌گردند
+      perfClouds(); // perf30: با برگشت روانی ابرها برمی‌گردند
       if(perfLevel<4){sun.castShadow=true;shadowT=-1e9;shadowCX=NaN;}} // perf25
   }else perfGood=0;
 }
