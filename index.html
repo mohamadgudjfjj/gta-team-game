@@ -526,16 +526,38 @@ function buildGroundAndRoads(){
   padRect(0,1850,800,2600,MAT.park,0.02).renderOrder=1;        // park SW perf42
   padRect(1900,1900,2600,2600,MAT.sand,0.02).renderOrder=1;    // beach SE perf42
   // roads grid
+  // perf43: جاده‌ها و پیاده‌روها ۵۴ صفحه جدا بودند (۱۸ جاده + ۳۶
+  // پیاده‌رو، هر کدام ۲۶۰ واحد طول) و چون مرکزشان وسط نقشه است
+  // حذف از دور و frustum هیچ‌وقت ردشان نمی‌کرد؛ یعنی هر فریم ۵۴
+  // draw call فقط برای زمین شهر روی گوشی. حالا هر دسته یک
+  // InstancedMesh واحد است (۲ draw call)؛ جای، اندازه، ارتفاع و
+  // تکسچر هر نوار دقیقاً همان قبلی است.
+  const roadRects=[],walkRects=[];
+  const rectOf=(list,x0,y0,x1,y1,y)=>list.push(
+    [px((x0+x1)/2),y,pz((y0+y1)/2),(x1-x0)*S,(y1-y0)*S]);
   for(let i=0;i<=WORLD/BLOCK;i++){
     const c=i*BLOCK;
-    padRect(c-ROAD/2,0,c+ROAD/2,WORLD,MAT.asphalt,0.04);
-    padRect(0,c-ROAD/2,WORLD,c+ROAD/2,MAT.asphalt,0.045);
+    rectOf(roadRects,c-ROAD/2,0,c+ROAD/2,WORLD,0.04);
+    rectOf(roadRects,0,c-ROAD/2,WORLD,c+ROAD/2,0.045);
     // sidewalks
-    padRect(c-ROAD/2-9,0,c-ROAD/2,WORLD,MAT.sidewalk,0.035);
-    padRect(c+ROAD/2,0,c+ROAD/2+9,WORLD,MAT.sidewalk,0.035);
-    padRect(0,c-ROAD/2-9,WORLD,c-ROAD/2,MAT.sidewalk,0.03);
-    padRect(0,c+ROAD/2,WORLD,c+ROAD/2+9,MAT.sidewalk,0.03);
+    rectOf(walkRects,c-ROAD/2-9,0,c-ROAD/2,WORLD,0.035);
+    rectOf(walkRects,c+ROAD/2,0,c+ROAD/2+9,WORLD,0.035);
+    rectOf(walkRects,0,c-ROAD/2-9,WORLD,c-ROAD/2,0.03);
+    rectOf(walkRects,0,c+ROAD/2,WORLD,c+ROAD/2+9,0.03);
   }
+  const groundInstanced=(rects,mat)=>{
+    const im=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),mat,rects.length);
+    const m4=new THREE.Matrix4(),q=new THREE.Quaternion()
+      .setFromEuler(new THREE.Euler(-Math.PI/2,0,0)),
+      v=new THREE.Vector3(),sc=new THREE.Vector3();
+    rects.forEach(([cx,y,cz,w,d],idx)=>{
+      v.set(cx,y,cz);sc.set(w,d,1);
+      m4.compose(v,q,sc);im.setMatrixAt(idx,m4);
+    });
+    im.receiveShadow=true;im.frustumCulled=false;scene.add(im);return im;
+  };
+  groundInstanced(roadRects,MAT.asphalt); // perf43
+  groundInstanced(walkRects,MAT.sidewalk); // perf43
   // lane dashes (instanced thin boxes)
   const dashGeo=new THREE.BoxGeometry(0.28,0.03,2.2);
   const dashes=[];
