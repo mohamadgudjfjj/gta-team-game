@@ -93,7 +93,14 @@ function toast(msg){const el=document.getElementById('toast');el.textContent=msg
 
 // ================= renderer / scene =================
 const canvas=document.getElementById('game');
-const renderer=new THREE.WebGLRenderer({canvas,antialias:true,stencil:false,powerPreference:'high-performance'}); // perf4: بدون استنسیلِ بی‌استفاده، GPU قوی‌تر گوشی
+// perf14: ضدلبه MSAA روی گوشی (لمسی/صفحه کوچک/حافظه کم) خاموش باشد؛
+// با پیکسل ۱٫۰ هزینه resolve و پهنای باندش روی GPU گوشی زیاد است و
+// روانی اولویت محمد است. اگر گوشی قوی بود کیفیت تطبیقی پیکسل را بالا
+// می‌برد و لبه‌ها نرم‌تر می‌شوند. دسکتاپ ضدلبه را نگه می‌دارد.
+// alpha:false هم ترکیب‌بندی بوم با صفحه را حذف می‌کند (پس‌زمینه صحنه مات است).
+const perfWeakDevice=(window.matchMedia&&matchMedia('(pointer:coarse)').matches)||
+  innerWidth<900||(navigator.deviceMemory&&navigator.deviceMemory<=4);
+const renderer=new THREE.WebGLRenderer({canvas,antialias:!perfWeakDevice,alpha:false,stencil:false,powerPreference:'high-performance'}); // perf4: بدون استنسیلِ بی‌استفاده، GPU قوی‌تر گوشی
 renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.35)); // perf7: شروع سبک‌تر روی گوشی؛ روانی اولویت است
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;
@@ -13309,8 +13316,7 @@ const perfLevels=[Math.min(devicePixelRatio||1,1.35),1.15,1.0,0.85,0.7];
 // قبلاً چند ثانیه با کیفیت بالا لگ می‌زد تا کیفیت تطبیقی پایین بیاید، و
 // اگر فریم روی ۴۵ می‌ماند اصلاً پایین نمی‌آمد. اگر گوشی قوی بود و فریم
 // بالای ۵۸ ماند، کیفیت پله‌پله خودش بالا برمی‌گردد.
-const perfWeakStart=(window.matchMedia&&matchMedia('(pointer:coarse)').matches)||
-  innerWidth<900||(navigator.deviceMemory&&navigator.deviceMemory<=4);
+const perfWeakStart=perfWeakDevice; // perf14: همان شرط ساخت رندرر
 let perfLevel=perfWeakStart?2:0,perfFrames=0,perfTime=0,perfGood=0,perfCullT=0,mmT=0,blinkT=0,shadowT=-1e9;
 if(perfLevel>0)renderer.setPixelRatio(perfLevels[perfLevel]);
 let lastSpeedTxt='',lastStarsTxt='';
