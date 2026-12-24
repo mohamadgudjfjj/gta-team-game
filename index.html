@@ -864,6 +864,56 @@ function optimizeEnv(){
       .map(v=>Math.round(v*1000)).join(',');
     return g.type+'|'+JSON.stringify(g.parameters)+'|'+bb;
   };
+  // perf39: هندسه‌های هم‌شکل با اندازه متفاوت (کره شعاع ۰٫۵ و ۱،
+  // استوانه باریک و پهن، چندوجهی کوچک و بزرگ) در کلید بالا جدا حساب
+  // می‌شدند و در هر خانه مکانی draw call جدا می‌گرفتند، با اینکه فقط
+  // مقیاسشان فرق دارد. حالا اندازه هندسه داخل ماتریس هر نمونه پخته
+  // می‌شود و همه روی یک هندسه واحد ادغام می‌شوند؛ جای و اندازه نهایی
+  // هر نمونه دقیقاً همان قبلی است. فقط شکل‌های کامل و مرکزدار؛
+  // مخروط فقط وقتی نسبتش نزدیک واحد است تا نور سطحش عوض نشود و
+  // استوانه مخروطی (شعاع بالا/پایین متفاوت) دست نمی‌خورد.
+  const canonCache=new Map();
+  const canonGeo=g=>{
+    const p=g.parameters; if(!p)return null;
+    if(!g.boundingBox)g.computeBoundingBox();
+    const b=g.boundingBox;
+    if(Math.abs(b.min.x+b.max.x)>1e-4||Math.abs(b.min.y+b.max.y)>1e-4||
+       Math.abs(b.min.z+b.max.z)>1e-4)return null; // جابه‌جاشده جدا بماند
+    let key=null,s=null,make=null;
+    if(g.type==='SphereGeometry'&&!p.phiStart&&!p.thetaStart&&
+       p.phiLength>=Math.PI*2-1e-6&&p.thetaLength>=Math.PI-1e-6){
+      key='Sph|'+p.widthSegments+'|'+p.heightSegments;
+      s=[p.radius,p.radius,p.radius];
+      make=()=>new THREE.SphereGeometry(1,p.widthSegments,p.heightSegments);
+    }else if((g.type==='DodecahedronGeometry'||g.type==='IcosahedronGeometry')){
+      key=g.type+'|'+p.detail; s=[p.radius,p.radius,p.radius];
+      make=()=>new THREE[g.type](1,p.detail);
+    }else if(g.type==='CircleGeometry'&&!p.thetaStart&&
+       p.thetaLength>=Math.PI*2-1e-6){
+      key='Cir|'+p.segments; s=[p.radius,p.radius,1];
+      make=()=>new THREE.CircleGeometry(1,p.segments);
+    }else if(g.type==='ConeGeometry'&&!p.thetaStart&&
+       p.thetaLength>=Math.PI*2-1e-6&&Math.abs(p.radius/p.height-0.5)<0.05){
+      key='Con|'+p.radialSegments+'|'+p.heightSegments+'|'+(p.openEnded?1:0);
+      s=[p.radius/0.5,p.height,p.radius/0.5];
+      make=()=>new THREE.ConeGeometry(0.5,1,p.radialSegments,
+        p.heightSegments,p.openEnded);
+    }else if(g.type==='CylinderGeometry'&&p.radiusTop===p.radiusBottom&&
+       !p.thetaStart&&p.thetaLength>=Math.PI*2-1e-6){
+      key='Cyl|'+p.radialSegments+'|'+p.heightSegments+'|'+(p.openEnded?1:0);
+      s=[p.radiusTop/0.5,p.height,p.radiusTop/0.5];
+      make=()=>new THREE.CylinderGeometry(0.5,0.5,1,p.radialSegments,
+        p.heightSegments,p.openEnded);
+    }else if(g.type==='BoxGeometry'&&p.widthSegments===1&&
+       p.heightSegments===1&&p.depthSegments===1){
+      key='Box'; s=[p.width,p.height,p.depth];
+      make=()=>new THREE.BoxGeometry(1,1,1);
+    }
+    if(!key)return null;
+    let geo=canonCache.get(key);
+    if(!geo){geo=make();canonCache.set(key,geo);}
+    return {key:'canon:'+key,geo,s};
+  };
   // perf10: متریال Standard (PBR) روی GPU گوشی برای صدها جزئیات ریز
   // سنگین است؛ نسخه Lambert همان رنگ/شفافیت/نور محیط را با هزینه
   // خیلی کمتر می‌کشد. فلزی‌ها کمی تیره‌تر تا ظاهرشان نزدیک بماند.
@@ -889,7 +939,8 @@ function optimizeEnv(){
   for(const m of [...envGroup.children]){
     if(!m.isInstancedMesh)continue;
     const dropFlat=perfFlatRedundant(m.geometry); // perf35
-    const gk=geoKey(m.geometry), mk=matKey(m.material,dropFlat);
+    const cg=canonGeo(m.geometry); // perf39: هم‌شکل‌ها روی هندسه واحد
+    const gk=cg?cg.key:geoKey(m.geometry), mk=matKey(m.material,dropFlat);
     if(!gk||!mk){kept++;continue;}
     srcMeshes++; srcInst+=m.count;
     const arr=m.instanceMatrix.array, col=m.instanceColor?m.instanceColor.array:null;
@@ -908,9 +959,15 @@ function optimizeEnv(){
       const cell=Math.floor((x+130)/CELL)+':'+Math.floor((z+130)/CELL);
       const key=gk+'#'+mk+'#'+tier+'#'+cast+'#'+recv+'#'+cell;
       let g=groups.get(key);
-      if(!g){g={geo:m.geometry,mat:perfMat(m.material,mk,dropFlat),tier,cast:!!cast,recv:!!recv,
+      if(!g){g={geo:cg?cg.geo:m.geometry,mat:perfMat(m.material,mk,dropFlat),tier,cast:!!cast,recv:!!recv,
         mats:[],cols:[],hasCol:false};groups.set(key,g);}
-      g.mats.push(arr.slice(o,o+16));
+      const mtx=arr.slice(o,o+16);
+      if(cg){ // perf39: اندازه هندسه در ستون‌های ماتریس نمونه پخته شود
+        mtx[0]*=cg.s[0];mtx[1]*=cg.s[0];mtx[2]*=cg.s[0];
+        mtx[4]*=cg.s[1];mtx[5]*=cg.s[1];mtx[6]*=cg.s[1];
+        mtx[8]*=cg.s[2];mtx[9]*=cg.s[2];mtx[10]*=cg.s[2];
+      }
+      g.mats.push(mtx);
       if(bc){g.hasCol=true; // perf33: رنگ نهایی همان قبلی، بدون متریال جدا برای هر رنگ
         g.cols.push((col?col[i*3]:1)*bc.r,(col?col[i*3+1]:1)*bc.g,
           (col?col[i*3+2]:1)*bc.b);}
