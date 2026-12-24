@@ -506,10 +506,18 @@ function perfMergeParts(parts){
 }
 const perfVCBodyMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.6}); // perf48
 const perfCarGeoCache=new Map(),perfPersonGeoCache=new Map(); // perf48
-let perfWheelGeo=null,perfHeadGeo=null,perfTailGeo=null; // perf48
-let perfHeadMat=null,perfTailMat=null,perfPantsMat=null; // perf48
+let perfWheelGeo=null; // perf48+perf67
+let perfPantsMat=null; // perf48+perf67
 const perfArmMatCache=new Map(); // perf48
 let perfLegGeo=null,perfArmGeo=null; // perf48
+// perf67: چراغ‌های جلو و عقب ماشین رویه‌ای دو مش جدا با متریال
+// emissive بودند؛ هر ماشین مرئی (بازیکن تا بارگذاری GLB، نیمی از
+// ترافیک، ماشین‌های فایل زنده) دو draw call اضافه فقط برای چهار
+// جعبه کوچک می‌گرفت. حالا همان چهار جعبه با رنگ روشنشان (جلو
+// زرد-سفید، عقب قرمز روشن، معادل ترکیب رنگ+emissive قبلی در روز)
+// داخل هندسه بدنه پخته می‌شوند: ماشین رویه‌ای ۷ مش ← ۵ (بدنه+چهار
+// چرخ). جای و اندازه چراغ‌ها دقیقاً همان قبلی است و چراغ پلیس برای
+// چشمک جدا می‌ماند.
 function procCar(color,police=false){
   const g=new THREE.Group();
   const bodyColor=color||'#e63946';
@@ -520,6 +528,11 @@ function procCar(color,police=false){
       {geo:new THREE.BoxGeometry(4.4,0.75,1.9),y:0.62,color:bodyColor,dark:true},
       {geo:new THREE.BoxGeometry(1.0,0.5,1.8),x:2.35,y:0.5,color:bodyColor,dark:true},
       {geo:new THREE.BoxGeometry(2.1,0.7,1.7),x:-0.25,y:1.28,color:0x16202e,dark:true},
+      // perf67: چراغ جلو/عقب داخل بدنه (رنگ روشن = رنگ+emissive قبلی)
+      {geo:new THREE.BoxGeometry(0.1,0.22,0.4),x:2.87,y:0.62,z:0.6,color:0xfff3c4},
+      {geo:new THREE.BoxGeometry(0.1,0.22,0.4),x:2.87,y:0.62,z:-0.6,color:0xfff3c4},
+      {geo:new THREE.BoxGeometry(0.1,0.22,0.4),x:-2.22,y:0.68,z:0.6,color:0xff5544},
+      {geo:new THREE.BoxGeometry(0.1,0.22,0.4),x:-2.22,y:0.68,z:-0.6,color:0xff5544},
     ];
     if(police)parts.push({geo:new THREE.BoxGeometry(1.4,0.78,1.92),x:-1.4,y:0.63,color:0xf4f4f4});
     bodyGeo=perfMergeParts(parts);
@@ -532,17 +545,8 @@ function procCar(color,police=false){
       {geo:new THREE.CylinderGeometry(0.42,0.42,0.34,14),rx:Math.PI/2,color:0x15181d},
       {geo:new THREE.CylinderGeometry(0.2,0.2,0.36,10),rx:Math.PI/2,color:0xc9ced6,dark:true},
     ]);
-    perfHeadGeo=perfMergeParts([0.6,-0.6].map(z=>
-      ({geo:new THREE.BoxGeometry(0.1,0.22,0.4),x:2.87,y:0.62,z,color:0xffffff})));
-    perfTailGeo=perfMergeParts([0.6,-0.6].map(z=>
-      ({geo:new THREE.BoxGeometry(0.1,0.22,0.4),x:-2.22,y:0.68,z,color:0xffffff})));
-    perfHeadMat=new THREE.MeshStandardMaterial({color:0xffe9a3,emissive:0xffdf80,emissiveIntensity:0.7});
-    perfTailMat=new THREE.MeshStandardMaterial({color:0xff4444,emissive:0xaa1111,emissiveIntensity:0.6});
   }
-  const head=new THREE.Mesh(perfHeadGeo,perfHeadMat);
-  head.receiveShadow=true;head.userData.sharedGeo=true;g.add(head); // perf48
-  const tail=new THREE.Mesh(perfTailGeo,perfTailMat);
-  tail.receiveShadow=true;tail.userData.sharedGeo=true;g.add(tail); // perf48
+  // perf67: چراغ‌ها داخل بدنه‌اند؛ مش جدا ندارند
   g.userData.wheels=[];
   [[1.55,0.95],[1.55,-0.95],[-1.55,0.95],[-1.55,-0.95]].forEach(([x,z])=>{
     const w=new THREE.Group();
