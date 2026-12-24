@@ -13547,12 +13547,14 @@ function frame(now){
     pos.needsUpdate=true;
   }
   if(animated.cabins)for(const cb of animated.cabins){
+    if(!cb.g.visible)continue; // perf28: کابین دور انیمیشن نمی‌خواهد (u زمانی است، درست برمی‌گردد)
     let u=(cb.phase+t*0.011)%1; if(cb.dir<0)u=1-u;
     cb.posAt(u,cb.side,cb.g.position); // perf15: مستقیم در موقعیت کابین
     cb.g.rotation.z=Math.sin(t*1.4+cb.phase*20)*0.045;
     cb.g.rotation.x=Math.sin(t*1.1+cb.phase*14)*0.03;
   }
   if(animated.beacons)animated.beacons.forEach((b,i)=>{ // perf15: رنگ فقط هنگام تغییر چشمک عوض شود
+    if(!b.visible)return; // perf28: چراغ دکل دور (حذف‌شده) چشمک نمی‌خواهد
     const on=Math.sin(t*3.2+i*1.3)>0;
     if(b.userData._on!==on){b.userData._on=on;b.material.color.setHex(on?0xff2222:0x551111);}
   });
@@ -13641,6 +13643,20 @@ function frame(now){
     for(const pd of peds){ pi++;
       const dx=px(pd.x)-cx,dz=pz(pd.y)-cz;
       pd.mesh.visible=(!thin||pi%2===0)&&(dx*dx+dz*dz)<pedView*pedView; // perf9+perf20+perf27
+    }
+    // perf28: کابین‌های تله‌کابین گروه‌اند و registerStaticCull گروه
+    // متحرک را رد می‌کند، پس ۸ کابین × ۶ مش از آن سر شهر هم هر فریم
+    // در لیست رندر بودند. حالا با موقعیت منطقی (u زمانی، چون موقعیت
+    // مش کابین پنهان به‌روز نمی‌شود) فقط تا ۲۴۰ واحد دیده شوند
+    // (کابین ۲٫۸ واحدی آنجا چند پیکسل است)؛ در پله‌های ضعیف مرز
+    // هم‌قدم با انتهای مه جلو می‌آید تا پرش دیده نشود.
+    if(animated.cabins){
+      const cabinView=240*(perfLevel>=5?0.68:perfLevel>=4?0.78:perfLevel===3?0.85:perfLevel===2?0.92:1); // perf28
+      for(const cb of animated.cabins){
+        let u=(cb.phase+t*0.011)%1; if(cb.dir<0)u=1-u;
+        const dx=px(610)+cb.side-cx,dz=pz(2080-1790*u)-cz;
+        cb.g.visible=(dx*dx+dz*dz)<cabinView*cabinView;
+      }
     }
     if(window.__perfStats){
       window.__perfStats.drawCalls=renderer.info.render.calls;
