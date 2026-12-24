@@ -172,7 +172,10 @@ const MAT={
   asphalt:new THREE.MeshStandardMaterial({color:0x333943,roughness:0.95}),
   sidewalk:new THREE.MeshStandardMaterial({color:0x9aa0a8,roughness:1}),
   plaza:new THREE.MeshStandardMaterial({color:0xb8bcc2,roughness:0.9}),
-  water:new THREE.MeshStandardMaterial({color:0x1f7fb8,roughness:0.25,metalness:0.1,transparent:true,opacity:0.88}),
+  // perf29: آب‌های بزرگ (دریا/دریاچه/رودخانه/فواره) مات باشند؛ شفافیت
+  // ۰٫۸۸ روی سطح بزرگ صفحه یعنی ترکیب‌بندی شفاف و overdraw در هر فریم
+  // روی گوشی، درحالی‌که زیر آب چیزی دیده نمی‌شد. بافت موج همان است.
+  water:new THREE.MeshStandardMaterial({color:0x1f7fb8,roughness:0.25,metalness:0.1}),
   rock:new THREE.MeshStandardMaterial({color:0x6a7280,roughness:1,flatShading:true}),
   snow:new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.7,flatShading:true}),
   trunk:new THREE.MeshStandardMaterial({color:0x5a4028,roughness:1}),
@@ -491,7 +494,8 @@ const glbGroup=new THREE.Group();scene.add(glbGroup);
 function buildGroundAndRoads(){
   // base island + surrounding sea
   const sea=new THREE.Mesh(new THREE.PlaneGeometry(900,900),
-    new THREE.MeshStandardMaterial({color:0x1a6ea8,roughness:0.3,transparent:true,opacity:0.92}));
+    // perf29: دریای پایه ۹۰۰×۹۰۰ هم مات؛ رنگ معادل ترکیب قبلی با آسمان
+    new THREE.MeshStandardMaterial({color:0x2374ad,roughness:0.3}));
   sea.rotation.x=-Math.PI/2;sea.position.y=-0.55;scene.add(sea);animated.water.push(sea);
   groundPlane(268,268,MAT.sand,0,0,-0.18);
   groundPlane(260,260,MAT.grass,0,0,0);
@@ -572,7 +576,9 @@ function buildWaterFeatures(){
     const y=t*2240;
     const x=1787+Math.sin(t*Math.PI*2.2)*55;
     const disc=new THREE.Mesh(new THREE.CircleGeometry(3.4,18),riverMat);
-    disc.rotation.x=-Math.PI/2;disc.position.set(px(x),0.12,pz(y));
+    // perf29: اختلاف ارتفاع ناچیز دیسک‌های هم‌پوشان رودخانه تا آب مات
+    // در ناحیه هم‌پوشانی z-fight و چشمک نزند (۲ میلی‌متر در مقیاس بازی)
+    disc.rotation.x=-Math.PI/2;disc.position.set(px(x),0.12+t*0.004,pz(y));
     disc.receiveShadow=true;scene.add(disc);
   }
   [325,975,1625].forEach(by=>{
