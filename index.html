@@ -962,6 +962,15 @@ function optimizeClouds(){
   for(const g of clouds.children){
     const mats=[],cols=[];
     for(const o of [...g.children]){
+      // perf64: مش ادغام‌شده ابر (perf63) هندسه بافری بدون پارامتر
+      // شعاع است؛ تبدیل زیر آن را کره شعاع ۱ می‌کرد و ابرها ریز
+      // می‌شدند. همان مش ادغام‌شده با متریال Lambert مشترک بماند:
+      // هر ابر همچنان یک draw call و ظاهر/اندازه‌اش همان اصلی است.
+      if(o.isMesh&&!(o.geometry.parameters&&o.geometry.parameters.radius)){
+        cloudMeshesBefore++;cloudMeshesAfter++;
+        o.material=mat;o.castShadow=false;o.receiveShadow=false; // perf64
+        continue;
+      }
       cloudMeshesBefore++;
       if(o.isInstancedMesh){
         const arr=o.instanceMatrix.array,
