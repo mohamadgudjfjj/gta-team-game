@@ -831,8 +831,13 @@ function optimizeEnv(){
     if(m.map||m.emissiveMap||m.normalMap||m.roughnessMap||m.alphaMap)return null;
     // perf10: Standard به Lambert تبدیل می‌شود؛ roughness/metalness در
     // Lambert نیست، پس از کلید حذف شد تا ادغام بیشتر و draw call کمتر شود
+    // perf33: رنگ متریال هم از کلید حذف شد؛ رنگ نهایی = رنگ متریال × رنگ
+    // نمونه است، پس رنگ متریال داخل رنگ هر نمونه پخته می‌شود و متریال
+    // ادغام‌شده سفید می‌ماند. جزئیات هم‌شکل با رنگ‌های متفاوت (پالت
+    // ساختمان‌ها، تابلوها، جدول‌ها) حالا در یک draw call ادغام می‌شوند؛
+    // قبلاً هر رنگ یک مش جدا در هر خانه مکانی بود. ظاهر همان قبلی است.
     return [m.type==='MeshStandardMaterial'?'Lambert':m.type,
-      m.color?m.color.getHexString():'',m.emissive?m.emissive.getHexString():'',
+      m.emissive?m.emissive.getHexString():'',
       m.emissiveIntensity??'',m.transparent?1:0,
       m.opacity,m.flatShading?1:0,m.side,m.depthWrite?1:0,m.alphaTest||0,
       m.vertexColors?1:0,m.fog===false?0:1,m.toneMapped===false?0:1].join('|');
@@ -850,9 +855,13 @@ function optimizeEnv(){
   // خیلی کمتر می‌کشد. فلزی‌ها کمی تیره‌تر تا ظاهرشان نزدیک بماند.
   const lambertCache=new Map();
   const perfMat=(m,mk)=>{
-    if(m.type!=='MeshStandardMaterial')return m;
     let out=lambertCache.get(mk); if(out)return out;
-    out=new THREE.MeshLambertMaterial({color:m.color.clone(),
+    if(m.type!=='MeshStandardMaterial'){
+      out=m.clone(); // perf33: اصل متریال دست نخورد (ممکن است مشترک باشد)
+      if(out.color)out.color.setRGB(1,1,1); // رنگ در نمونه‌ها پخته شده
+      lambertCache.set(mk,out); return out;
+    }
+    out=new THREE.MeshLambertMaterial({color:0xffffff, // perf33
       emissive:m.emissive?m.emissive.clone():0x000000,
       emissiveIntensity:m.emissiveIntensity??1,
       transparent:m.transparent,opacity:m.opacity,side:m.side,
@@ -860,7 +869,6 @@ function optimizeEnv(){
       vertexColors:m.vertexColors,fog:m.fog!==false,
       toneMapped:m.toneMapped!==false});
     if(m.flatShading)out.flatShading=true;
-    if((m.metalness||0)>0.3)out.color.multiplyScalar(0.78);
     lambertCache.set(mk,out); return out;
   };
   for(const m of [...envGroup.children]){
@@ -869,6 +877,9 @@ function optimizeEnv(){
     if(!gk||!mk){kept++;continue;}
     srcMeshes++; srcInst+=m.count;
     const arr=m.instanceMatrix.array, col=m.instanceColor?m.instanceColor.array:null;
+    // perf33: رنگ پایه متریال (با تیره‌سازی فلزی perf10) در رنگ نمونه ضرب شود
+    const bc=m.material.color?m.material.color.clone():null;
+    if(bc&&(m.material.metalness||0)>0.3)bc.multiplyScalar(0.78);
     for(let i=0;i<m.count;i++){
       const o=i*16, x=arr[o+12], z=arr[o+14];
       const sx=Math.hypot(arr[o],arr[o+1],arr[o+2]),
@@ -884,7 +895,10 @@ function optimizeEnv(){
       if(!g){g={geo:m.geometry,mat:perfMat(m.material,mk),tier,cast:!!cast,recv:!!recv,
         mats:[],cols:[],hasCol:false};groups.set(key,g);}
       g.mats.push(arr.slice(o,o+16));
-      if(col){g.hasCol=true;g.cols.push(col[i*3],col[i*3+1],col[i*3+2]);}
+      if(bc){g.hasCol=true; // perf33: رنگ نهایی همان قبلی، بدون متریال جدا برای هر رنگ
+        g.cols.push((col?col[i*3]:1)*bc.r,(col?col[i*3+1]:1)*bc.g,
+          (col?col[i*3+2]:1)*bc.b);}
+      else if(col){g.hasCol=true;g.cols.push(col[i*3],col[i*3+1],col[i*3+2]);}
       else g.cols.push(1,1,1);
     }
     envGroup.remove(m);
