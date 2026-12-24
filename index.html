@@ -765,6 +765,42 @@ function optimizeClouds(){
     g.add(im);cloudMeshesAfter++;
   }
 }
+// perf12: تبدیل Standard->Lambert قابل استفاده مجدد؛ مدل‌های GLB و
+// ماشین‌های ارتقایافته بعد از optimizeEnv ساخته می‌شوند و در perf11
+// جا مانده بودند (صدها مدل با متریال PBR روی گوشی). کش بر اساس uuid
+// است تا متریال مشترک GLB یک بار تبدیل شود و متریال یکتای چراغ پلیس
+// جدا بماند. آسمان/خورشید (fog:false) دست نمی‌خورند.
+const perfLambertCache=new Map();
+function perfLambertify(root){
+  let n=0;
+  root.traverse(o=>{
+    if(!o.isMesh&&!o.isInstancedMesh)return;
+    const mats=Array.isArray(o.material)?o.material:[o.material];
+    const conv=mats.map(m=>{
+      if(!m||m.type!=='MeshStandardMaterial'||m.fog===false)return m;
+      let out=perfLambertCache.get(m.uuid);
+      if(!out){
+        out=new THREE.MeshLambertMaterial({color:m.color.clone(),
+          map:m.map||null,emissive:m.emissive?m.emissive.clone():0x000000,
+          emissiveMap:m.emissiveMap||null,
+          emissiveIntensity:m.emissiveIntensity??1,
+          alphaMap:m.alphaMap||null,lightMap:m.lightMap||null,
+          aoMap:m.aoMap||null,transparent:m.transparent,opacity:m.opacity,
+          side:m.side,depthWrite:m.depthWrite,alphaTest:m.alphaTest||0,
+          vertexColors:m.vertexColors,fog:m.fog!==false,
+          toneMapped:m.toneMapped!==false,
+          polygonOffset:m.polygonOffset,polygonOffsetFactor:m.polygonOffsetFactor,
+          polygonOffsetUnits:m.polygonOffsetUnits});
+        if(m.flatShading)out.flatShading=true;
+        if((m.metalness||0)>0.3)out.color.multiplyScalar(0.78);
+        perfLambertCache.set(m.uuid,out); n++;
+      }
+      return out;
+    });
+    o.material=Array.isArray(o.material)?conv:conv[0];
+  });
+  return n;
+}
 function optimizeEnv(){
   optimizeClouds(); // perf5
   const CELL=52, groups=new Map(); let srcMeshes=0, srcInst=0, kept=0;
@@ -855,34 +891,7 @@ function optimizeEnv(){
   // perf11: متریال‌های Standard باقی‌مانده صحنه (زمین و جاده‌های بزرگ،
   // ساختمان‌های بافت‌دار، قلعه، پل‌ها، ماشین و عابر) هم Lambert شوند؛
   // این‌ها بیشترین سطح صفحه را پر می‌کنند و PBR روی گوشی گران است.
-  // بافت/رنگ/شفافیت/نور محیط حفظ می‌شود؛ آسمان و خورشید دست نمی‌خورند.
-  let sceneLambert=0; const sceneMatCache=new Map();
-  scene.traverse(o=>{
-    if(!o.isMesh&&!o.isInstancedMesh)return;
-    const mats=Array.isArray(o.material)?o.material:[o.material];
-    const conv=mats.map(m=>{
-      if(!m||m.type!=='MeshStandardMaterial'||m.fog===false)return m;
-      let out=sceneMatCache.get(m.uuid);
-      if(!out){
-        out=new THREE.MeshLambertMaterial({color:m.color.clone(),
-          map:m.map||null,emissive:m.emissive?m.emissive.clone():0x000000,
-          emissiveMap:m.emissiveMap||null,
-          emissiveIntensity:m.emissiveIntensity??1,
-          alphaMap:m.alphaMap||null,lightMap:m.lightMap||null,
-          aoMap:m.aoMap||null,transparent:m.transparent,opacity:m.opacity,
-          side:m.side,depthWrite:m.depthWrite,alphaTest:m.alphaTest||0,
-          vertexColors:m.vertexColors,fog:m.fog!==false,
-          toneMapped:m.toneMapped!==false,
-          polygonOffset:m.polygonOffset,polygonOffsetFactor:m.polygonOffsetFactor,
-          polygonOffsetUnits:m.polygonOffsetUnits});
-        if(m.flatShading)out.flatShading=true;
-        if((m.metalness||0)>0.3)out.color.multiplyScalar(0.78);
-        sceneMatCache.set(m.uuid,out); sceneLambert++;
-      }
-      return out;
-    });
-    o.material=Array.isArray(o.material)?conv:conv[0];
-  });
+  const sceneLambert=perfLambertify(scene); // perf12: تابع مشترک
   window.__perfStats={srcMeshes,srcInst,merged,kept,casters,
     cloudMeshesBefore,cloudMeshesAfter,sceneStaticCulled,
     culledRoots:perfCulledRoots,lambertMats:lambertCache.size,sceneLambert,
@@ -13222,6 +13231,7 @@ function runLiveCode(code){
     drawTree:(x,y,r,col)=>addLiveObject('tree',x,y,col||'#2a9d4f',''),
   };
   new Function('api',code)(api);
+  perfLambertify(liveGroup); // perf12: ساخته‌های فایل زنده هم سبک بمانند
   frameHooks=hooks;groundHooks=ghooks;
   document.getElementById('sharedCount').textContent='ساخته‌های فایل زنده: '+fa(shared.length);
   if(by)document.getElementById('lastChange').textContent='آخرین تغییر: '+by;
@@ -13523,6 +13533,10 @@ loadModels().then(()=>{
   upgradeTraffic();
   // re-run live code so live objects use GLB models
   if(lastCode){try{runLiveCode(lastCode);}catch(e){console.warn(e);}}
+  // perf12: لایه GLB و ماشین‌های ارتقایافته بعد از optimizeEnv آمده‌اند؛
+  // متریال PBR آن‌ها هم Lambert شود تا روی گوشی سبک کشیده شوند
+  const glbLambert=perfLambertify(scene);
+  if(window.__perfStats)window.__perfStats.glbLambert=glbLambert;
   document.getElementById('loading').style.display='none';
   toast('🌆 شهر سه‌بعدی آماده‌ست! رانندگی کن');
 }).catch(e=>{
