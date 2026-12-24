@@ -169,13 +169,46 @@ scene.add(sun);scene.add(sun.target);
 const clouds=new THREE.Group();scene.add(clouds);
 {
   const cm=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,flatShading:true,transparent:true,opacity:0.92});
+  // perf63: هر ابر ۳ تا ۵ کره شفاف جدا بود؛ در پله ۲ گوشی ۱۳ ابر مرئی
+  // یعنی حدود ۵۲ draw call شفاف فقط برای آسمان (perf30 فقط تعداد ابرها
+  // را نصف کرده بود). حالا کره‌های هر ابر در یک هندسه ادغام می‌شوند
+  // (همان جای/اندازه/مقیاس قبلی) تا هر ابر یک draw call باشد؛ حرکت و
+  // خاموش/روشن شدن ابرها و ظاهرشان همان قبلی است.
+  const mergePuffs=parts=>{
+    let vtx=0,idx=0;
+    for(const p of parts){vtx+=p.attributes.position.count;idx+=p.index.count;}
+    const pos=new Float32Array(vtx*3),nor=new Float32Array(vtx*3),
+      uv=new Float32Array(vtx*2),ind=new (vtx>65535?Uint32Array:Uint16Array)(idx);
+    let vo=0,io=0;
+    for(const p of parts){
+      pos.set(p.attributes.position.array,vo*3);
+      nor.set(p.attributes.normal.array,vo*3);
+      uv.set(p.attributes.uv.array,vo*2);
+      const ia=p.index.array;
+      for(let k=0;k<ia.length;k++)ind[io+k]=ia[k]+vo;
+      vo+=p.attributes.position.count;io+=ia.length;
+    }
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+    geo.setAttribute('normal',new THREE.BufferAttribute(nor,3));
+    geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));
+    geo.setIndex(new THREE.BufferAttribute(ind,1));
+    return geo;
+  };
   for(let i=0;i<26;i++){
     const g=new THREE.Group();
     const n=3+Math.floor(rnd(i*3)*3);
+    const parts=[];
     for(let j=0;j<n;j++){
-      const m=new THREE.Mesh(new THREE.SphereGeometry(3+rnd(i*7+j)*4,7,6),cm);
-      m.position.set(j*4.5-n*2,rnd(i+j)*1.6,rnd(i*2+j)*3);m.scale.y=0.45;g.add(m);
+      const geo=new THREE.SphereGeometry(3+rnd(i*7+j)*4,7,6);
+      geo.applyMatrix4(new THREE.Matrix4().compose(
+        new THREE.Vector3(j*4.5-n*2,rnd(i+j)*1.6,rnd(i*2+j)*3),
+        new THREE.Quaternion(),new THREE.Vector3(1,0.45,1))); // perf63
+      parts.push(geo);
     }
+    const m=new THREE.Mesh(mergePuffs(parts),cm); // perf63: یک مش برای هر ابر
+    m.updateMatrix();m.matrixAutoUpdate=false; // perf63: داخل گروه ثابت است
+    g.add(m);
     g.position.set(-240+rnd(i*11)*480,52+rnd(i*5)*26,-240+rnd(i*13)*480);
     clouds.add(g);
   }
