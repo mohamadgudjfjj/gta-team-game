@@ -13336,7 +13336,11 @@ function drawMinimap(){
 // ================= main loop =================
 let last=performance.now(),camAngle=0;
 // perf: کیفیت تطبیقی — اگر FPS پایین بود پیکسل و در نهایت سایه کم می‌شود
-const perfLevels=[Math.min(devicePixelRatio||1,1.35),1.15,1.0,0.85,0.7];
+// perf25: یک پله ضعیف‌تر هم باشد؛ گوشی‌ای که در پیکسل ۰٫۷ هنوز زیر
+// ۵۰ فریم است قبلاً هیچ راهی برای سبک‌تر شدن نداشت و لگ می‌ماند.
+// پله آخر پیکسل ۰٫۵۵ است (۳۸٪ پیکسل کمتر) و فقط وقتی فعال می‌شود که
+// همه پله‌های قبلی جواب نداده باشند؛ با برگشت روانی خودش بالا می‌آید.
+const perfLevels=[Math.min(devicePixelRatio||1,1.35),1.15,1.0,0.85,0.7,0.55];
 // perf13: گوشی از همان فریم اول سبک شروع کند (پیکسل ۱٫۰ به‌جای ۱٫۳۵)؛
 // قبلاً چند ثانیه با کیفیت بالا لگ می‌زد تا کیفیت تطبیقی پایین بیاید، و
 // اگر فریم روی ۴۵ می‌ماند اصلاً پایین نمی‌آمد. اگر گوشی قوی بود و فریم
@@ -13367,7 +13371,8 @@ function perfShadowSize(){
 // هم‌قدم با انتهای مه جلو می‌آید تا چیزی ناگهان ظاهر/غیب نشود و با
 // برگشت روانی مه و فاصله دید هر دو به حالت اول برمی‌گردند.
 function perfFog(){
-  if(perfLevel>=4){scene.fog.near=110;scene.fog.far=320;}
+  if(perfLevel>=5){scene.fog.near=100;scene.fog.far=260;} // perf25
+  else if(perfLevel>=4){scene.fog.near=110;scene.fog.far=320;}
   else if(perfLevel===3){scene.fog.near=130;scene.fog.far=400;}
   else{scene.fog.near=170;scene.fog.far=560;}
 }
@@ -13391,12 +13396,12 @@ function perfAdapt(dt){
     perfLevel=Math.min(perfLevels.length-1,perfLevel+(fps<30?2:1)); perfGood=0;
     renderer.setPixelRatio(perfLevels[perfLevel]);perfShadowSize();perfFog();perfSkyBands(); // perf21+perf22
     clouds.visible=perfLevel<3; // perf17: ابر شفاف روی گوشی ضعیف گران است (overdraw)
-    if(perfLevel>=perfLevels.length-1)sun.castShadow=false;
+    if(perfLevel>=4)sun.castShadow=false; // perf25: سایه از پله ۴ خاموش بماند، نه فقط پله آخر
   }else if(fps>58&&perfLevel>0){
     if(++perfGood>=6){perfLevel--;perfGood=0;
       renderer.setPixelRatio(perfLevels[perfLevel]);perfShadowSize();perfFog();perfSkyBands(); // perf21+perf22
       clouds.visible=perfLevel<3; // perf17: با برگشت روانی ابرها برمی‌گردند
-      if(perfLevel<perfLevels.length-1){sun.castShadow=true;shadowT=-1e9;shadowCX=NaN;}}
+      if(perfLevel<4){sun.castShadow=true;shadowT=-1e9;shadowCX=NaN;}} // perf25
   }else perfGood=0;
 }
 const camPos=new THREE.Vector3(px(car.x)-16,11,pz(car.y)+4);
@@ -13589,11 +13594,11 @@ function frame(now){
     // جزئیات ریز/متوسط هم کوتاه‌تر شود تا draw call کمتر شود؛ فقط
     // کم‌کردن پیکسل کافی نبود. ساختمان و سازه (view بزرگ) دست
     // نمی‌خورند تا شهر خالی نشود و با برگشت روانی فاصله‌ها برمی‌گردند.
-    const viewScale=perfLevel>=4?0.55:perfLevel===3?0.7:perfLevel===2?0.85:1;
+    const viewScale=perfLevel>=5?0.45:perfLevel>=4?0.55:perfLevel===3?0.7:perfLevel===2?0.85:1; // perf25
     // perf21: سازه‌های بزرگ هم در سطح ضعیف تا انتهای مه کوتاه‌تر
     // دیده شوند (۵۶۰→۴۲۰ در سطح ۳ و →۳۳۶ در سطح ۴)؛ لبه نزدیکشان
     // آنجا در مه کاملاً محو است، پس حذفشان دیده نمی‌شود.
-    const structScale=perfLevel>=4?0.6:perfLevel===3?0.75:1;
+    const structScale=perfLevel>=5?0.5:perfLevel>=4?0.6:perfLevel===3?0.75:1; // perf25: سازه تا انتهای مه ۲۶۰
     for(const c of perfCull){
       const dx=c.cx-cx,dz=c.cz-cz;
       const lim=(c.view<=175?c.view*viewScale:c.view*structScale)+c.r; // perf20+perf21
