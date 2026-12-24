@@ -94,7 +94,7 @@ function toast(msg){const el=document.getElementById('toast');el.textContent=msg
 // ================= renderer / scene =================
 const canvas=document.getElementById('game');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,stencil:false,powerPreference:'high-performance'}); // perf4: بدون استنسیلِ بی‌استفاده، GPU قوی‌تر گوشی
-renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5)); // perf: سقف پیکسل کمتر + کیفیت تطبیقی پایین‌تر
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.35)); // perf7: شروع سبک‌تر روی گوشی؛ روانی اولویت است
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -13241,21 +13241,24 @@ function drawMinimap(){
 // ================= main loop =================
 let last=performance.now(),camAngle=0;
 // perf: کیفیت تطبیقی — اگر FPS پایین بود پیکسل و در نهایت سایه کم می‌شود
-const perfLevels=[Math.min(devicePixelRatio||1,1.5),1.2,1.0,0.85,0.7];
+const perfLevels=[Math.min(devicePixelRatio||1,1.35),1.15,1.0,0.85,0.7];
 let perfLevel=0,perfFrames=0,perfTime=0,perfGood=0,perfCullT=0,mmT=0,blinkT=0,shadowT=-1e9;
 let lastSpeedTxt='',lastStarsTxt='';
 function perfAdapt(dt){
   perfFrames++; perfTime+=dt;
-  if(perfFrames<90)return;
+  // perf7: پنجره کوتاه‌تر (۴۵ فریم) تا لگ زودتر مهار شود؛ افت شدید
+  // دو پله یکجا پایین می‌رود و برگشت به کیفیت بالاتر سخت‌گیرانه‌تر است
+  // تا بین دو سطح نوسان و لگ دوره‌ای پیش نیاید.
+  if(perfFrames<45)return;
   const fps=perfFrames/Math.max(perfTime,0.001);
   perfFrames=0; perfTime=0;
   if(window.__perfStats)window.__perfStats.fps=Math.round(fps);
   if(fps<42&&perfLevel<perfLevels.length-1){
-    perfLevel++; perfGood=0;
+    perfLevel=Math.min(perfLevels.length-1,perfLevel+(fps<28?2:1)); perfGood=0;
     renderer.setPixelRatio(perfLevels[perfLevel]);
     if(perfLevel>=perfLevels.length-1)sun.castShadow=false;
   }else if(fps>58&&perfLevel>0){
-    if(++perfGood>=3){perfLevel--;perfGood=0;
+    if(++perfGood>=6){perfLevel--;perfGood=0;
       renderer.setPixelRatio(perfLevels[perfLevel]);
       if(perfLevel<perfLevels.length-1){sun.castShadow=true;shadowT=-1e9;}}
   }else perfGood=0;
