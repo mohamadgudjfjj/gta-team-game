@@ -13549,11 +13549,25 @@ function addLiveObject(type,x,y,color,byName){
   return mesh;
 }
 // fake 2D ctx so legacy onFrame/onGround drawing code runs harmlessly in 3D
+// perf57: هر دسترسی به ctx جعلی یک تابع تازه می‌ساخت و هوک‌های فایل زنده
+// (نقاشی زمین قدیمی + HUD) هر فریم صدها بار به آن دست می‌زنند؛ یعنی
+// صدها تابع و شیء موقت در هر فریم و فشار GC روی گوشی، برای نقاشی‌ای که
+// اصلاً در سه‌بعدی دیده نمی‌شود. حالا تابع هر ویژگی یک بار ساخته و کش
+// می‌شود و نتیجه measureText/گرادیان هم شیء ثابت است؛ رفتار هوک‌ها و
+// ظاهر بازی دقیقاً همان قبلی می‌ماند، فقط تخصیص حافظه هر فریم حذف می‌شود.
+const fakeCtxCache=new Map(); // perf57
+const fakeCtxMeasure={width:60}; // perf57
+const fakeCtxGradient={addColorStop(){}}; // perf57
 const fakeCtx=new Proxy({canvas:null},{
   get(t,p){ if(p in t)return t[p];
-    if(p==='measureText')return ()=>({width:60});
-    if(p==='createLinearGradient'||p==='createRadialGradient')return ()=>({addColorStop(){}});
-    return ()=>{};
+    let fn=fakeCtxCache.get(p); // perf57
+    if(!fn){
+      fn=p==='measureText'?()=>fakeCtxMeasure
+        :(p==='createLinearGradient'||p==='createRadialGradient')
+          ?()=>fakeCtxGradient:()=>{};
+      fakeCtxCache.set(p,fn);
+    }
+    return fn;
   },
   set(){return true;}
 });
