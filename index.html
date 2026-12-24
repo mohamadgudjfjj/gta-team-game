@@ -135,10 +135,18 @@ scene.add(sun);scene.add(sun.target);
   const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,
     vertexShader:'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
     fragmentShader:'varying vec3 vP;void main(){float h=normalize(vP).y;vec3 c=mix(vec3(0.85,0.93,0.98),vec3(0.25,0.55,0.9),smoothstep(0.0,0.55,h));gl_FragColor=vec4(c,1.0);}'});
-  scene.add(new THREE.Mesh(skyGeo,skyMat));
+  // perf22: گنبد آسمان تمام صفحه است؛ اگر اول کشیده شود GPU گوشی
+  // همه پیکسل‌هایش را سایه می‌زند و بعد شهر رویشان را می‌پوشاند
+  // (overdraw). با renderOrder=1 بعد از اشیای مات شهر و با تست عمق
+  // کشیده می‌شود، پس فقط پیکسل‌های واقعاً دیده‌شده آسمان هزینه
+  // دارند. نوارهای شفاف آسمان و ابرها (شفاف) بعد از آن می‌آیند و
+  // ظاهر همان قبلی می‌ماند.
+  const sky=new THREE.Mesh(skyGeo,skyMat);
+  sky.renderOrder=1;sky.frustumCulled=false;scene.add(sky);
   const disc=new THREE.Mesh(new THREE.CircleGeometry(16,24),
     new THREE.MeshBasicMaterial({color:0xfff6c8,fog:false}));
-  disc.position.set(180,190,-330);disc.lookAt(0,0,0);scene.add(disc);
+  disc.position.set(180,190,-330);disc.lookAt(0,0,0);
+  disc.renderOrder=1;scene.add(disc); // perf22: قرص خورشید هم بعد از شهر
 }
 const clouds=new THREE.Group();scene.add(clouds);
 {
@@ -7980,6 +7988,9 @@ function buildEnvDetail93(){
       opacity,side:THREE.BackSide,depthWrite:false,fog:false});
     const m=new THREE.Mesh(geo,mat);
     m.position.y=y;m.renderOrder=1;scene.add(m);parts++;
+    // perf22: نوارها برای خاموش‌شدن در سطح ضعیف نگه داشته شوند؛
+    // ۹ لایه شفاف بزرگ روی هم overdraw زیادی روی GPU گوشی دارند
+    (animated.skyBands=animated.skyBands||[]).push(m);
   };
   // مه روشن چسبیده به افق، هرچه بالاتر کم‌رنگ‌تر
   band(6,26,0xeaf4fa,0.34);
@@ -13355,6 +13366,12 @@ function perfFog(){
   else if(perfLevel===3){scene.fog.near=130;scene.fog.far=400;}
   else{scene.fog.near=170;scene.fog.far=560;}
 }
+// perf22: در سطح ضعیف نوارهای شفاف آسمان هم مثل ابرها خاموش شوند
+// (۹ لایه بزرگ شفاف = overdraw)؛ با برگشت روانی خودشان برمی‌گردند
+function perfSkyBands(){
+  if(animated.skyBands)
+    for(const b of animated.skyBands)b.visible=perfLevel<3;
+}
 function perfAdapt(dt){
   perfFrames++; perfTime+=dt;
   // perf7: پنجره کوتاه‌تر (۴۵ فریم) تا لگ زودتر مهار شود؛ افت شدید
@@ -13367,12 +13384,12 @@ function perfAdapt(dt){
   // perf13: آستانه افت ۴۲→۵۰ فریم؛ ۴۵ فریم روی گوشی هنوز لگ حس می‌شود
   if(fps<50&&perfLevel<perfLevels.length-1){
     perfLevel=Math.min(perfLevels.length-1,perfLevel+(fps<30?2:1)); perfGood=0;
-    renderer.setPixelRatio(perfLevels[perfLevel]);perfShadowSize();perfFog(); // perf21
+    renderer.setPixelRatio(perfLevels[perfLevel]);perfShadowSize();perfFog();perfSkyBands(); // perf21+perf22
     clouds.visible=perfLevel<3; // perf17: ابر شفاف روی گوشی ضعیف گران است (overdraw)
     if(perfLevel>=perfLevels.length-1)sun.castShadow=false;
   }else if(fps>58&&perfLevel>0){
     if(++perfGood>=6){perfLevel--;perfGood=0;
-      renderer.setPixelRatio(perfLevels[perfLevel]);perfShadowSize();perfFog(); // perf21
+      renderer.setPixelRatio(perfLevels[perfLevel]);perfShadowSize();perfFog();perfSkyBands(); // perf21+perf22
       clouds.visible=perfLevel<3; // perf17: با برگشت روانی ابرها برمی‌گردند
       if(perfLevel<perfLevels.length-1){sun.castShadow=true;shadowT=-1e9;}}
   }else perfGood=0;
