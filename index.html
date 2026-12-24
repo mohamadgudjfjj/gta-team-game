@@ -13864,7 +13864,14 @@ function frame(now){
     tr.mesh.position.set(px(x),0,pz(y));
     tr.mesh.rotation.y=-ang;
     // perf4: ماشین دور/نامرئی انیمیشن چرخ و چراغ نمی‌خواهد (حرکتش ادامه دارد)
-    if(tr.mesh.visible&&tr.mesh.userData.wheels)tr.mesh.userData.wheels.forEach(w=>w.rotation.z-=tr.sp*S*dt/0.42);
+    // perf50: چرخ ماشینِ دورتر از ۸۰ واحد زیرپیکسلی است و چرخشش دیده
+    // نمی‌شود؛ چرخاندن ۴ مش هر ماشینِ مرئی (تا ۱۹۵ واحد) هر فریم روی
+    // گوشی هزینه بی‌فایده بود. نزدیک که شد چرخش از همان‌جا ادامه دارد
+    // و فاز چرخ از دور قابل تشخیص نیست، پس ظاهر عوض نمی‌شود.
+    if(tr.mesh.userData.wheels){
+      const wdx=tr.mesh.position.x-camPos.x,wdz=tr.mesh.position.z-camPos.z;
+      if(wdx*wdx+wdz*wdz<80*80)tr.mesh.userData.wheels.forEach(w=>w.rotation.z-=tr.sp*S*dt/0.42);
+    }
     if(tr.mesh.visible&&tr.mesh.userData.policeLights){
       const blink=Math.floor(now/280)%2===0; // perf16: فقط هنگام برگشتن چشمک بنویس
       if(tr._blink!==blink){tr._blink=blink;
@@ -13881,10 +13888,15 @@ function frame(now){
     pd.x=Math.max(25,Math.min(WORLD-25,pd.x));
     pd.y=Math.max(25,Math.min(WORLD-25,pd.y));
     if(!pd.mesh.visible)continue; // perf17: عابر دور همگام‌سازی مش و سینوس نمی‌خواهد (حرکتش ادامه دارد)
-    pd.mesh.position.set(px(pd.x),Math.abs(Math.sin(t*7+pd.x))*0.07,pz(pd.y));
+    // perf50: سینوس راه‌رفتن یک بار حساب شود (قبلاً دو بار) و تاب
+    // دست‌وپا فقط وقتی حساب شود که دست‌وپا اصلاً دیده می‌شود (perf49
+    // از ۵۵/۳۸ واحد به بعد پنهانشان می‌کند ولی تابشان هر فریم برای
+    // همه عابرهای مرئی تا ۱۳۵ واحد حساب می‌شد).
+    const walkSin=Math.sin(t*7+pd.x);
+    pd.mesh.position.set(px(pd.x),Math.abs(walkSin)*0.07,pz(pd.y));
     pd.mesh.rotation.y=-pd.a+Math.PI/2;
-    const swing=Math.sin(t*7+pd.x)*0.55;
-    if(pd.mesh.userData.legs){
+    const swing=walkSin*0.55;
+    if(pd.mesh.userData.legs&&(!pd.mesh.userData.limbMeshes||pd.mesh.userData.limbMeshes[0].visible)){ // perf50
       pd.mesh.userData.legs[0].rotation.x=swing;pd.mesh.userData.legs[1].rotation.x=-swing;
       pd.mesh.userData.arms[0].rotation.x=-swing*0.8;pd.mesh.userData.arms[1].rotation.x=swing*0.8;
     }
