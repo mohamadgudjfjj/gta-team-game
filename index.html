@@ -110,7 +110,7 @@ renderer.toneMappingExposure=1.05;
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x87bfe8);
 scene.fog=new THREE.Fog(0xa8cfe8,170,560);
-const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,0.1,900);
+const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,0.1,700) // perf9: دورتر از مه+آسمان چیزی نیست؛ دقت عمق بهتر;
 
 const hemi=new THREE.HemisphereLight(0xcfe8ff,0x3d5a34,0.95);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xfff2d8,2.4);
@@ -669,7 +669,7 @@ function registerCullRoot(root){
   const c=new THREE.Vector3(),sz=new THREE.Vector3();
   bb.getCenter(c);bb.getSize(sz);
   const r=Math.hypot(sz.x,sz.z)/2, h=sz.y;
-  const view=(r<2&&h<3)?115:(r<7&&h<9)?200:(r<16&&h<22)?320:560;
+  const view=(r<2&&h<3)?100:(r<7&&h<9)?175:(r<16&&h<22)?300:560; // perf9: ریزها زودتر حذف شوند، در مه دیده نمی‌شوند
   root.userData.__cullReg=true;
   perfCull.push({m:root,cx:c.x,cz:c.z,r,view});
   perfCulledRoots++;
@@ -824,7 +824,7 @@ function optimizeEnv(){
     im.matrixAutoUpdate=false; im.updateMatrix();
     im.computeBoundingSphere();
     const bs=im.boundingSphere;
-    const view=g.tier===0?100:g.tier===1?200:600;
+    const view=g.tier===0?85:g.tier===1?170:600; // perf9: جزئیات ریز/متوسط دورتر از این چند پیکسل‌اند
     im.userData.__cullReg=true; // perf6: دوباره ثبت نشود
     perfCull.push({m:im,cx:bs.center.x,cz:bs.center.z,r:bs.radius,view});
     envGroup.add(im); merged++;
@@ -13446,11 +13446,11 @@ function frame(now){
     // perf2: ماشین و عابر خیلی دور هم رندر نشوند (حرکتشان ادامه دارد)
     for(const tr of traffic){
       const dx=tr.mesh.position.x-cx,dz=tr.mesh.position.z-cz;
-      tr.mesh.visible=(dx*dx+dz*dz)<230*230;
+      tr.mesh.visible=(dx*dx+dz*dz)<195*195; // perf9
     }
     for(const pd of peds){
       const dx=pd.mesh.position.x-cx,dz=pd.mesh.position.z-cz;
-      pd.mesh.visible=(dx*dx+dz*dz)<150*150;
+      pd.mesh.visible=(dx*dx+dz*dz)<135*135; // perf9
     }
     if(window.__perfStats){
       window.__perfStats.drawCalls=renderer.info.render.calls;
