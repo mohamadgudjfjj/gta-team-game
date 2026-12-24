@@ -13293,6 +13293,22 @@ function runLiveCode(code){
   };
   new Function('api',code)(api);
   perfLambertify(liveGroup); // perf12: ساخته‌های فایل زنده هم سبک بمانند
+  // perf37: ساخته‌های فایل زنده (بیش از صد درخت و ساختمان و ماشین)
+  // تنها اشیای ثابت شهر بودند که حذف از دور نداشتند؛ از آن سر شهر هم
+  // هر فریم در لیست رندر و بررسی سایه بودند، درحالی‌که مدل‌های GLB
+  // خود بازی از perf2 حذف دوردست دارند. حالا هر ساخته ثابت مثل همان‌ها
+  // بر اساس اندازه‌اش فاصله دید می‌گیرد و ماتریسش فریز می‌شود. آدم
+  // زنده مستثناست چون دست‌وپایش انیمیشن دارد (تعدادشان کم است) و
+  // ورودی‌های اجرای قبلی فایل زنده اول پاک می‌شوند تا انباشته نشوند.
+  for(let i=perfCull.length-1;i>=0;i--)
+    if(perfCull[i].live)perfCull.splice(i,1); // perf37
+  const livePersonMeshes=new Set(liveAnims.map(a=>a.mesh)); // perf37
+  for(const ch of [...liveGroup.children]){
+    if(livePersonMeshes.has(ch))continue; // perf37: انیمیشن راه رفتن
+    const before=perfCull.length;
+    registerCullRoot(ch); // perf37
+    if(perfCull.length>before)perfCull[perfCull.length-1].live=true;
+  }
   liveGroup.traverse(o=>{if(o.userData&&o.userData.policeLights)livePolice.push(o.userData.policeLights);}); // perf16: فقط همین‌جا پیمایش شود
   frameHooks=hooks;groundHooks=ghooks;
   document.getElementById('sharedCount').textContent='ساخته‌های فایل زنده: '+fa(shared.length);
