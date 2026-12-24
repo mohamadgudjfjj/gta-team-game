@@ -13522,6 +13522,7 @@ function upgradePlayerCar(){
   playerGLB=new THREE.Group();playerGLB.add(wrap);
   scene.add(playerGLB);playerCar.visible=false;
   perfFreezeStatic(playerGLB); // perf59: زیرقطعات مدل بازیکن ثابت‌اند، فقط گروه بیرونی حرکت می‌کند
+  perfSmallCastersOff(playerGLB,2.2); // perf65: قطعه ریز مدل بازیکن سایه نیندازد
 }
 const traffic=[];
 {
@@ -13550,6 +13551,7 @@ function upgradeTraffic(){
     const g=new THREE.Group();g.add(wrap);
     scene.remove(t.mesh);t.mesh=g;scene.add(g);
     perfFreezeStatic(g); // perf59: زیرقطعات مدل GLB ثابت‌اند، فقط گروه بیرونی حرکت می‌کند
+    perfSmallCastersOff(g,2.2); // perf65: قطعه ریز مدل ترافیک سایه نیندازد
   });
 }
 const peds=[];
@@ -13586,9 +13588,37 @@ function perfFreezeStatic(root){ // perf59
     o.updateMatrix();o.matrixAutoUpdate=false;
   });
 }
-perfLambertify(playerCar);perfFreezeStatic(playerCar); // perf44+perf59
-for(const tr of traffic){perfLambertify(tr.mesh);perfFreezeStatic(tr.mesh);} // perf44+perf59
-for(const pd of peds){perfLambertify(pd.mesh);perfFreezeStatic(pd.mesh);} // perf44+perf59
+// perf65: چرخ‌های ماشین‌های رویه‌ای و دست‌وپای عابرها (هر کدام زیر
+// ۱ واحد) و قطعه‌های ریز مدل‌های GLB ماشین بازیکن/ترافیک و ساخته‌های
+// فایل زنده (آینه، چراغ، دستگیره و مانند آن، زیر ۲٫۲ واحد مثل آستانه
+// perf60/perf61) همه castShadow داشتند؛ سایه‌شان داخل سایه بدنه گم
+// است ولی هر کدام در هر به‌روزرسانی نقشه سایه (هنگام رانندگی تا ۱۰
+// بار/ثانیه روی گوشی ضعیف) یک draw call جدا در گذر سایه می‌گرفتند:
+// فقط دست‌وپای ۳۸ عابر ۱۵۲ مش است. حالا سایه‌اندازی قطعه ریز خاموش
+// می‌شود و بدنه ماشین و تنه عابر سایه‌شان را نگه می‌دارند تا سایه
+// نزدیک بازیکن همان قبلی بماند؛ خود مش و انیمیشن دست نمی‌خورد.
+let perfSmallCastersOffTotal=0; // perf65
+function perfSmallCastersOff(root,limit){ // perf65
+  if(!root)return 0;
+  root.updateMatrixWorld(true);
+  const ws=new THREE.Vector3();let off=0;
+  root.traverse(o=>{
+    if(!o.isMesh||o.isInstancedMesh||!o.castShadow||!o.geometry)return;
+    if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();
+    const bb=o.geometry.boundingBox; if(!bb||bb.isEmpty())return;
+    o.getWorldScale(ws);
+    const mx=Math.max((bb.max.x-bb.min.x)*Math.abs(ws.x),
+      (bb.max.y-bb.min.y)*Math.abs(ws.y),
+      (bb.max.z-bb.min.z)*Math.abs(ws.z));
+    if(mx<limit){o.castShadow=false;off++;}
+  });
+  perfSmallCastersOffTotal+=off;
+  if(window.__perfStats)window.__perfStats.smallCastersOff=perfSmallCastersOffTotal;
+  return off;
+}
+perfLambertify(playerCar);perfFreezeStatic(playerCar);perfSmallCastersOff(playerCar,1); // perf44+perf59+perf65
+for(const tr of traffic){perfLambertify(tr.mesh);perfFreezeStatic(tr.mesh);perfSmallCastersOff(tr.mesh,1);} // perf44+perf59+perf65
+for(const pd of peds){perfLambertify(pd.mesh);perfFreezeStatic(pd.mesh);perfSmallCastersOff(pd.mesh,1);} // perf44+perf59+perf65
 // legacy arrays exposed to pad code
 const buildings=colliders, trees=[], shared=[];
 
@@ -13825,7 +13855,8 @@ function runLiveCode(code){
     if(perfCull[i].live)perfCull.splice(i,1); // perf37
   const livePersonMeshes=new Set(liveAnims.map(a=>a.mesh)); // perf37
   for(const ch of [...liveGroup.children]){
-    if(livePersonMeshes.has(ch))continue; // perf37: انیمیشن راه رفتن
+    if(livePersonMeshes.has(ch)){perfSmallCastersOff(ch,1);continue;} // perf37+perf65: انیمیشن راه رفتن، فقط دست‌وپا بی‌سایه
+    perfSmallCastersOff(ch,2.2); // perf65: قطعه ریز ساخته زنده سایه نیندازد
     const before=perfCull.length;
     registerCullRoot(ch); // perf37
     if(perfCull.length>before)perfCull[perfCull.length-1].live=true;
