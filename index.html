@@ -106,7 +106,13 @@ const renderer=new THREE.WebGLRenderer({canvas,antialias:!perfWeakDevice,alpha:f
 renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.35)); // perf7: شروع سبک‌تر روی گوشی؛ روانی اولویت است
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;
-renderer.shadowMap.type=THREE.PCFShadowMap; // perf8: سایه نرم PCFSoft روی گوشی گران بود
+// perf53: سایه PCF برای هر پیکسلِ سطح گیرنده (زمین و ساختمان‌ها، یعنی
+// بیشتر صفحه) چند نمونه از نقشه سایه می‌گیرد و روی GPU ضعیف گوشی گران
+// است؛ نقشه سایه گوشی از پله ۲ همین حالا ۵۱۲ است و لبه‌ها ذاتاً درشت‌اند،
+// پس Basic (یک نمونه) روی گوشی ضعیف تقریباً همان ظاهر را با هزینه کمتر
+// می‌دهد و سایه نزدیک ماشین می‌ماند. نوع سایه وسط بازی عوض نمی‌شود تا
+// کامپایل دوباره شیدرها لگ لحظه‌ای نسازد؛ دسکتاپ PCF قبلی را نگه می‌دارد.
+renderer.shadowMap.type=perfWeakDevice?THREE.BasicShadowMap:THREE.PCFShadowMap; // perf53
 // perf3: نقشه سایه هر فریم رندر نشود؛ حلقه اصلی حداکثر ۲۰ بار/ثانیه
 // (حالت ضعیف ۱۰ بار) needsUpdate می‌دهد و خورشید فقط همان لحظه جابه‌جا
 // می‌شود تا سایه‌ها نسبت به نقشه قدیمی نلغزند.
