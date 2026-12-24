@@ -504,7 +504,13 @@ function buildGroundAndRoads(){
     // perf29: دریای پایه ۹۰۰×۹۰۰ هم مات؛ رنگ معادل ترکیب قبلی با آسمان
     new THREE.MeshStandardMaterial({color:0x2374ad,roughness:0.3}));
   sea.rotation.x=-Math.PI/2;sea.position.y=-0.55;scene.add(sea);animated.water.push(sea);
-  groundPlane(268,268,MAT.sand,0,0,-0.18);
+  // perf41: دریا ۹۰۰×۹۰۰ و شن ۲۶۸×۲۶۸ زیر کل شهرند ولی اول کشیده
+  // می‌شدند و بعد شهر رویشان را می‌پوشاند (overdraw تمام‌صفحه روی
+  // GPU گوشی). مثل آسمان perf22 با renderOrder=1 بعد از اشیای مات
+  // شهر و با تست عمق کشیده شوند تا فقط پیکسل واقعاً دیده‌شده آب و
+  // ساحل هزینه داشته باشد؛ ظاهر و سایه همان قبلی است.
+  sea.renderOrder=1; // perf41
+  groundPlane(268,268,MAT.sand,0,0,-0.18).renderOrder=1; // perf41
   groundPlane(260,260,MAT.grass,0,0,0);
   // districts
   padRect(0,0,700,700,MAT.forest,0.02);          // forest NW
@@ -565,7 +571,7 @@ function buildWaterFeatures(){
   const seaGeo=new THREE.PlaneGeometry(70,38,36,18);
   const sea=new THREE.Mesh(seaGeo,MAT.water.clone());
   sea.rotation.x=-Math.PI/2;
-  sea.position.set(px(2250),0.16,pz(2420));sea.receiveShadow=true;
+  sea.position.set(px(2250),0.16,pz(2420));sea.receiveShadow=true;sea.renderOrder=1; // perf41
   scene.add(sea);animated.water.push(sea);animated.seaGeo=seaGeo;
   // foam line
   const foam=new THREE.Mesh(new THREE.PlaneGeometry(70,1.1),
@@ -575,7 +581,7 @@ function buildWaterFeatures(){
   // park lake
   const lake=new THREE.Mesh(new THREE.CircleGeometry(15,36),MAT.water.clone());
   lake.rotation.x=-Math.PI/2;lake.scale.set(1.25,0.85,1);
-  lake.position.set(px(350),0.14,pz(2250));lake.receiveShadow=true;
+  lake.position.set(px(350),0.14,pz(2250));lake.receiveShadow=true;lake.renderOrder=1; // perf41
   scene.add(lake);animated.water.push(lake);
   // river: series of overlapping discs along a curve + bridges
   const riverMat=MAT.water.clone();
