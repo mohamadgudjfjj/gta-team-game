@@ -13786,6 +13786,7 @@ const perfWeakStart=perfWeakDevice; // perf14: همان شرط ساخت رندر
 let perfLevel=perfWeakStart?2:0,perfFrames=0,perfTime=0,perfGood=0,perfCullT=0,mmT=0,blinkT=0,shadowT=-1e9;
 let shadowCX=NaN,shadowCZ=NaN; // perf24: مرکز نقشه سایه شبکه‌ای شود
 let seaT=0,fountainT=0,fountainDt=0; // perf19: آپلود هندسه آب/فواره هر فریم نشود
+let hookT=0,hookDt=0; // perf58: هوک‌های فایل زنده روی گوشی حداکثر ۳۰ بار/ثانیه
 if(perfLevel>0)renderer.setPixelRatio(perfLevels[perfLevel]);
 let lastSpeedTxt='',lastStarsTxt='';
 const STAR_TXT=['☆☆☆','★☆☆','★★☆','★★★']; // perf51: رشته ستاره هر فریم ساخته نشود
@@ -14071,8 +14072,19 @@ function frame(now){
     if(c.position.x>270)c.position.x=-270;
   }
   // live hooks (legacy 2D gets fake ctx; 3D code can use api captured in closure)
-  for(const fn of groundHooks){try{fn(fakeCtx,now,dt);}catch(e){}}
-  for(const fn of frameHooks){try{fn(fakeCtx,now,dt);}catch(e){}}
+  // perf58: هوک‌های فایل زنده (چرخ‌وفلک، مونوریل، قایق، پرنده، استادیوم،
+  // نقاشی زمین قدیمی و...) هر فریم با ده‌ها forEach و مثلثات و ساخت
+  // Vector3 در to3D اجرا می‌شدند، حتی وقتی گروهشان آن سر شهر و پنهان
+  // بود. روی گوشی ضعیف حداکثر ۳۰ بار/ثانیه اجرا شوند و dt جمع شود تا
+  // حرکت‌های dtمحور سرعتشان را نگه دارند؛ انیمیشن‌ها زمانی‌اند (now)
+  // پس از هم نمی‌افتند و چشم تفاوت ۳۰ و ۶۰ را در آن‌ها نمی‌بیند. وقتی
+  // فریم خودش زیر ۳۰ است هر فریم اجرا می‌شوند و دسکتاپ دست نمی‌خورد.
+  hookDt+=dt; // perf58
+  if(!perfWeakDevice||now-hookT>=33){ // perf58
+    const hdt=hookDt;hookDt=0;hookT=now; // perf58
+    for(const fn of groundHooks){try{fn(fakeCtx,now,hdt);}catch(e){}}
+    for(const fn of frameHooks){try{fn(fakeCtx,now,hdt);}catch(e){}}
+  }
   // follow camera (smooth heading)
   let da=car.a-camAngle;
   while(da>Math.PI)da-=Math.PI*2;while(da<-Math.PI)da+=Math.PI*2;
