@@ -13664,8 +13664,20 @@ const fakeCtx=new Proxy({canvas:null},{
 // نشود. انیمیشن و هوک‌های فایل زنده دست نمی‌خورند (زمانی‌اند و با
 // نزدیک شدن بازیکن سر جایشان برمی‌گردند) و دسکتاپ (پله ۰ و ۱، سقف
 // سازه ۹۹۹۹) عملاً هیچ گروهی را پنهان نمی‌کند.
+// perf61: کد فایل زنده برای تقریباً هر مش این گروه‌ها castShadow=true
+// می‌گذارد؛ حتی لامپ، پایه، صندلی و قطعه‌های زیرگروه‌های متحرک که
+// بزرگ‌ترین بعدشان زیر ۲٫۲ واحد است و سایه‌شان روی نقشه سایه ۵۱۲
+// گوشی زیرپیکسلی است. ولی هر کدام در هر به‌روزرسانی نقشه سایه (هنگام
+// رانندگی تا ۱۰ بار/ثانیه روی گوشی ضعیف) یک draw call جدا در گذر
+// سایه می‌گرفتند؛ ادغام محیط (perf1) و لایه GLB (perf60) همین آستانه
+// را داشتند و این گروه‌ها جا مانده بودند. حالا سایه‌اندازی مش کوچک
+// این گروه‌ها خاموش می‌شود؛ خود مش، متریال، انیمیشن و سایه گرفتنش
+// دست نمی‌خورد و سازه‌های بزرگ‌تر سایه‌شان را نگه می‌دارند. اندازه
+// از جعبه هندسه × مقیاس جهانی می‌آید تا برای هر مش Box3 کامل روی
+// صحنه حساب نشود و نمونه‌ای‌ها (InstancedMesh) مستثنا هستند چون
+// اندازه هندسه‌شان اندازه کل پخش نمونه‌ها نیست.
 function perfPadEnvGroups(){
-  let groups=0,culled=0,groupCulled=0; // perf55
+  let groups=0,culled=0,groupCulled=0,smallCastersOff=0; // perf55+perf61
   for(const g of scene.children){
     if(!g.isGroup||!/^env-.+-v\d+$/.test(g.name||'')||
        g.name==='env-castle-v1')continue; // perf47
@@ -13680,6 +13692,18 @@ function perfPadEnvGroups(){
       if(!o.isMesh)return;
       const mats=Array.isArray(o.material)?o.material:[o.material];
       if(mats.every(m=>!m||matUse.get(m.uuid)===1))perfLambertify(o); // perf47
+    });
+    g.updateMatrixWorld(true); // perf61: مقیاس جهانی برای اندازه مش کوچک
+    const perfWs=new THREE.Vector3(); // perf61
+    g.traverse(o=>{ // perf61: مش کوچک سایه نیندازد (سایه‌اش زیرپیکسلی است)
+      if(!o.isMesh||o.isInstancedMesh||!o.castShadow||!o.geometry)return;
+      if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();
+      const bb=o.geometry.boundingBox; if(!bb||bb.isEmpty())return;
+      o.getWorldScale(perfWs);
+      const mx=Math.max((bb.max.x-bb.min.x)*Math.abs(perfWs.x),
+        (bb.max.y-bb.min.y)*Math.abs(perfWs.y),
+        (bb.max.z-bb.min.z)*Math.abs(perfWs.z));
+      if(mx<2.2){o.castShadow=false;smallCastersOff++;} // perf61
     });
     for(const ch of g.children){
       if(!ch.isMesh)continue; // perf47: زیرگروه متحرک حذف از دور نگیرد
@@ -13707,6 +13731,7 @@ function perfPadEnvGroups(){
     window.__perfStats.padEnvGroups=groups; // perf47
     window.__perfStats.padEnvCulled=culled; // perf47
     window.__perfStats.padEnvGroupCulled=groupCulled; // perf55
+    window.__perfStats.padEnvSmallCastersOff=smallCastersOff; // perf61
   }
   return culled;
 }
