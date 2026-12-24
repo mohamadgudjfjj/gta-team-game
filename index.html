@@ -13521,6 +13521,7 @@ function upgradePlayerCar(){
   wrap.position.y=-bb2.min.y;
   playerGLB=new THREE.Group();playerGLB.add(wrap);
   scene.add(playerGLB);playerCar.visible=false;
+  perfMergeCarGLB(playerGLB); // perf66: قطعه‌های مدل بازیکن یک مش شوند
   perfFreezeStatic(playerGLB); // perf59: زیرقطعات مدل بازیکن ثابت‌اند، فقط گروه بیرونی حرکت می‌کند
   perfSmallCastersOff(playerGLB,2.2); // perf65: قطعه ریز مدل بازیکن سایه نیندازد
 }
@@ -13550,6 +13551,7 @@ function upgradeTraffic(){
     const bb2=new THREE.Box3().setFromObject(wrap);wrap.position.y=-bb2.min.y;
     const g=new THREE.Group();g.add(wrap);
     scene.remove(t.mesh);t.mesh=g;scene.add(g);
+    perfMergeCarGLB(g); // perf66: قطعه‌های مدل ترافیک یک مش شوند
     perfFreezeStatic(g); // perf59: زیرقطعات مدل GLB ثابت‌اند، فقط گروه بیرونی حرکت می‌کند
     perfSmallCastersOff(g,2.2); // perf65: قطعه ریز مدل ترافیک سایه نیندازد
   });
@@ -13616,6 +13618,62 @@ function perfSmallCastersOff(root,limit){ // perf65
   if(window.__perfStats)window.__perfStats.smallCastersOff=perfSmallCastersOffTotal;
   return off;
 }
+// perf66: هر ماشین GLB (بازیکن، نیمی از ترافیک، ماشین‌های فایل زنده)
+// ۷ تا ۱۰ زیرمش جدا دارد، هر کدام یک draw call در رندر و یکی در گذر
+// سایه؛ یعنی فقط ماشین‌های مرئی نزدیک بازیکن ده‌ها draw call می‌گیرند.
+// همه قطعه‌ها مات و بدون تکسچرند (فقط موقعیت+نرمال)، پس رنگ هر قطعه
+// (با همان تیره‌سازی فلزی perf10 و سهم نور چراغ‌ها) داخل رنگ رأس پخته
+// و همه در یک مش Lambert واحد ادغام می‌شوند: هر ماشین ۱ draw call.
+// هندسه/متریال اصلی مدل مشترک است و دست نمی‌خورد (dispose نمی‌شود)؛
+// اگر مدلی شفاف یا تکسچردار باشد ادغام انجام نمی‌شود و همان قبلی می‌ماند.
+let perfMergedCars=0,perfMergedCarParts=0; // perf66
+const perfCarMat=new THREE.MeshLambertMaterial({vertexColors:true}); // perf66
+function perfMergeCarGLB(root){ // perf66
+  if(!root)return 0;
+  const parts=[];
+  root.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh)parts.push(o);});
+  if(parts.length<2)return 0;
+  for(const o of parts){
+    const m=o.material,g=o.geometry;
+    if(Array.isArray(m)||!m||m.transparent||m.map||m.alphaMap||
+       !g||!g.attributes.position||!g.attributes.normal)return 0;
+  }
+  root.updateMatrixWorld(true);
+  const inv=new THREE.Matrix4().copy(root.matrixWorld).invert();
+  const pos=[],nor=[],col=[];
+  const v=new THREE.Vector3(),n=new THREE.Vector3(),c=new THREE.Color();
+  for(const o of parts){
+    const rel=new THREE.Matrix4().multiplyMatrices(inv,o.matrixWorld);
+    const nm=new THREE.Matrix3().getNormalMatrix(rel);
+    const pa=o.geometry.attributes.position,na=o.geometry.attributes.normal;
+    const idx=o.geometry.index;
+    const count=idx?idx.count:pa.count;
+    c.copy(o.material.color||new THREE.Color(1,1,1));
+    if((o.material.metalness||0)>0.3)c.multiplyScalar(0.78); // perf10
+    if(o.material.emissive){const ek=(o.material.emissiveIntensity??1)*0.6;
+      c.r+=o.material.emissive.r*ek;c.g+=o.material.emissive.g*ek;
+      c.b+=o.material.emissive.b*ek;} // چراغ‌ها روشن بمانند
+    c.r=Math.min(1,c.r);c.g=Math.min(1,c.g);c.b=Math.min(1,c.b);
+    for(let i=0;i<count;i++){
+      const j=idx?idx.getX(i):i;
+      v.fromBufferAttribute(pa,j).applyMatrix4(rel);
+      n.fromBufferAttribute(na,j).applyMatrix3(nm).normalize();
+      pos.push(v.x,v.y,v.z);nor.push(n.x,n.y,n.z);col.push(c.r,c.g,c.b);
+    }
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  geo.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+  const mesh=new THREE.Mesh(geo,perfCarMat);
+  mesh.castShadow=true;mesh.receiveShadow=true;
+  for(const o of parts)if(o.parent)o.parent.remove(o);
+  root.add(mesh);
+  perfMergedCars++;perfMergedCarParts+=parts.length;
+  if(window.__perfStats){window.__perfStats.mergedCars=perfMergedCars;
+    window.__perfStats.mergedCarParts=perfMergedCarParts;}
+  return parts.length;
+}
 perfLambertify(playerCar);perfFreezeStatic(playerCar);perfSmallCastersOff(playerCar,1); // perf44+perf59+perf65
 for(const tr of traffic){perfLambertify(tr.mesh);perfFreezeStatic(tr.mesh);perfSmallCastersOff(tr.mesh,1);} // perf44+perf59+perf65
 for(const pd of peds){perfLambertify(pd.mesh);perfFreezeStatic(pd.mesh);perfSmallCastersOff(pd.mesh,1);} // perf44+perf59+perf65
@@ -13657,6 +13715,7 @@ function addLiveObject(type,x,y,color,byName){
       wrap.scale.setScalar(4.6/Math.max(sz.x,sz.z,0.001));
       const bb2=new THREE.Box3().setFromObject(wrap);wrap.position.y=-bb2.min.y;
       mesh=new THREE.Group();mesh.add(wrap);
+      perfMergeCarGLB(wrap); // perf66: قطعه‌های ماشین زنده یک مش شوند (چراغ پلیس جدا می‌ماند)
       if(type==='police'){
         const red=new THREE.MeshStandardMaterial({color:0xff2b2b,emissive:0xff0000,emissiveIntensity:1.6});
         const blue=new THREE.MeshStandardMaterial({color:0x2b7fff,emissive:0x0044ff,emissiveIntensity:1.6});
