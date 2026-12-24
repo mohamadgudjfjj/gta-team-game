@@ -13438,12 +13438,23 @@ perfShadowSize(); // perf26: شروع ضعیف گوشی از همان فریم �
 // ساختمان‌های دور هنوز هر فریم draw call می‌گرفتند. مرز حذف از دور
 // هم‌قدم با انتهای مه جلو می‌آید تا چیزی ناگهان ظاهر/غیب نشود و با
 // برگشت روانی مه و فاصله دید هر دو به حالت اول برمی‌گردند.
+// perf38: کل نقشه فقط ۲۶۰ واحد است (۲۶۰۰×۰٫۱) و دورترین نقطه از
+// مرکز شهر حدود ۱۸۴ واحد؛ ولی مه تا ۵۶۰ و فاصله دید سازه‌ها ۵۶۰ تا
+// ۶۰۰ بود، پس حذف سازه دور (perf21/25) عملاً هیچ‌وقت فعال نمی‌شد و
+// ساختمان و مدل آن سر شهر هم هر فریم draw call می‌گرفت. حالا در
+// پله‌های ضعیف سقف فاصله دید سازه و انتهای مه داخل مقیاس خود نقشه
+// می‌آید (پله ۲: سقف ۲۱۵ و مه ۱۱۵ تا ۲۳۵) تا سازه‌ای که در مه
+// تقریباً محو است اصلاً کشیده نشود و ظاهر شدنش در مه دیده نشود.
+// صدا زدن اولیه هم اضافه شد؛ قبلاً تا اولین تغییر پله مه گوشی ضعیف
+// همان ۱۷۰ تا ۵۶۰ می‌ماند. با برگشت روانی به پله ۱ هر دو برمی‌گردند.
 function perfFog(){
-  if(perfLevel>=5){scene.fog.near=100;scene.fog.far=260;} // perf25
-  else if(perfLevel>=4){scene.fog.near=110;scene.fog.far=320;}
-  else if(perfLevel===3){scene.fog.near=130;scene.fog.far=400;}
+  if(perfLevel>=5){scene.fog.near=80;scene.fog.far=165;} // perf38
+  else if(perfLevel>=4){scene.fog.near=90;scene.fog.far=185;}
+  else if(perfLevel===3){scene.fog.near=100;scene.fog.far=210;}
+  else if(perfLevel===2){scene.fog.near=115;scene.fog.far=235;}
   else{scene.fog.near=170;scene.fog.far=560;}
 }
+perfFog(); // perf38: شروع ضعیف گوشی از همان فریم اول سبک باشد
 // perf22: در سطح ضعیف نوارهای شفاف آسمان هم مثل ابرها خاموش شوند
 // (۹ لایه بزرگ شفاف = overdraw)؛ با برگشت روانی خودشان برمی‌گردند
 // perf36: گوشی ضعیف از پله ۲ شروع می‌کند ولی نوارها تا پله ۳ روشن
@@ -13693,10 +13704,10 @@ function frame(now){
     // perf21: سازه‌های بزرگ هم در سطح ضعیف تا انتهای مه کوتاه‌تر
     // دیده شوند (۵۶۰→۴۲۰ در سطح ۳ و →۳۳۶ در سطح ۴)؛ لبه نزدیکشان
     // آنجا در مه کاملاً محو است، پس حذفشان دیده نمی‌شود.
-    const structScale=perfLevel>=5?0.5:perfLevel>=4?0.6:perfLevel===3?0.75:1; // perf25: سازه تا انتهای مه ۲۶۰
+    const structCap=perfLevel>=5?145:perfLevel>=4?165:perfLevel===3?190:perfLevel===2?215:9999; // perf38: سقف داخل مقیاس نقشه، نه ضریب روی ۵۶۰
     for(const c of perfCull){
       const dx=c.cx-cx,dz=c.cz-cz;
-      const lim=(c.view<=175?c.view*viewScale:c.view*structScale)+c.r; // perf20+perf21
+      const lim=(c.view<=175?c.view*viewScale:Math.min(c.view,structCap))+c.r; // perf38
       // perf23: وقتی گوشی هنوز لگ دارد، جزئیات ریز شفاف (برق/لک روی
       // زمین؛ overdraw و مرتب‌سازی شفاف گران است) از سطح ۳ و همه
       // جزئیات ریز (کمتر از ۰٫۹ واحد، در پیکسل ۰٫۷ زیرپیکسلی‌اند) در
