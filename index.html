@@ -870,6 +870,27 @@ function optimizeSceneStatic(){
   if(animated.water)animated.water.forEach(m=>skip.add(m));
   if(animated.foam)skip.add(animated.foam);
   if(animated.fountain)skip.add(animated.fountain.pts);
+  // perf56: دریای ساحل، دریاچه، کف ساحل و ذرات فواره در skip بالا از
+  // حذف از دور جا مانده بودند؛ از آن سر شهر هم وقتی دوربین به سمتشان
+  // بود در لیست رندر می‌ماندند (کف و ذرات شفاف‌اند: مرتب‌سازی و
+  // ترکیب‌بندی هر فریم) درحالی‌که در پله‌های ضعیف آنجا در مه محو‌اند.
+  // حالا مثل سازه‌ها فاصله دید می‌گیرند تا سقف مه پله ضعیف (perf38)
+  // پنهانشان کند؛ دریای پایه ۹۰۰×۹۰۰ زیر کل شهر است و دست نمی‌خورد.
+  // دسکتاپ با view بزرگ عملاً هیچ‌کدام را پنهان نمی‌کند و انیمیشن
+  // موج/کف/فواره (زمانی و فاصله‌محور) همان قبلی می‌ماند.
+  const perfWaterCull=(m,r,view,freeze)=>{ // perf56
+    if(!m||m.userData.__cullReg)return;
+    m.userData.__cullReg=true;
+    perfCull.push({m,cx:m.position.x,cz:m.position.z,r,view});
+    if(freeze){m.updateMatrix();m.matrixAutoUpdate=false;}
+    sceneStaticCulled++;
+  };
+  if(animated.water){ // perf56: [0]=دریای پایه، [1]=دریای ساحل، [2]=دریاچه
+    perfWaterCull(animated.water[1],40,560,true);
+    perfWaterCull(animated.water[2],19,560,true);
+  }
+  perfWaterCull(animated.foam,35,300,false); // perf56: کف جابه‌جا می‌شود
+  if(animated.fountain)perfWaterCull(animated.fountain.pts,6,240,true); // perf56
   if(animated.castle){
     animated.castle.flags.forEach(f=>f.m.userData.__anim=true);
     animated.castle.flames.forEach(f=>f.m.userData.__anim=true);
