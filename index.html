@@ -799,14 +799,23 @@ function optimizeClouds(){
 // است تا متریال مشترک GLB یک بار تبدیل شود و متریال یکتای چراغ پلیس
 // جدا بماند. آسمان/خورشید (fog:false) دست نمی‌خورند.
 const perfLambertCache=new Map();
+// perf35: flatShading در شیدر Lambert برای هر پیکسل با مشتق صفحه‌ای
+// (dFdx/dFdy + ضرب خارجی + نرمال‌سازی) نرمال را دوباره حساب می‌کند؛
+// روی GPU ضعیف گوشی برای ساختمان‌های بزرگ که بخش زیادی از صفحه‌اند
+// گران است. برای مکعب و صفحه هر وجه خودش تخت و نرمالش همان نرمال
+// وجه است، پس حذف flatShading روی این دو هندسه ظاهر را عوض نمی‌کند
+// و فقط هزینه هر پیکسل را کم می‌کند. کره/مخروط/استوانه دست نمی‌خورند.
+const perfFlatRedundant=g=>!!g&&(g.type==='BoxGeometry'||g.type==='PlaneGeometry'); // perf35
 function perfLambertify(root){
   let n=0;
   root.traverse(o=>{
     if(!o.isMesh&&!o.isInstancedMesh)return;
     const mats=Array.isArray(o.material)?o.material:[o.material];
+    const dropFlat=perfFlatRedundant(o.geometry); // perf35
     const conv=mats.map(m=>{
       if(!m||m.type!=='MeshStandardMaterial'||m.fog===false)return m;
-      let out=perfLambertCache.get(m.uuid);
+      const cacheKey=m.uuid+(dropFlat?'|nf':'|f'); // perf35: متریال مشترک مکعب/کره قاطی نشود
+      let out=perfLambertCache.get(cacheKey);
       if(!out){
         out=new THREE.MeshLambertMaterial({color:m.color.clone(),
           map:m.map||null,emissive:m.emissive?m.emissive.clone():0x000000,
@@ -819,9 +828,9 @@ function perfLambertify(root){
           toneMapped:m.toneMapped!==false,
           polygonOffset:m.polygonOffset,polygonOffsetFactor:m.polygonOffsetFactor,
           polygonOffsetUnits:m.polygonOffsetUnits});
-        if(m.flatShading)out.flatShading=true;
+        if(m.flatShading&&!dropFlat)out.flatShading=true; // perf35
         if((m.metalness||0)>0.3)out.color.multiplyScalar(0.78);
-        perfLambertCache.set(m.uuid,out); n++;
+        perfLambertCache.set(cacheKey,out); n++;
       }
       return out;
     });
@@ -832,7 +841,7 @@ function perfLambertify(root){
 function optimizeEnv(){
   optimizeClouds(); // perf5
   const CELL=52, groups=new Map(); let srcMeshes=0, srcInst=0, kept=0;
-  const matKey=m=>{
+  const matKey=(m,dropFlat)=>{ // perf35
     if(m.map||m.emissiveMap||m.normalMap||m.roughnessMap||m.alphaMap)return null;
     // perf10: Standard به Lambert تبدیل می‌شود؛ roughness/metalness در
     // Lambert نیست، پس از کلید حذف شد تا ادغام بیشتر و draw call کمتر شود
@@ -844,7 +853,7 @@ function optimizeEnv(){
     return [m.type==='MeshStandardMaterial'?'Lambert':m.type,
       m.emissive?m.emissive.getHexString():'',
       m.emissiveIntensity??'',m.transparent?1:0,
-      m.opacity,m.flatShading?1:0,m.side,m.depthWrite?1:0,m.alphaTest||0,
+      m.opacity,(m.flatShading&&!dropFlat)?1:0,m.side,m.depthWrite?1:0,m.alphaTest||0, // perf35: مکعب تخت/غیرتخت یکی ادغام شوند
       m.vertexColors?1:0,m.fog===false?0:1,m.toneMapped===false?0:1].join('|');
   };
   const geoKey=g=>{
@@ -859,10 +868,11 @@ function optimizeEnv(){
   // سنگین است؛ نسخه Lambert همان رنگ/شفافیت/نور محیط را با هزینه
   // خیلی کمتر می‌کشد. فلزی‌ها کمی تیره‌تر تا ظاهرشان نزدیک بماند.
   const lambertCache=new Map();
-  const perfMat=(m,mk)=>{
+  const perfMat=(m,mk,dropFlat)=>{ // perf35
     let out=lambertCache.get(mk); if(out)return out;
     if(m.type!=='MeshStandardMaterial'){
       out=m.clone(); // perf33: اصل متریال دست نخورد (ممکن است مشترک باشد)
+      if(dropFlat)out.flatShading=false; // perf35
       if(out.color)out.color.setRGB(1,1,1); // رنگ در نمونه‌ها پخته شده
       lambertCache.set(mk,out); return out;
     }
@@ -873,12 +883,13 @@ function optimizeEnv(){
       depthWrite:m.depthWrite,alphaTest:m.alphaTest||0,
       vertexColors:m.vertexColors,fog:m.fog!==false,
       toneMapped:m.toneMapped!==false});
-    if(m.flatShading)out.flatShading=true;
+    if(m.flatShading&&!dropFlat)out.flatShading=true; // perf35
     lambertCache.set(mk,out); return out;
   };
   for(const m of [...envGroup.children]){
     if(!m.isInstancedMesh)continue;
-    const gk=geoKey(m.geometry), mk=matKey(m.material);
+    const dropFlat=perfFlatRedundant(m.geometry); // perf35
+    const gk=geoKey(m.geometry), mk=matKey(m.material,dropFlat);
     if(!gk||!mk){kept++;continue;}
     srcMeshes++; srcInst+=m.count;
     const arr=m.instanceMatrix.array, col=m.instanceColor?m.instanceColor.array:null;
@@ -897,7 +908,7 @@ function optimizeEnv(){
       const cell=Math.floor((x+130)/CELL)+':'+Math.floor((z+130)/CELL);
       const key=gk+'#'+mk+'#'+tier+'#'+cast+'#'+recv+'#'+cell;
       let g=groups.get(key);
-      if(!g){g={geo:m.geometry,mat:perfMat(m.material,mk),tier,cast:!!cast,recv:!!recv,
+      if(!g){g={geo:m.geometry,mat:perfMat(m.material,mk,dropFlat),tier,cast:!!cast,recv:!!recv,
         mats:[],cols:[],hasCol:false};groups.set(key,g);}
       g.mats.push(arr.slice(o,o+16));
       if(bc){g.hasCol=true; // perf33: رنگ نهایی همان قبلی، بدون متریال جدا برای هر رنگ
