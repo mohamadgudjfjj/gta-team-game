@@ -13544,18 +13544,26 @@ function frame(now){
   if(now-mmT>(perfLevel>=2?220:120)){mmT=now;drawMinimap();} // perf15: مینی‌مپ در حالت ضعیف ~۴٫۵ بار/ثانیه
   if(now-perfCullT>250){perfCullT=now; // perf: جزئیات ریز دور رندر نشوند
     const cx=camera.position.x,cz=camera.position.z;
+    // perf20: وقتی کیفیت تطبیقی به‌خاطر لگ پایین آمده، فاصله دید
+    // جزئیات ریز/متوسط هم کوتاه‌تر شود تا draw call کمتر شود؛ فقط
+    // کم‌کردن پیکسل کافی نبود. ساختمان و سازه (view بزرگ) دست
+    // نمی‌خورند تا شهر خالی نشود و با برگشت روانی فاصله‌ها برمی‌گردند.
+    const viewScale=perfLevel>=4?0.55:perfLevel===3?0.7:perfLevel===2?0.85:1;
     for(const c of perfCull){
-      const dx=c.cx-cx,dz=c.cz-cz,lim=c.view+c.r;
+      const dx=c.cx-cx,dz=c.cz-cz;
+      const lim=(c.view<=175?c.view*viewScale:c.view)+c.r; // perf20
       c.m.visible=(dx*dx+dz*dz)<lim*lim;
     }
     // perf2: ماشین و عابر خیلی دور هم رندر نشوند (حرکتشان ادامه دارد)
+    const trafficView=195*(perfLevel>=3?0.8:1); // perf20: در سطح ضعیف زودتر حذف شوند
+    const pedView=135*(perfLevel>=3?0.8:1); // perf20
     for(const tr of traffic){ // perf17: مختصات منطقی، چون موقعیت مش دور به‌روز نمی‌شود
       const dx=px(tr.vert?tr.lane:tr.p)-cx,dz=pz(tr.vert?tr.p:tr.lane)-cz;
-      tr.mesh.visible=(dx*dx+dz*dz)<195*195; // perf9
+      tr.mesh.visible=(dx*dx+dz*dz)<trafficView*trafficView; // perf9+perf20
     }
     for(const pd of peds){
       const dx=px(pd.x)-cx,dz=pz(pd.y)-cz;
-      pd.mesh.visible=(dx*dx+dz*dz)<135*135; // perf9
+      pd.mesh.visible=(dx*dx+dz*dz)<pedView*pedView; // perf9+perf20
     }
     if(window.__perfStats){
       window.__perfStats.drawCalls=renderer.info.render.calls;
