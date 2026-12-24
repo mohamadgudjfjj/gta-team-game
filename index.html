@@ -908,6 +908,46 @@ function optimizeEnv(){
        p.heightSegments===1&&p.depthSegments===1){
       key='Box'; s=[p.width,p.height,p.depth];
       make=()=>new THREE.BoxGeometry(1,1,1);
+    // perf40: شکل‌های باقی‌مانده هم روی هندسه واحد ادغام شوند؛ صفحه
+    // (تابلو/سایه‌لک تخت) با اندازه‌های متفاوت، چنبره و حلقه و کپسول
+    // و استوانه مخروطی (شعاع بالا/پایین متفاوت، مثل گلدان و سطل) قبلاً
+    // در هر خانه مکانی draw call جدا می‌گرفتند. برای چنبره/حلقه/کپسول/
+    // استوانه مخروطی نسبت شکل داخل کلید است و مقیاس یکنواخت می‌ماند،
+    // پس جای و اندازه و نسبت نهایی هر نمونه دقیقاً همان قبلی است و
+    // فقط تعداد draw call کم می‌شود.
+    }else if(g.type==='PlaneGeometry'){
+      key='Pln|'+p.widthSegments+'|'+p.heightSegments;
+      s=[p.width,p.height,1];
+      make=()=>new THREE.PlaneGeometry(1,1,p.widthSegments,p.heightSegments);
+    }else if(g.type==='TorusGeometry'&&p.radius>0&&
+       (!p.arc||p.arc>=Math.PI*2-1e-6)){
+      const ratio=p.tube/p.radius;
+      key='Tor|'+p.radialSegments+'|'+p.tubularSegments+'|'+ratio;
+      s=[p.radius,p.radius,p.radius];
+      make=()=>new THREE.TorusGeometry(1,ratio,p.radialSegments,
+        p.tubularSegments);
+    }else if(g.type==='RingGeometry'&&p.outerRadius>0&&!p.thetaStart&&
+       p.thetaLength>=Math.PI*2-1e-6){
+      const ratio=p.innerRadius/p.outerRadius;
+      key='Rng|'+p.thetaSegments+'|'+p.phiSegments+'|'+ratio;
+      s=[p.outerRadius,p.outerRadius,1];
+      make=()=>new THREE.RingGeometry(ratio,1,p.thetaSegments,
+        p.phiSegments);
+    }else if(g.type==='CapsuleGeometry'&&p.radius>0){
+      const ratio=p.length/p.radius;
+      key='Cap|'+p.capSegments+'|'+p.radialSegments+'|'+ratio;
+      s=[p.radius,p.radius,p.radius];
+      make=()=>new THREE.CapsuleGeometry(1,ratio,p.capSegments,
+        p.radialSegments);
+    }else if(g.type==='CylinderGeometry'&&p.radiusBottom>0&&
+       p.radiusTop!==p.radiusBottom&&!p.thetaStart&&
+       p.thetaLength>=Math.PI*2-1e-6){
+      const ratio=p.radiusTop/p.radiusBottom;
+      key='CylT|'+p.radialSegments+'|'+p.heightSegments+'|'+
+        (p.openEnded?1:0)+'|'+ratio;
+      s=[p.radiusBottom/0.5,p.height,p.radiusBottom/0.5];
+      make=()=>new THREE.CylinderGeometry(ratio*0.5,0.5,1,
+        p.radialSegments,p.heightSegments,p.openEnded);
     }
     if(!key)return null;
     let geo=canonCache.get(key);
