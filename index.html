@@ -13711,6 +13711,7 @@ let shadowCX=NaN,shadowCZ=NaN; // perf24: مرکز نقشه سایه شبکه‌
 let seaT=0,fountainT=0,fountainDt=0; // perf19: آپلود هندسه آب/فواره هر فریم نشود
 if(perfLevel>0)renderer.setPixelRatio(perfLevels[perfLevel]);
 let lastSpeedTxt='',lastStarsTxt='';
+const STAR_TXT=['☆☆☆','★☆☆','★★☆','★★★']; // perf51: رشته ستاره هر فریم ساخته نشود
 const speedEl=document.getElementById('speed'),starsEl=document.getElementById('stars'); // perf16: جستجوی DOM هر فریم نشود
 let lastSpeedNum=-1,pedBucket=-1; // perf16
 // perf8: در سطح‌های ضعیف نقشه سایه هم نصف شود (۵۱۲) و با برگشت روانی
@@ -13846,14 +13847,15 @@ function frame(now){
   const speedNum=Math.round(Math.abs(car.v)*0.36); // perf16: قالب‌بندی فارسی فقط وقتی عدد عوض شد
   if(speedNum!==lastSpeedNum){lastSpeedNum=speedNum;
     speedEl.textContent=fa(speedNum)+' کیلومتر/ساعت';}
-  const starsTxt='★★★'.slice(0,stars)+'☆☆☆'.slice(0,3-stars);
+  const starsTxt=STAR_TXT[stars]; // perf51
   if(starsTxt!==lastStarsTxt){lastStarsTxt=starsTxt;starsEl.textContent=starsTxt;}
   // player mesh
   const activeCar=playerGLB||playerCar;
   activeCar.position.set(px(car.x),0,pz(car.y));
   activeCar.rotation.y=-car.a;
   activeCar.rotation.z=THREE.MathUtils.clamp(-((right?1:0)-(left?1:0))*Math.abs(car.v)/420*0.06,-0.07,0.07);
-  if(playerCar.userData.wheels)playerCar.userData.wheels.forEach(w=>w.rotation.z-=car.v*S*dt/0.42);
+  if(playerCar.userData.wheels) // perf51: حلقه ساده، بدون ساخت تابع هر فریم
+    for(const w of playerCar.userData.wheels)w.rotation.z-=car.v*S*dt/0.42;
   // traffic
   for(const tr of traffic){
     tr.p+=tr.dir*tr.sp*dt;
@@ -13862,7 +13864,7 @@ function frame(now){
     const x=tr.vert?tr.lane:tr.p, y=tr.vert?tr.p:tr.lane;
     const ang=tr.vert?(tr.dir>0?Math.PI/2:-Math.PI/2):(tr.dir>0?0:Math.PI);
     tr.mesh.position.set(px(x),0,pz(y));
-    tr.mesh.rotation.y=-ang;
+    if(tr.mesh.rotation.y!==-ang)tr.mesh.rotation.y=-ang; // perf51: جهت ثابت است، هر فریم ماتریسش بازسازی نشود
     // perf4: ماشین دور/نامرئی انیمیشن چرخ و چراغ نمی‌خواهد (حرکتش ادامه دارد)
     // perf50: چرخ ماشینِ دورتر از ۸۰ واحد زیرپیکسلی است و چرخشش دیده
     // نمی‌شود؛ چرخاندن ۴ مش هر ماشینِ مرئی (تا ۱۹۵ واحد) هر فریم روی
@@ -13883,7 +13885,10 @@ function frame(now){
   const pedThink=Math.floor(now/900)!==pedBucket; // perf16: سینوس تصادفی هر فریم برای هر عابر حساب نشود
   if(pedThink)pedBucket=Math.floor(now/900);
   for(const pd of peds){
-    pd.x+=Math.cos(pd.a)*pd.sp*dt;pd.y+=Math.sin(pd.a)*pd.sp*dt;
+    // perf51: جهت عابر بیشتر فریم‌ها ثابت است؛ کسینوس/سینوسش کش شود و
+    // فقط وقتی زاویه عوض شد دوباره حساب شود (حرکت دقیقاً همان قبلی).
+    if(pd._ca!==pd.a){pd._ca=pd.a;pd._cx=Math.cos(pd.a);pd._cy=Math.sin(pd.a);}
+    pd.x+=pd._cx*pd.sp*dt;pd.y+=pd._cy*pd.sp*dt;
     if(pedThink&&rnd(pedBucket+pd.x)<0.01)pd.a+=(rnd(pd.y)-0.5)*2;
     pd.x=Math.max(25,Math.min(WORLD-25,pd.x));
     pd.y=Math.max(25,Math.min(WORLD-25,pd.y));
@@ -13894,7 +13899,8 @@ function frame(now){
     // همه عابرهای مرئی تا ۱۳۵ واحد حساب می‌شد).
     const walkSin=Math.sin(t*7+pd.x);
     pd.mesh.position.set(px(pd.x),Math.abs(walkSin)*0.07,pz(pd.y));
-    pd.mesh.rotation.y=-pd.a+Math.PI/2;
+    const pry=-pd.a+Math.PI/2; // perf51: چرخش ثابت هر فریم نوشته نشود
+    if(pd.mesh.rotation.y!==pry)pd.mesh.rotation.y=pry;
     const swing=walkSin*0.55;
     if(pd.mesh.userData.legs&&(!pd.mesh.userData.limbMeshes||pd.mesh.userData.limbMeshes[0].visible)){ // perf50
       pd.mesh.userData.legs[0].rotation.x=swing;pd.mesh.userData.legs[1].rotation.x=-swing;
@@ -13906,10 +13912,11 @@ function frame(now){
     // perf4: آدم زنده‌ی دور انیمیشن نمی‌خواهد
     if(an.kind==='person'&&an.mesh.userData.legs&&
        (an.mesh.position.x-camPos.x)**2+(an.mesh.position.z-camPos.z)**2<150*150){
-      const swing=Math.sin(t*6+an.phase)*0.5;
+      const ls=Math.sin(t*6+an.phase); // perf51: سینوس یک بار، نه دو بار
+      const swing=ls*0.5;
       an.mesh.userData.legs[0].rotation.x=swing;an.mesh.userData.legs[1].rotation.x=-swing;
       an.mesh.userData.arms[0].rotation.x=-swing*0.8;an.mesh.userData.arms[1].rotation.x=swing*0.8;
-      an.mesh.position.y=Math.abs(Math.sin(t*6+an.phase))*0.06;
+      an.mesh.position.y=Math.abs(ls)*0.06;
     }
   }
   if(now-blinkT>280){blinkT=now; // perf16: فقط چراغ‌های کش‌شده، بدون پیمایش کل گروه زنده
@@ -13933,8 +13940,9 @@ function frame(now){
     pos.needsUpdate=true; // perf: نرمال آب هر فریم دوباره حساب نمی‌شود
   }
   if(animated.foam&&(camPos.x-px(2250))**2+(camPos.z-pz(2232))**2<320*320){ // perf16: کف ساحل دور انیمیشن نمی‌خواهد
-    animated.foam.position.z=pz(2232)+Math.sin(t*1.6)*0.55;
-    animated.foam.material.opacity=0.5+Math.sin(t*1.6)*0.25;
+    const fs=Math.sin(t*1.6); // perf51: سینوس کف ساحل یک بار حساب شود
+    animated.foam.position.z=pz(2232)+fs*0.55;
+    animated.foam.material.opacity=0.5+fs*0.25;
   }
   // perf4: ذرات فواره فقط وقتی دوربین نزدیک میدان مرکزی است
   // perf19: مثل دریا حداکثر ۳۰/۲۰ بار در ثانیه؛ زمان جمع می‌شود تا
@@ -13961,11 +13969,12 @@ function frame(now){
     cb.g.rotation.z=Math.sin(t*1.4+cb.phase*20)*0.045;
     cb.g.rotation.x=Math.sin(t*1.1+cb.phase*14)*0.03;
   }
-  if(animated.beacons)animated.beacons.forEach((b,i)=>{ // perf15: رنگ فقط هنگام تغییر چشمک عوض شود
-    if(!b.visible)return; // perf28: چراغ دکل دور (حذف‌شده) چشمک نمی‌خواهد
-    const on=Math.sin(t*3.2+i*1.3)>0;
+  if(animated.beacons)for(let i=0;i<animated.beacons.length;i++){ // perf51: بدون ساخت تابع هر فریم
+    const b=animated.beacons[i];
+    if(!b.visible)continue; // perf28: چراغ دکل دور (حذف‌شده) چشمک نمی‌خواهد
+    const on=Math.sin(t*3.2+i*1.3)>0; // perf15: رنگ فقط هنگام تغییر چشمک عوض شود
     if(b.userData._on!==on){b.userData._on=on;b.material.color.setHex(on?0xff2222:0x551111);}
-  });
+  }
   if(animated.castle&&(camPos.x-px(380))**2+(camPos.z-pz(228))**2<340*340){ // perf16: پرچم/شعله قلعه دور انیمیشن نمی‌خواهد
     for(const f of animated.castle.flags){
       f.m.rotation.y=Math.sin(t*2.6+f.ph)*0.38;
@@ -13980,6 +13989,7 @@ function frame(now){
   }
   if(clouds.visible)for(let i=0;i<clouds.children.length;i++){ // perf17
     const c=clouds.children[i];
+    if(!c.visible)continue; // perf51: ابر خاموشِ پله ضعیف حرکت نمی‌خواهد
     c.position.x+=dt*(0.7+(i%4)*0.22);
     if(c.position.x>270)c.position.x=-270;
   }
