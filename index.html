@@ -13328,6 +13328,7 @@ const perfLevels=[Math.min(devicePixelRatio||1,1.35),1.15,1.0,0.85,0.7];
 // بالای ۵۸ ماند، کیفیت پله‌پله خودش بالا برمی‌گردد.
 const perfWeakStart=perfWeakDevice; // perf14: همان شرط ساخت رندرر
 let perfLevel=perfWeakStart?2:0,perfFrames=0,perfTime=0,perfGood=0,perfCullT=0,mmT=0,blinkT=0,shadowT=-1e9;
+let seaT=0,fountainT=0,fountainDt=0; // perf19: آپلود هندسه آب/فواره هر فریم نشود
 if(perfLevel>0)renderer.setPixelRatio(perfLevels[perfLevel]);
 let lastSpeedTxt='',lastStarsTxt='';
 const speedEl=document.getElementById('speed'),starsEl=document.getElementById('stars'); // perf16: جستجوی DOM هر فریم نشود
@@ -13460,7 +13461,11 @@ function frame(now){
   }
   // water + foam + fountain + clouds
   // perf4: موج دریا (۷۰۳ رأس) فقط وقتی دوربین نزدیک ساحل جنوب‌شرقی است
-  if(animated.seaGeo&&(camPos.x-px(2250))**2+(camPos.z-pz(2420))**2<300*300){
+  // perf19: موج دریا حداکثر ۳۰ بار/ثانیه (گوشی ضعیف ۲۰) به‌روز و به GPU
+  // فرستاده شود؛ هر فریم فرستادن کل بافر روی گوشی لگ می‌سازد و چشم
+  // تفاوت ۳۰ و ۶۰ را در موج آرام نمی‌بیند.
+  if(animated.seaGeo&&now-seaT>=(perfLevel>=2?50:33)&&(camPos.x-px(2250))**2+(camPos.z-pz(2420))**2<300*300){
+    seaT=now;
     const pos=animated.seaGeo.attributes.position;
     for(let i=0;i<pos.count;i++){
       pos.setZ(i,Math.sin(t*1.8+pos.getX(i)*0.35+pos.getY(i)*0.5)*0.16);
@@ -13472,11 +13477,16 @@ function frame(now){
     animated.foam.material.opacity=0.5+Math.sin(t*1.6)*0.25;
   }
   // perf4: ذرات فواره فقط وقتی دوربین نزدیک میدان مرکزی است
-  if(animated.fountain&&camPos.x*camPos.x+camPos.z*camPos.z<240*240){
+  // perf19: مثل دریا حداکثر ۳۰/۲۰ بار در ثانیه؛ زمان جمع می‌شود تا
+  // سرعت ذرات همان قبلی بماند.
+  fountainDt+=dt;
+  if(animated.fountain&&now-fountainT>=(perfLevel>=2?50:33)&&camPos.x*camPos.x+camPos.z*camPos.z<240*240){
+    fountainT=now;
+    const fdt=Math.min(fountainDt,0.1);fountainDt=0;
     const f=animated.fountain,pos=f.pts.geometry.attributes.position;
     for(let i=0;i<f.vel.length;i++){
-      let x=pos.getX(i)+f.vel[i][0]*dt,y=pos.getY(i)+f.vel[i][1]*dt,z=pos.getZ(i)+f.vel[i][2]*dt;
-      f.vel[i][1]-=9.8*dt;
+      let x=pos.getX(i)+f.vel[i][0]*fdt,y=pos.getY(i)+f.vel[i][1]*fdt,z=pos.getZ(i)+f.vel[i][2]*fdt;
+      f.vel[i][1]-=9.8*fdt;
       if(y<1.05){x=f.origin.x;y=f.origin.y;z=f.origin.z;
         const a=rnd(i*3+Math.floor(t*2))*Math.PI*2,sp=1.2+rnd(i*7+t)*2.2;
         f.vel[i]=[Math.cos(a)*sp,4.6+rnd(i*5+t)*1.8,Math.sin(a)*sp];}
