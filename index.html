@@ -13355,15 +13355,29 @@ const speedEl=document.getElementById('speed'),starsEl=document.getElementById('
 let lastSpeedNum=-1,pedBucket=-1; // perf16
 // perf8: در سطح‌های ضعیف نقشه سایه هم نصف شود (۵۱۲) و با برگشت روانی
 // به ۱۰۲۴ برگردد؛ سایه حذف نمی‌شود، فقط ارزان‌تر کشیده می‌شود.
-let shadowSizeNow=1024;
+// perf26: گوشی ضعیف از همان پله ۲ شروع می‌کند ولی نقشه سایه تا پله ۳
+// هنوز ۱۰۲۴ و محدوده‌اش ۵۸ واحد بود؛ یعنی در همان ثانیه‌های اول که
+// لگ حس می‌شود گذر سایه گران‌ترین حالت را داشت. حالا از پله ۲ نقشه
+// ۵۱۲ و محدوده ۴۶ واحد است (سایه‌انداز دورتر اصلاً در گذر سایه کشیده
+// نمی‌شود) و در پله ۳ محدوده ۴۰ واحد؛ سایه نزدیک ماشین که دیده
+// می‌شود می‌ماند و با برگشت روانی هر دو به حالت اول برمی‌گردند.
+let shadowSizeNow=1024,shadowRangeNow=58;
 function perfShadowSize(){
-  const want=perfLevel>=3?512:1024;
-  if(want===shadowSizeNow)return;
-  shadowSizeNow=want;
-  sun.shadow.mapSize.set(want,want);
-  if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}
-  shadowT=-1e9;renderer.shadowMap.needsUpdate=true;
+  const want=perfLevel>=2?512:1024; // perf26
+  const range=perfLevel>=3?40:perfLevel>=2?46:58; // perf26
+  if(want===shadowSizeNow&&range===shadowRangeNow)return;
+  shadowRangeNow=range;
+  const sc=sun.shadow.camera;
+  sc.left=-range;sc.right=range;sc.top=range;sc.bottom=-range;
+  sc.updateProjectionMatrix();
+  if(want!==shadowSizeNow){
+    shadowSizeNow=want;
+    sun.shadow.mapSize.set(want,want);
+    if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}
+  }
+  shadowT=-1e9;shadowCX=NaN;renderer.shadowMap.needsUpdate=true;
 }
+perfShadowSize(); // perf26: شروع ضعیف گوشی از همان فریم اول سبک باشد
 // perf21: در سطح‌های ضعیف مه نزدیک‌تر شود تا سازه‌های خیلی دور
 // (ساختمان/کوه با فاصله دید ۳۰۰ تا ۵۶۰) که در مه کاملاً محو بودند
 // اصلاً کشیده نشوند؛ perf20 فقط جزئیات ریز را کوتاه کرده بود و
