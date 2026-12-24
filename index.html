@@ -13348,10 +13348,12 @@ function perfAdapt(dt){
   if(fps<50&&perfLevel<perfLevels.length-1){
     perfLevel=Math.min(perfLevels.length-1,perfLevel+(fps<30?2:1)); perfGood=0;
     renderer.setPixelRatio(perfLevels[perfLevel]);perfShadowSize();
+    clouds.visible=perfLevel<3; // perf17: ابر شفاف روی گوشی ضعیف گران است (overdraw)
     if(perfLevel>=perfLevels.length-1)sun.castShadow=false;
   }else if(fps>58&&perfLevel>0){
     if(++perfGood>=6){perfLevel--;perfGood=0;
       renderer.setPixelRatio(perfLevels[perfLevel]);perfShadowSize();
+      clouds.visible=perfLevel<3; // perf17: با برگشت روانی ابرها برمی‌گردند
       if(perfLevel<perfLevels.length-1){sun.castShadow=true;shadowT=-1e9;}}
   }else perfGood=0;
 }
@@ -13399,6 +13401,7 @@ function frame(now){
   for(const tr of traffic){
     tr.p+=tr.dir*tr.sp*dt;
     if(tr.p>WORLD+60)tr.p=-60;if(tr.p<-60)tr.p=WORLD+60;
+    if(!tr.mesh.visible)continue; // perf17: ماشین دور همگام‌سازی مش نمی‌خواهد؛ تیک حذف با مختصات منطقی تصمیم می‌گیرد
     const x=tr.vert?tr.lane:tr.p, y=tr.vert?tr.p:tr.lane;
     const ang=tr.vert?(tr.dir>0?Math.PI/2:-Math.PI/2):(tr.dir>0?0:Math.PI);
     tr.mesh.position.set(px(x),0,pz(y));
@@ -13420,11 +13423,11 @@ function frame(now){
     if(pedThink&&rnd(pedBucket+pd.x)<0.01)pd.a+=(rnd(pd.y)-0.5)*2;
     pd.x=Math.max(25,Math.min(WORLD-25,pd.x));
     pd.y=Math.max(25,Math.min(WORLD-25,pd.y));
-    // perf4: عابر دور/نامرئی انیمیشن دست‌وپا نمی‌خواهد (حرکتش ادامه دارد)
-    pd.mesh.position.set(px(pd.x),pd.mesh.visible?Math.abs(Math.sin(t*7+pd.x))*0.07:0,pz(pd.y));
+    if(!pd.mesh.visible)continue; // perf17: عابر دور همگام‌سازی مش و سینوس نمی‌خواهد (حرکتش ادامه دارد)
+    pd.mesh.position.set(px(pd.x),Math.abs(Math.sin(t*7+pd.x))*0.07,pz(pd.y));
     pd.mesh.rotation.y=-pd.a+Math.PI/2;
     const swing=Math.sin(t*7+pd.x)*0.55;
-    if(pd.mesh.visible&&pd.mesh.userData.legs){
+    if(pd.mesh.userData.legs){
       pd.mesh.userData.legs[0].rotation.x=swing;pd.mesh.userData.legs[1].rotation.x=-swing;
       pd.mesh.userData.arms[0].rotation.x=-swing*0.8;pd.mesh.userData.arms[1].rotation.x=swing*0.8;
     }
@@ -13495,10 +13498,11 @@ function frame(now){
     }
     animated.castle.moat.material.opacity=0.84+Math.sin(t*1.7)*0.07;
   }
-  clouds.children.forEach((c,i)=>{
+  if(clouds.visible)for(let i=0;i<clouds.children.length;i++){ // perf17
+    const c=clouds.children[i];
     c.position.x+=dt*(0.7+(i%4)*0.22);
     if(c.position.x>270)c.position.x=-270;
-  });
+  }
   // live hooks (legacy 2D gets fake ctx; 3D code can use api captured in closure)
   for(const fn of groundHooks){try{fn(fakeCtx,now,dt);}catch(e){}}
   for(const fn of frameHooks){try{fn(fakeCtx,now,dt);}catch(e){}}
@@ -13527,12 +13531,12 @@ function frame(now){
       c.m.visible=(dx*dx+dz*dz)<lim*lim;
     }
     // perf2: ماشین و عابر خیلی دور هم رندر نشوند (حرکتشان ادامه دارد)
-    for(const tr of traffic){
-      const dx=tr.mesh.position.x-cx,dz=tr.mesh.position.z-cz;
+    for(const tr of traffic){ // perf17: مختصات منطقی، چون موقعیت مش دور به‌روز نمی‌شود
+      const dx=px(tr.vert?tr.lane:tr.p)-cx,dz=pz(tr.vert?tr.p:tr.lane)-cz;
       tr.mesh.visible=(dx*dx+dz*dz)<195*195; // perf9
     }
     for(const pd of peds){
-      const dx=pd.mesh.position.x-cx,dz=pd.mesh.position.z-cz;
+      const dx=px(pd.x)-cx,dz=pz(pd.y)-cz;
       pd.mesh.visible=(dx*dx+dz*dz)<135*135; // perf9
     }
     if(window.__perfStats){
