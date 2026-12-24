@@ -97,7 +97,7 @@ const renderer=new THREE.WebGLRenderer({canvas,antialias:true,stencil:false,powe
 renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.35)); // perf7: شروع سبک‌تر روی گوشی؛ روانی اولویت است
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;
-renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.shadowMap.type=THREE.PCFShadowMap; // perf8: سایه نرم PCFSoft روی گوشی گران بود
 // perf3: نقشه سایه هر فریم رندر نشود؛ حلقه اصلی حداکثر ۲۰ بار/ثانیه
 // (حالت ضعیف ۱۰ بار) needsUpdate می‌دهد و خورشید فقط همان لحظه جابه‌جا
 // می‌شود تا سایه‌ها نسبت به نقشه قدیمی نلغزند.
@@ -199,7 +199,7 @@ function noiseTexture(base,speck,tiles=0){
       g.beginPath();g.moveTo(t,0);g.lineTo(t,256);g.stroke();
       g.beginPath();g.moveTo(0,t);g.lineTo(256,t);g.stroke();}}
   const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
-  tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(24,24);tex.anisotropy=8;
+  tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(24,24);tex.anisotropy=4; // perf8: فیلتر تکسچر زمین سبک‌تر
   return tex;
 }
 MAT.asphalt.map=noiseTexture('#333943',['#4a5260','#22272f','#5a6372','#171b21']);
@@ -221,7 +221,7 @@ MAT.sand.map=noiseTexture('#e8d29a',['#f4e4b8','#d4ba7c','#fff3d0']);
     g.stroke();}
   g.globalAlpha=1;
   const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
-  tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(18,18);tex.anisotropy=8;
+  tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(18,18);tex.anisotropy=4; // perf8: فیلتر تکسچر زمین سبک‌تر
   MAT.water.map=tex;
 }
 function box(w,h,d,mat,x=0,y=0,z=0,shadow=true){
@@ -13244,6 +13244,17 @@ let last=performance.now(),camAngle=0;
 const perfLevels=[Math.min(devicePixelRatio||1,1.35),1.15,1.0,0.85,0.7];
 let perfLevel=0,perfFrames=0,perfTime=0,perfGood=0,perfCullT=0,mmT=0,blinkT=0,shadowT=-1e9;
 let lastSpeedTxt='',lastStarsTxt='';
+// perf8: در سطح‌های ضعیف نقشه سایه هم نصف شود (۵۱۲) و با برگشت روانی
+// به ۱۰۲۴ برگردد؛ سایه حذف نمی‌شود، فقط ارزان‌تر کشیده می‌شود.
+let shadowSizeNow=1024;
+function perfShadowSize(){
+  const want=perfLevel>=3?512:1024;
+  if(want===shadowSizeNow)return;
+  shadowSizeNow=want;
+  sun.shadow.mapSize.set(want,want);
+  if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}
+  shadowT=-1e9;renderer.shadowMap.needsUpdate=true;
+}
 function perfAdapt(dt){
   perfFrames++; perfTime+=dt;
   // perf7: پنجره کوتاه‌تر (۴۵ فریم) تا لگ زودتر مهار شود؛ افت شدید
@@ -13255,11 +13266,11 @@ function perfAdapt(dt){
   if(window.__perfStats)window.__perfStats.fps=Math.round(fps);
   if(fps<42&&perfLevel<perfLevels.length-1){
     perfLevel=Math.min(perfLevels.length-1,perfLevel+(fps<28?2:1)); perfGood=0;
-    renderer.setPixelRatio(perfLevels[perfLevel]);
+    renderer.setPixelRatio(perfLevels[perfLevel]);perfShadowSize();
     if(perfLevel>=perfLevels.length-1)sun.castShadow=false;
   }else if(fps>58&&perfLevel>0){
     if(++perfGood>=6){perfLevel--;perfGood=0;
-      renderer.setPixelRatio(perfLevels[perfLevel]);
+      renderer.setPixelRatio(perfLevels[perfLevel]);perfShadowSize();
       if(perfLevel<perfLevels.length-1){sun.castShadow=true;shadowT=-1e9;}}
   }else perfGood=0;
 }
