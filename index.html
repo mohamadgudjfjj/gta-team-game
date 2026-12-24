@@ -13396,16 +13396,69 @@ function buildGLBLayer(){
     placeModel(glbGroup,'cone',700+i*46,1300+ROAD/2-18,0.95,0);
   // perf: مدل‌های GLB ثابت‌اند؛ ماتریسشان هر فریم حساب نشود و
   // اشیای کوچک (مخروط، بوته، تابلو) سایه نیندازند
-  glbGroup.updateMatrixWorld(true);
-  glbGroup.traverse(o=>{
-    if(o.isMesh){
+  // perf60: لایه GLB حدود ۳۰۰ کلون ثابت است (درخت، خانه، آسمان‌خراش،
+  // مخروط، تابلو) و هر کلون با اینکه هندسه و متریالش با بقیه مشترک
+  // است یک draw call جدا می‌گرفت؛ حذف از دور فقط آن سر شهر را نجات
+  // می‌داد و نزدیک‌ها هنوز ده‌ها draw call بودند. حالا مش‌های
+  // تک‌متریاله مات بر اساس هندسه+متریال+سایه+خانه مکانی ۵۲ واحدی
+  // (مثل ادغام محیط perf1) یک InstancedMesh می‌شوند و ماتریس جهانی
+  // هر نمونه دقیقاً جای قبلی خودش است؛ فاصله دید هر گروه از بزرگ‌ترین
+  // نمونه‌اش می‌آید تا ساختمان دیرتر از مخروط حذف شود. مدل‌های
+  // چندمتریاله (اداره، ایستگاه پلیس) و شفاف دست نمی‌خورند و مثل قبل
+  // کلون می‌مانند. ظاهر و سایه همان قبلی است، فقط draw call کمتر.
+  glbGroup.updateMatrixWorld(true); // perf60
+  const glbGroups=new Map(), glbDrop=[]; let glbSrc=0; // perf60
+  const glbInv=new THREE.Matrix4().copy(glbGroup.matrixWorld).invert(); // perf60
+  glbGroup.traverse(o=>{ // perf60
+    if(!o.isMesh||o.isSkinnedMesh||Array.isArray(o.material)||
+       o.material.transparent)return;
+    if(o.geometry.morphAttributes&&
+       Object.keys(o.geometry.morphAttributes).length)return;
+    const sz=new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3());
+    const cast=o.castShadow&&Math.max(sz.x,sz.y,sz.z)>=2.2; // perf60: کوچک‌ها سایه نیندازند
+    const mtx=new THREE.Matrix4().multiplyMatrices(glbInv,o.matrixWorld);
+    const cell=Math.floor((mtx.elements[12]+130)/52)+':'+
+      Math.floor((mtx.elements[14]+130)/52); // perf60
+    const key=o.geometry.uuid+'#'+o.material.uuid+'#'+(cast?1:0)+'#'+
+      (o.receiveShadow?1:0)+'#'+cell; // perf60
+    let g=glbGroups.get(key);
+    if(!g){g={geo:o.geometry,mat:o.material,cast,recv:o.receiveShadow,
+      mats:[],view:100};glbGroups.set(key,g);}
+    const r=Math.hypot(sz.x,sz.z)/2; // perf60: فاصله دید مثل registerCullRoot
+    const view=(r<2&&sz.y<3)?100:(r<7&&sz.y<9)?175:(r<16&&sz.y<22)?300:560;
+    if(view>g.view)g.view=view;
+    g.mats.push(mtx); glbSrc++; glbDrop.push(o);
+  });
+  for(const o of glbDrop)if(o.parent)o.parent.remove(o); // perf60
+  // perf60: گروه‌های خالی‌شده کلون‌ها هم برداشته شوند تا پیمایش صحنه سبک بماند
+  for(const ch of [...glbGroup.children]){ // perf60
+    let hasMesh=false; ch.traverse(o=>{if(o.isMesh)hasMesh=true;});
+    if(!hasMesh)glbGroup.remove(ch);
+  }
+  let glbInstanced=0; // perf60
+  for(const g of glbGroups.values()){ // perf60
+    const im=new THREE.InstancedMesh(g.geo,g.mat,g.mats.length);
+    g.mats.forEach((mm,i)=>im.setMatrixAt(i,mm));
+    im.instanceMatrix.needsUpdate=true;
+    im.castShadow=g.cast; im.receiveShadow=g.recv;
+    im.matrixAutoUpdate=false; im.updateMatrix();
+    im.computeBoundingSphere();
+    const bs=im.boundingSphere;
+    im.userData.__cullReg=true;
+    perfCull.push({m:im,cx:bs.center.x,cz:bs.center.z,r:bs.radius,view:g.view});
+    glbGroup.add(im); glbInstanced++;
+  }
+  glbGroup.traverse(o=>{ // perf60: کلون‌های مانده فریز و کوچک‌هایشان بی‌سایه شوند
+    if(o.isMesh&&!o.isInstancedMesh){
       const sz=new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3());
       if(Math.max(sz.x,sz.y,sz.z)<2.2)o.castShadow=false;
     }
     o.matrixAutoUpdate=false;o.updateMatrix();
   });
   registerStaticCull(glbGroup,false);
-  if(window.__perfStats)window.__perfStats.culledRoots=perfCulledRoots;
+  if(window.__perfStats){window.__perfStats.culledRoots=perfCulledRoots;
+    window.__perfStats.glbSrcMeshes=glbSrc; // perf60
+    window.__perfStats.glbInstanced=glbInstanced;} // perf60
 }
 
 // ================= player / traffic / pedestrians =================
