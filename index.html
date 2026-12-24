@@ -149,11 +149,11 @@ scene.add(sun);scene.add(sun.target);
   // دارند. نوارهای شفاف آسمان و ابرها (شفاف) بعد از آن می‌آیند و
   // ظاهر همان قبلی می‌ماند.
   const sky=new THREE.Mesh(skyGeo,skyMat);
-  sky.renderOrder=1;sky.frustumCulled=false;scene.add(sky);
+  sky.renderOrder=4;sky.frustumCulled=false;scene.add(sky); // perf42: بعد از لایه‌های زمین هم بیاید
   const disc=new THREE.Mesh(new THREE.CircleGeometry(16,24),
     new THREE.MeshBasicMaterial({color:0xfff6c8,fog:false}));
   disc.position.set(180,190,-330);disc.lookAt(0,0,0);
-  disc.renderOrder=1;scene.add(disc); // perf22: قرص خورشید هم بعد از شهر
+  disc.renderOrder=4;scene.add(disc); // perf22+perf42: قرص خورشید هم بعد از شهر و زمین
 }
 const clouds=new THREE.Group();scene.add(clouds);
 {
@@ -509,14 +509,22 @@ function buildGroundAndRoads(){
   // GPU گوشی). مثل آسمان perf22 با renderOrder=1 بعد از اشیای مات
   // شهر و با تست عمق کشیده شوند تا فقط پیکسل واقعاً دیده‌شده آب و
   // ساحل هزینه داشته باشد؛ ظاهر و سایه همان قبلی است.
-  sea.renderOrder=1; // perf41
-  groundPlane(268,268,MAT.sand,0,0,-0.18).renderOrder=1; // perf41
-  groundPlane(260,260,MAT.grass,0,0,0);
+  sea.renderOrder=3; // perf41+perf42: زیر همه لایه‌های زمین، آخر کشیده شود
+  groundPlane(268,268,MAT.sand,0,0,-0.18).renderOrder=3; // perf41+perf42
+  // perf42: چمن پایه ۲۶۰×۲۶۰ و صفحه چهار منطقه زیر جاده و پیاده‌رو و
+  // ساختمان‌اند ولی با مرتب‌سازی پیش‌فرض مات‌ها (جلو به عقب بر اساس
+  // مرکز جسم) زود کشیده می‌شدند و بعد شهر رویشان را می‌پوشاند؛ یعنی
+  // بخش بزرگی از صفحه گوشی دو سه بار سایه‌زنی می‌شد. حالا منطقه‌ها
+  // renderOrder=1 و چمن پایه ۲ می‌گیرند تا بعد از شهر و جاده کشیده
+  // شوند و تست عمق پیکسل پوشیده را رد کند؛ دریا و شن زیرین ۳ و
+  // آسمان ۴ می‌شوند تا ترتیب لایه‌ها همان قبلی بماند. ظاهر، سایه و
+  // ارتفاع‌ها عوض نمی‌شوند، فقط ترتیب کشیدن.
+  groundPlane(260,260,MAT.grass,0,0,0).renderOrder=2; // perf42
   // districts
-  padRect(0,0,700,700,MAT.forest,0.02);          // forest NW
-  padRect(1850,0,2600,800,new THREE.MeshStandardMaterial({color:0x8b9096,roughness:1}),0.02); // downtown NE
-  padRect(0,1850,800,2600,MAT.park,0.02);        // park SW
-  padRect(1900,1900,2600,2600,MAT.sand,0.02);    // beach SE
+  padRect(0,0,700,700,MAT.forest,0.02).renderOrder=1;          // forest NW perf42
+  padRect(1850,0,2600,800,new THREE.MeshStandardMaterial({color:0x8b9096,roughness:1}),0.02).renderOrder=1; // downtown NE perf42
+  padRect(0,1850,800,2600,MAT.park,0.02).renderOrder=1;        // park SW perf42
+  padRect(1900,1900,2600,2600,MAT.sand,0.02).renderOrder=1;    // beach SE perf42
   // roads grid
   for(let i=0;i<=WORLD/BLOCK;i++){
     const c=i*BLOCK;
