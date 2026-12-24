@@ -13316,6 +13316,17 @@ const peds=[];
     scene.add(ped.mesh);peds.push(ped);
   }
 }
+// perf44: ماشین بازیکن و ۲۶ ماشین ترافیک و ۳۸ عابر بعد از optimizeEnv
+// ساخته می‌شوند، پس تبدیل Lambert شهر (perf11) به آن‌ها نمی‌رسید و تا
+// تمام شدن دانلود همه مدل‌های GLB با متریال PBR سنگین کشیده می‌شدند؛
+// روی گوشی ضعیف و اینترنت کند این یعنی ثانیه‌های اول بازی — همان وقتی
+// که لگ بیشتر حس می‌شود — گران‌ترین حالت را داشت و اگر دانلود مدل‌ها
+// گیر می‌کرد اصلاً سبک نمی‌شدند. حالا همان تبدیل perf12 از همان فریم
+// اول روی خودشان اجرا می‌شود؛ رنگ و نور و چشمک پلیس همان قبلی است و
+// تبدیل بعد از مدل‌ها برای لایه GLB سر جایش می‌ماند.
+perfLambertify(playerCar); // perf44
+for(const tr of traffic)perfLambertify(tr.mesh); // perf44
+for(const pd of peds)perfLambertify(pd.mesh); // perf44
 // legacy arrays exposed to pad code
 const buildings=colliders, trees=[], shared=[];
 
