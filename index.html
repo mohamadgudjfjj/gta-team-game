@@ -423,32 +423,90 @@ function procBuilding(w,h,d,color){
   const ac=box(w*0.3,0.5,d*0.3,MAT.sidewalk,w*0.2,h+0.25,0);g.add(ac);
   return g;
 }
+// perf48: هر ماشین procedural پانزده مش جدا بود (بدنه، دماغه، کابین،
+// چهار چرخِ دوتکه، چهار چراغ) و هر عابر هفت مش؛ یعنی ۲۷ ماشین و ۳۸ عابر
+// صدها draw call و تعویض متریال در هر فریم می‌گرفتند، حتی وقتی نصفشان
+// از دور دیده می‌شدند. حالا قطعات ثابت هر ماشین/عابر با رنگ رأسی در یک
+// هندسه ادغام و بر اساس رنگ کش می‌شوند: ماشین ۱۵ مش ← ۷ (بدنه+کابین،
+// دو جفت چراغ، چهار چرخ یک‌تکه) و عابر ۷ ← ۵ (تنه+سر+مو یکی، دست‌وپا
+// برای انیمیشن جدا می‌مانند). جای، اندازه و رنگ نهایی همان قبلی است؛
+// تیره‌سازی فلزی perf12 (×۰٫۷۸) داخل رنگ رأسی پخته شده تا دوبار اعمال
+// نشود. چراغ‌های پلیس برای چشمک جدا می‌مانند.
+function perfMergeParts(parts){
+  let total=0;const prepared=parts.map(pt=>{
+    const g=pt.geo.index?pt.geo.toNonIndexed():pt.geo.clone();
+    const m=new THREE.Matrix4();
+    if(pt.rx)m.makeRotationX(pt.rx);
+    m.setPosition(pt.x||0,pt.y||0,pt.z||0);
+    g.applyMatrix4(m);
+    const col=new THREE.Color(pt.color);
+    if(pt.dark)col.multiplyScalar(0.78); // perf48: تیره‌سازی فلزی perf12
+    total+=g.attributes.position.count;
+    return {g,col};
+  });
+  const pos=new Float32Array(total*3),nor=new Float32Array(total*3),
+        colArr=new Float32Array(total*3);
+  let o=0;
+  for(const {g,col} of prepared){
+    const n=g.attributes.position.count;
+    pos.set(g.attributes.position.array,o*3);
+    nor.set(g.attributes.normal.array,o*3);
+    for(let i=0;i<n;i++){colArr[(o+i)*3]=col.r;colArr[(o+i)*3+1]=col.g;colArr[(o+i)*3+2]=col.b;}
+    o+=n;g.dispose();
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  geo.setAttribute('normal',new THREE.BufferAttribute(nor,3));
+  geo.setAttribute('color',new THREE.BufferAttribute(colArr,3));
+  return geo;
+}
+const perfVCBodyMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.6}); // perf48
+const perfCarGeoCache=new Map(),perfPersonGeoCache=new Map(); // perf48
+let perfWheelGeo=null,perfHeadGeo=null,perfTailGeo=null; // perf48
+let perfHeadMat=null,perfTailMat=null,perfPantsMat=null; // perf48
+const perfArmMatCache=new Map(); // perf48
+let perfLegGeo=null,perfArmGeo=null; // perf48
 function procCar(color,police=false){
   const g=new THREE.Group();
-  const bodyMat=new THREE.MeshStandardMaterial({color:new THREE.Color(color||'#e63946'),roughness:0.35,metalness:0.35});
-  const body=box(4.4,0.75,1.9,bodyMat,0,0.62,0);g.add(body);
-  const nose=box(1.0,0.5,1.8,bodyMat,2.35,0.5,0);g.add(nose);
-  const cabinMat=new THREE.MeshStandardMaterial({color:0x16202e,roughness:0.15,metalness:0.4});
-  const cabin=box(2.1,0.7,1.7,cabinMat,-0.25,1.28,0);g.add(cabin);
-  const wheelGeo=new THREE.CylinderGeometry(0.42,0.42,0.34,14);
-  const wheelMat=new THREE.MeshStandardMaterial({color:0x15181d,roughness:0.9});
-  const hubMat=new THREE.MeshStandardMaterial({color:0xc9ced6,roughness:0.4,metalness:0.6});
+  const bodyColor=color||'#e63946';
+  const key=bodyColor+'|'+(police?1:0);
+  let bodyGeo=perfCarGeoCache.get(key);
+  if(!bodyGeo){
+    const parts=[
+      {geo:new THREE.BoxGeometry(4.4,0.75,1.9),y:0.62,color:bodyColor,dark:true},
+      {geo:new THREE.BoxGeometry(1.0,0.5,1.8),x:2.35,y:0.5,color:bodyColor,dark:true},
+      {geo:new THREE.BoxGeometry(2.1,0.7,1.7),x:-0.25,y:1.28,color:0x16202e,dark:true},
+    ];
+    if(police)parts.push({geo:new THREE.BoxGeometry(1.4,0.78,1.92),x:-1.4,y:0.63,color:0xf4f4f4});
+    bodyGeo=perfMergeParts(parts);
+    perfCarGeoCache.set(key,bodyGeo);
+  }
+  const body=new THREE.Mesh(bodyGeo,perfVCBodyMat);
+  body.castShadow=true;body.receiveShadow=true;body.userData.sharedGeo=true;g.add(body); // perf48
+  if(!perfWheelGeo){
+    perfWheelGeo=perfMergeParts([
+      {geo:new THREE.CylinderGeometry(0.42,0.42,0.34,14),rx:Math.PI/2,color:0x15181d},
+      {geo:new THREE.CylinderGeometry(0.2,0.2,0.36,10),rx:Math.PI/2,color:0xc9ced6,dark:true},
+    ]);
+    perfHeadGeo=perfMergeParts([0.6,-0.6].map(z=>
+      ({geo:new THREE.BoxGeometry(0.1,0.22,0.4),x:2.87,y:0.62,z,color:0xffffff})));
+    perfTailGeo=perfMergeParts([0.6,-0.6].map(z=>
+      ({geo:new THREE.BoxGeometry(0.1,0.22,0.4),x:-2.22,y:0.68,z,color:0xffffff})));
+    perfHeadMat=new THREE.MeshStandardMaterial({color:0xffe9a3,emissive:0xffdf80,emissiveIntensity:0.7});
+    perfTailMat=new THREE.MeshStandardMaterial({color:0xff4444,emissive:0xaa1111,emissiveIntensity:0.6});
+  }
+  const head=new THREE.Mesh(perfHeadGeo,perfHeadMat);
+  head.receiveShadow=true;head.userData.sharedGeo=true;g.add(head); // perf48
+  const tail=new THREE.Mesh(perfTailGeo,perfTailMat);
+  tail.receiveShadow=true;tail.userData.sharedGeo=true;g.add(tail); // perf48
   g.userData.wheels=[];
   [[1.55,0.95],[1.55,-0.95],[-1.55,0.95],[-1.55,-0.95]].forEach(([x,z])=>{
     const w=new THREE.Group();
-    const tire=new THREE.Mesh(wheelGeo,wheelMat);tire.rotation.x=Math.PI/2;tire.castShadow=true;w.add(tire);
-    const hub=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.2,0.36,10),hubMat);
-    hub.rotation.x=Math.PI/2;w.add(hub);
+    const tire=new THREE.Mesh(perfWheelGeo,perfVCBodyMat);
+    tire.castShadow=true;tire.userData.sharedGeo=true;w.add(tire); // perf48
     w.position.set(x,0.42,z);g.add(w);g.userData.wheels.push(w);
   });
-  const hl=new THREE.MeshStandardMaterial({color:0xffe9a3,emissive:0xffdf80,emissiveIntensity:0.7});
-  const tl=new THREE.MeshStandardMaterial({color:0xff4444,emissive:0xaa1111,emissiveIntensity:0.6});
-  [0.6,-0.6].forEach(z=>{
-    g.add(box(0.1,0.22,0.4,hl,2.87,0.62,z,false));
-    g.add(box(0.1,0.22,0.4,tl,-2.22,0.68,z,false));
-  });
   if(police){
-    g.add(box(1.4,0.78,1.92,MAT.white,-1.4,0.63,0));
     const red=new THREE.MeshStandardMaterial({color:0xff2b2b,emissive:0xff0000,emissiveIntensity:1.4});
     const blue=new THREE.MeshStandardMaterial({color:0x2b7fff,emissive:0x0044ff,emissiveIntensity:1.4});
     const r=box(0.55,0.22,0.5,red,-0.25,1.75,0.32,false);
@@ -459,24 +517,36 @@ function procCar(color,police=false){
 }
 function procPerson(color){
   const g=new THREE.Group();
-  const bodyMat=new THREE.MeshStandardMaterial({color:new THREE.Color(color||'#9b5de5'),roughness:0.8});
-  const skin=new THREE.MeshStandardMaterial({color:0xf2c49b,roughness:0.8});
-  const pants=new THREE.MeshStandardMaterial({color:0x23262e,roughness:0.9});
-  const torso=new THREE.Mesh(new THREE.CapsuleGeometry(0.3,0.55,3,8),bodyMat);
-  torso.position.y=1.12;torso.castShadow=true;g.add(torso);
-  const head=new THREE.Mesh(new THREE.SphereGeometry(0.27,12,10),skin);
-  head.position.y=1.82;head.castShadow=true;g.add(head);
-  const hair=new THREE.Mesh(new THREE.SphereGeometry(0.285,12,8,0,Math.PI*2,0,Math.PI*0.55),
-    new THREE.MeshStandardMaterial({color:0x2b2118,roughness:1}));
-  hair.position.y=1.86;g.add(hair);
+  const bodyColor=color||'#9b5de5';
+  let torsoGeo=perfPersonGeoCache.get(bodyColor);
+  if(!torsoGeo){
+    torsoGeo=perfMergeParts([
+      {geo:new THREE.CapsuleGeometry(0.3,0.55,3,8),y:1.12,color:bodyColor},
+      {geo:new THREE.SphereGeometry(0.27,12,10),y:1.82,color:0xf2c49b},
+      {geo:new THREE.SphereGeometry(0.285,12,8,0,Math.PI*2,0,Math.PI*0.55),y:1.86,color:0x2b2118},
+    ]);
+    perfPersonGeoCache.set(bodyColor,torsoGeo);
+  }
+  const torso=new THREE.Mesh(torsoGeo,perfVCBodyMat);
+  torso.castShadow=true;torso.userData.sharedGeo=true;g.add(torso); // perf48
+  if(!perfLegGeo){
+    perfLegGeo=new THREE.CapsuleGeometry(0.11,0.55,3,6);
+    perfArmGeo=new THREE.CapsuleGeometry(0.09,0.45,3,6);
+    perfPantsMat=new THREE.MeshStandardMaterial({color:0x23262e,roughness:0.9});
+  }
+  let armMat=perfArmMatCache.get(bodyColor);
+  if(!armMat){
+    armMat=new THREE.MeshStandardMaterial({color:new THREE.Color(bodyColor),roughness:0.8});
+    perfArmMatCache.set(bodyColor,armMat);
+  }
   g.userData.legs=[];g.userData.arms=[];
   [0.16,-0.16].forEach(z=>{
     const leg=new THREE.Group();leg.position.set(0,0.82,z);
-    const lm=new THREE.Mesh(new THREE.CapsuleGeometry(0.11,0.55,3,6),pants);
-    lm.position.y=-0.4;lm.castShadow=true;leg.add(lm);g.add(leg);g.userData.legs.push(leg);
+    const lm=new THREE.Mesh(perfLegGeo,perfPantsMat);
+    lm.position.y=-0.4;lm.castShadow=true;lm.userData.sharedGeo=true; // perf48leg.add(lm);g.add(leg);g.userData.legs.push(leg);
     const arm=new THREE.Group();arm.position.set(0,1.42,z*1.9);
-    const am=new THREE.Mesh(new THREE.CapsuleGeometry(0.09,0.45,3,6),bodyMat);
-    am.position.y=-0.34;am.castShadow=true;arm.add(am);g.add(arm);g.userData.arms.push(arm);
+    const am=new THREE.Mesh(perfArmGeo,armMat);
+    am.position.y=-0.34;am.castShadow=true;am.userData.sharedGeo=true; // perf48arm.add(am);g.add(arm);g.userData.arms.push(arm);
   });
   return g;
 }
