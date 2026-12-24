@@ -673,13 +673,55 @@ function registerCullRoot(root){
   root.userData.__cullReg=true;
   perfCull.push({m:root,cx:c.x,cz:c.z,r,view});
   perfCulledRoots++;
+  // perf6: جسم ثابت هر فریم ماتریسش دوباره ساخته نشود (پرچم/شعله قلعه
+  // با __anim مستثناست؛ حرکتشان ادامه دارد)
+  root.traverse(o=>{
+    if(o.userData.__anim)return;
+    o.updateMatrix();o.matrixAutoUpdate=false;
+  });
 }
 function registerStaticCull(group,meshesOnly){
+  // perf6: خود گروه هم فریز شود تا به‌روزرسانی ماتریس به همه بچه‌ها سرایت نکند
+  group.updateMatrix();group.matrixAutoUpdate=false;
   for(const ch of [...group.children]){
     if(ch.isInstancedMesh)continue; // نمونه‌ها در optimizeEnv ثبت شده‌اند
     if(meshesOnly&&!ch.isMesh&&!ch.isLineSegments)continue; // گروه‌های متحرک (کابین) نه
     registerCullRoot(ch);
   }
+}
+// perf6: اشیای ثابتِ مستقیم روی صحنه (قلعه، پل‌ها، دیسک‌های رودخانه،
+// کوه‌ها، میدان، زمین و جاده‌ها) بیرون از envGroup بودند و نه حذف از دور
+// داشتند نه فریز ماتریس؛ از آن سر شهر هم هر فریم کشیده و بررسی می‌شدند.
+// آسمان/خورشید (fog:false) و آب و فواره متحرک دست نمی‌خورند.
+let sceneStaticCulled=0;
+function optimizeSceneStatic(){
+  const skip=new Set([envGroup,glbGroup,clouds,hemi,sun,sun.target]);
+  if(animated.water)animated.water.forEach(m=>skip.add(m));
+  if(animated.foam)skip.add(animated.foam);
+  if(animated.fountain)skip.add(animated.fountain.pts);
+  if(animated.castle){
+    animated.castle.flags.forEach(f=>f.m.userData.__anim=true);
+    animated.castle.flames.forEach(f=>f.m.userData.__anim=true);
+  }
+  for(const ch of [...scene.children]){
+    if(skip.has(ch)||ch.isLight)continue;
+    if(ch.isGroup){ // قلعه و پل‌ها: بچه‌ها تک‌تک حذف از دور بگیرند
+      for(const sub of [...ch.children]){
+        if(sub.isMesh||sub.isInstancedMesh){
+          registerCullRoot(sub);sceneStaticCulled++;
+        }
+      }
+      ch.updateMatrix();ch.matrixAutoUpdate=false;
+      continue;
+    }
+    if(!ch.isMesh&&!ch.isInstancedMesh)continue;
+    if(ch.material&&ch.material.fog===false)continue; // آسمان و خورشید
+    if(ch.position.y>60)continue;
+    registerCullRoot(ch);sceneStaticCulled++;
+  }
+  // نمونه‌های نگه‌داشته‌شده envGroup (متریال بافت‌دار) هم ثبت و فریز شوند
+  for(const ch of [...envGroup.children])
+    if(ch.isInstancedMesh&&!ch.userData.__cullReg)registerCullRoot(ch);
 }
 // perf5: ابرها بیرون از envGroup بودند و از ادغام جا ماندند؛ هر ابر
 // پف‌های اصلی + دو InstancedMesh جزئیات داشت (~۱۵۰ draw call شفاف در
@@ -783,12 +825,14 @@ function optimizeEnv(){
     im.computeBoundingSphere();
     const bs=im.boundingSphere;
     const view=g.tier===0?100:g.tier===1?200:600;
+    im.userData.__cullReg=true; // perf6: دوباره ثبت نشود
     perfCull.push({m:im,cx:bs.center.x,cz:bs.center.z,r:bs.radius,view});
     envGroup.add(im); merged++;
   }
   registerStaticCull(envGroup,true);
+  optimizeSceneStatic(); // perf6
   window.__perfStats={srcMeshes,srcInst,merged,kept,casters,
-    cloudMeshesBefore,cloudMeshesAfter,
+    cloudMeshesBefore,cloudMeshesAfter,sceneStaticCulled,
     culledRoots:perfCulledRoots,envChildren:envGroup.children.length};
   console.log('perf optimizeEnv',window.__perfStats);
 }
