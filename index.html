@@ -13426,6 +13426,7 @@ function upgradePlayerCar(){
   wrap.position.y=-bb2.min.y;
   playerGLB=new THREE.Group();playerGLB.add(wrap);
   scene.add(playerGLB);playerCar.visible=false;
+  perfFreezeStatic(playerGLB); // perf59: زیرقطعات مدل بازیکن ثابت‌اند، فقط گروه بیرونی حرکت می‌کند
 }
 const traffic=[];
 {
@@ -13453,6 +13454,7 @@ function upgradeTraffic(){
     const bb2=new THREE.Box3().setFromObject(wrap);wrap.position.y=-bb2.min.y;
     const g=new THREE.Group();g.add(wrap);
     scene.remove(t.mesh);t.mesh=g;scene.add(g);
+    perfFreezeStatic(g); // perf59: زیرقطعات مدل GLB ثابت‌اند، فقط گروه بیرونی حرکت می‌کند
   });
 }
 const peds=[];
@@ -13472,9 +13474,26 @@ const peds=[];
 // گیر می‌کرد اصلاً سبک نمی‌شدند. حالا همان تبدیل perf12 از همان فریم
 // اول روی خودشان اجرا می‌شود؛ رنگ و نور و چشمک پلیس همان قبلی است و
 // تبدیل بعد از مدل‌ها برای لایه GLB سر جایش می‌ماند.
-perfLambertify(playerCar); // perf44
-for(const tr of traffic)perfLambertify(tr.mesh); // perf44
-for(const pd of peds)perfLambertify(pd.mesh); // perf44
+// perf59: قطعات ثابت داخل ماشین و عابر (بدنه، چراغ، لاستیک، تنه و
+// زیرقطعات مدل GLB) نسبت به گروه بیرونی هرگز جابه‌جا نمی‌شوند، ولی
+// matrixAutoUpdate همه روشن بود و Three هر فریم برای صدها قطعه
+// ماتریس محلی را از نو می‌ساخت (۲۶ ماشین + ۳۸ عابر + مدل‌های GLB
+// ماشین‌ها که هر کدام ده‌ها زیرمش دارند). حالا فقط گروه بیرونی و
+// قطعات واقعاً متحرک (چرخ‌ها و دست‌وپا) هر فریم ماتریس می‌سازند و
+// بقیه یک‌بار فریز می‌شوند؛ جای و ظاهر دقیقاً همان قبلی است.
+function perfFreezeStatic(root){ // perf59
+  const keep=new Set();
+  if(root.userData.wheels)for(const w of root.userData.wheels)keep.add(w);
+  if(root.userData.legs)for(const w of root.userData.legs)keep.add(w);
+  if(root.userData.arms)for(const w of root.userData.arms)keep.add(w);
+  root.traverse(o=>{
+    if(o===root||keep.has(o))return;
+    o.updateMatrix();o.matrixAutoUpdate=false;
+  });
+}
+perfLambertify(playerCar);perfFreezeStatic(playerCar); // perf44+perf59
+for(const tr of traffic){perfLambertify(tr.mesh);perfFreezeStatic(tr.mesh);} // perf44+perf59
+for(const pd of peds){perfLambertify(pd.mesh);perfFreezeStatic(pd.mesh);} // perf44+perf59
 // legacy arrays exposed to pad code
 const buildings=colliders, trees=[], shared=[];
 
@@ -13666,6 +13685,7 @@ function runLiveCode(code){
   };
   new Function('api',code)(api);
   perfLambertify(liveGroup); // perf12: ساخته‌های فایل زنده هم سبک بمانند
+  for(const an of liveAnims)if(an.kind==='person')perfFreezeStatic(an.mesh); // perf59: تنه آدم زنده فریز، دست‌وپا آزاد
   // perf37: ساخته‌های فایل زنده (بیش از صد درخت و ساختمان و ماشین)
   // تنها اشیای ثابت شهر بودند که حذف از دور نداشتند؛ از آن سر شهر هم
   // هر فریم در لیست رندر و بررسی سایه بودند، درحالی‌که مدل‌های GLB
