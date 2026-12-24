@@ -13419,7 +13419,12 @@ function perfAdapt(dt){
   // perf7: پنجره کوتاه‌تر (۴۵ فریم) تا لگ زودتر مهار شود؛ افت شدید
   // دو پله یکجا پایین می‌رود و برگشت به کیفیت بالاتر سخت‌گیرانه‌تر است
   // تا بین دو سطح نوسان و لگ دوره‌ای پیش نیاید.
-  if(perfFrames<45)return;
+  // perf31: پنجره ۴۵ فریمی در لگ شدید خودش دیر تمام می‌شود (در ۲۰ فریم
+  // یعنی ۲٫۲۵ ثانیه لگ قبل از اولین واکنش). اگر نیم ثانیه گذشته و میانگین
+  // زیر ۵۰ فریم است، همان‌جا واکنش نشان بده؛ در حالت روان پنجره همان
+  // ۴۵ فریم می‌ماند تا برآورد فریم و برگشت کیفیت نوسانی نشود.
+  if(perfFrames<45&&!(perfTime>=0.5&&perfFrames>=15&&
+     perfFrames/Math.max(perfTime,0.001)<50))return; // perf31
   const fps=perfFrames/Math.max(perfTime,0.001);
   perfFrames=0; perfTime=0;
   if(window.__perfStats)window.__perfStats.fps=Math.round(fps);
