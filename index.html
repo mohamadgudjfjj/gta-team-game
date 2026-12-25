@@ -14029,6 +14029,7 @@ let perfLevel=perfWeakStart?2:0,perfFrames=0,perfTime=0,perfGood=0,perfCullT=0,m
 let shadowCX=NaN,shadowCZ=NaN; // perf24: مرکز نقشه سایه شبکه‌ای شود
 let seaT=0,fountainT=0,fountainDt=0; // perf19: آپلود هندسه آب/فواره هر فریم نشود
 let hookT=0,hookDt=0; // perf58: هوک‌های فایل زنده روی گوشی حداکثر ۳۰ بار/ثانیه
+let perfWomen=null; // perf69: گروه شخصیت متحرک فایل زنده، برای حذف از دور
 if(perfLevel>0)renderer.setPixelRatio(perfLevels[perfLevel]);
 let lastSpeedTxt='',lastStarsTxt='';
 const STAR_TXT=['☆☆☆','★☆☆','★★☆','★★★']; // perf51: رشته ستاره هر فریم ساخته نشود
@@ -14432,6 +14433,28 @@ function frame(now){
         const dx=px(610)+cb.side-cx,dz=pz(2080-1790*u)-cz;
         cb.g.visible=(dx*dx+dz*dz)<cabinView*cabinView;
       }
+    }
+    // perf69: گروه شخصیت‌های متحرک فایل زنده (person-women-v1) بیرون از
+    // liveGroup و گروه‌های env-* است و مدل‌های GLB آن ناهمزمان بعد از
+    // runLiveCode لود می‌شوند؛ پس نه حذف از دور perf47/perf55 به آن
+    // می‌رسید نه تبدیل Lambert perf12 و چهار مدل متحرک با متریال PBR و
+    // frustumCulled خاموش از آن سر شهر هم هر فریم در لیست رندر و سایه
+    // بودند. حالا در همین تیک حذف، وقتی مدل تازه‌ای رسید متریالش سبک
+    // می‌شود و کل گروه از فاصله دید عابر (۱۵۰ واحد، پله ضعیف ۱۲۰) دورتر
+    // پنهان می‌شود؛ حرکت و انیمیشنشان در هوک فایل زنده ادامه دارد و با
+    // نزدیک شدن بازیکن سر جایشان برمی‌گردند. مرکز گروه از محدوده
+    // رفت‌وآمدشان در فایل زنده است (x بین ۱۰۴۰ تا ۱۲۶۰ و y حدود ۹۷۵).
+    if(!perfWomen||!perfWomen.parent) // perf69: اجرای دوباره فایل زنده گروه را عوض می‌کند
+      perfWomen=scene.getObjectByName('person-women-v1'); // perf69
+    if(perfWomen){ // perf69
+      if(perfWomen.children.length!==perfWomen.userData.__perf69n){ // perf69: مدل تازه لود شد
+        perfWomen.userData.__perf69n=perfWomen.children.length; // perf69
+        const wl=perfLambertify(perfWomen); // perf69
+        if(window.__perfStats)window.__perfStats.womenLambert=wl; // perf69
+      }
+      const wdx=px(1150)-cx,wdz=pz(975)-cz; // perf69
+      const womenView=perfLevel>=3?120:150; // perf69
+      perfWomen.visible=(wdx*wdx+wdz*wdz)<womenView*womenView; // perf69
     }
     if(window.__perfStats){
       window.__perfStats.drawCalls=renderer.info.render.calls;
