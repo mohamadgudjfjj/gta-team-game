@@ -1321,8 +1321,17 @@ function optimizeEnv(){
             ()=>new THREE.TorusGeometry(1,ratio,3,12));
         }else if(parts[0]==='canon:Cyl'||parts[0]==='canon:CylT'){
           const dia=Math.max(fd2[0],fd2[2]),orad=+parts[1];
+          // perf80: اندازه‌گیری محلی بعد از perf79 نشان داد هنوز حدود
+          // ۲ هزار استوانه خیلی ریز کشیده‌شده (قطر و ارتفاع هر دو زیر
+          // ۰٫۲۵ واحد؛ روی گوشی چند پیکسل) هرکدام ۲۰ مثلث دارند.
+          // حالا همین‌ها روی هشت‌وجهی detail0 با شعاع ۰٫۵ (فقط ۸
+          // مثلث، همان جعبه مرزی قطر×ارتفاع×قطر) ادغام می‌شوند؛ جای،
+          // اندازه و رنگ همان قبلی است. استوانه‌های بزرگ‌تر و
+          // سایه‌اندازها دست نمی‌خورند.
+          if(fmx<0.25)low=lowGeo('Oct|0|half', // perf80
+            ()=>new THREE.OctahedronGeometry(0.5,0));
           const seg=dia<0.16?5:(dia<0.6?6:(dia<1.05?8:0)); // perf75: گونه ۷ حذف شد تا گروه ادغام تازه کمتر شود
-          if(seg&&orad>seg){
+          if(!low&&seg&&orad>seg){
             const open=parts[3]==='1',ratio=parts[0]==='canon:CylT'?+parts[4]:1;
             low=lowGeo(parts[0].slice(6)+'|'+seg+'|1|'+(open?1:0)+
               (parts[0]==='canon:CylT'?'|'+ratio:''),
