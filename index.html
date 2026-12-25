@@ -1326,7 +1326,7 @@ function optimizeEnv(){
         bigFlat=flat&&fmx>=2.2;
       }
       // perf74: نسخه کم‌سگمنت برای شکل گرد ریز/متوسط (بدون سایه)
-      let low=null,cross=false; // perf83
+      let low=null,cross=false,crossScale=null; // perf83/perf94
       // perf81: استوانه باریک بلند (تیر چراغ/دکل) به‌خاطر ارتفاعش tier 2
       // حساب می‌شد و از کم‌سگمنت شدن جا می‌ماند، درحالی‌که دیده‌شدن
       // سگمنت فقط به قطر بستگی دارد؛ اندازه‌گیری محلی حدود ۱٫۴ هزار
@@ -1536,6 +1536,25 @@ function optimizeEnv(){
               ()=>new THREE.ConeGeometry(0.5,1,seg,1,open));
           }
         }
+        // perf94: اندازه‌گیری محلی بعد از perf93 نشان داد هزاران نقطه
+        // خیلی ریز (چراغ و جزئیات زیر ۰٫۱۸ واحد؛ چند دسته بالای ۵۰۰
+        // نمونه) روی هشت‌وجهی ۸ مثلثی مانده‌اند، درحالی‌که روی گوشی
+        // یک تا چند پیکسل‌اند. حالا هشت‌وجهیِ زیر این اندازه روی دو
+        // صفحه متقاطع دوسویه (۴ مثلث، همان جعبه مرزی نهایی) ادغام
+        // می‌شود تا از هر زاویه‌ای دیده شود؛ جای، اندازه و رنگ همان
+        // قبلی است. نقطه‌های بزرگ‌تر و سایه‌اندازها دست نمی‌خورند.
+        if(low&&/^canon:(Oct|TorOct|CapOct)\|/.test(low.key)){ // perf94
+          if(!low.geo.boundingBox)low.geo.computeBoundingBox();
+          const lb=low.geo.boundingBox,
+            gd=[lb.max.x-lb.min.x,lb.max.y-lb.min.y,lb.max.z-lb.min.z];
+          if(Math.max(fd2[0]*gd[0],fd2[1]*gd[1],fd2[2]*gd[2])<0.18){
+            // همه روی یک هندسه متقاطع واحد ادغام شوند تا draw call
+            // تازه ساخته نشود؛ اندازه جعبه مرزی در ماتریس نمونه پخته
+            // می‌شود (crossScale پایین‌تر).
+            low={key:'canon:CrossOct',geo:crossGeo}; // perf94
+            cross=true; crossScale=gd; // متریال دوسویه مثل perf83
+          }
+        }
         if(low)lowSeg++;
       }
       const flatRecv=(bigFlat&&m.receiveShadow)?1:0; // perf76
@@ -1552,6 +1571,11 @@ function optimizeEnv(){
         mtx[0]*=cg.s[0];mtx[1]*=cg.s[0];mtx[2]*=cg.s[0];
         mtx[4]*=cg.s[1];mtx[5]*=cg.s[1];mtx[6]*=cg.s[1];
         mtx[8]*=cg.s[2];mtx[9]*=cg.s[2];mtx[10]*=cg.s[2];
+      }
+      if(crossScale){ // perf94: جعبه مرزی هشت‌وجهی در نمونه پخته شود
+        mtx[0]*=crossScale[0];mtx[1]*=crossScale[0];mtx[2]*=crossScale[0];
+        mtx[4]*=crossScale[1];mtx[5]*=crossScale[1];mtx[6]*=crossScale[1];
+        mtx[8]*=crossScale[2];mtx[9]*=crossScale[2];mtx[10]*=crossScale[2];
       }
       if(flat){ // perf73: دو محور بزرگ صفحه شوند، محور نازک نرمال صفحه
         flatBoxes++; if(bigFlat)bigFlatBoxes++; // perf76
