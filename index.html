@@ -1283,10 +1283,17 @@ function optimizeEnv(){
         // ریز روی سگمنت کمتر ادغام می‌شود؛ جای، اندازه، رنگ و نسبت
         // شکل همان قبلی است و در این اندازه‌ها روی گوشی تفاوتشان
         // دیده نمی‌شود. سازه‌ها (tier 2) و سایه‌اندازها دست نمی‌خورند.
+        // perf77: اندازه‌گیری محلی بعد از perf76 نشان داد هنوز حدود
+        // ۱۲۳ هزار مثلث کشیده‌شده از گلوله‌های خیلی ریز می‌آید (کره
+        // قطر زیر ۰٫۸ با ۲۰ تا ۳۶ مثلث و بیست‌وجهی قطر زیر ۱٫۱ با
+        // ۲۰ مثلث؛ روی گوشی چند پیکسل‌اند). حالا همین‌ها روی
+        // هشت‌وجهی detail0 (فقط ۸ مثلث) ادغام می‌شوند؛ جای، اندازه،
+        // رنگ و نرمال کروی همان قبلی است و در این قطرها تفاوتشان
+        // دیده نمی‌شود. سازه‌ها و سایه‌اندازها دست نمی‌خورند.
         if(parts[0]==='canon:Sph'){
           const d=2*fmx,ow=+parts[1],oh=+parts[2];
-          if(d<0.5&&ow*oh>15)low=lowGeo('Sph|5|3',
-            ()=>new THREE.SphereGeometry(1,5,3));
+          if(d<0.8&&ow*oh>15)low=lowGeo('Oct|0', // perf77
+            ()=>new THREE.OctahedronGeometry(1,0));
           else if(d<1.1&&ow*oh>24)low=lowGeo('Sph|6|4',
             ()=>new THREE.SphereGeometry(1,6,4));
         }else if(parts[0]==='canon:Tor'){
@@ -1307,10 +1314,17 @@ function optimizeEnv(){
               (parts[0]==='canon:CylT'?'|'+ratio:''),
               ()=>new THREE.CylinderGeometry(ratio*0.5,0.5,1,seg,1,open));
           }
+        }else if(parts[0]==='canon:IcosahedronGeometry'&&2*fmx<1.1){
+          low=lowGeo('Oct|0', // perf77
+            ()=>new THREE.OctahedronGeometry(1,0));
         }else if(parts[0]==='canon:IcosahedronGeometry'&&parts[1]==='1'&&
                  2*fmx<2.4){
           low=lowGeo('IcosahedronGeometry|0',
             ()=>new THREE.IcosahedronGeometry(1,0));
+        }else if(parts[0]==='canon:DodecahedronGeometry'&&parts[1]==='0'&&
+                 2*fmx<1.1){
+          low=lowGeo('Oct|0', // perf77
+            ()=>new THREE.OctahedronGeometry(1,0));
         }else if(parts[0]==='canon:DodecahedronGeometry'&&parts[1]==='0'&&
                  2*fmx<1.8){
           low=lowGeo('IcosahedronGeometry|0',
