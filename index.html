@@ -1337,6 +1337,7 @@ function optimizeEnv(){
           cg.key.startsWith('canon:DodecahedronGeometry'))&&
           2*Math.max(sx*cg.s[0],sy*cg.s[1],sz*cg.s[2])<0.9)cast=0; // perf84
       if(cg&&!flat&&!cast&&(tier<2||cg.key.startsWith('canon:Cyl')||
+          cg.key.startsWith('canon:Cap')|| // perf85
           cg.key.startsWith('canon:Sph')|| // perf84
           cg.key.startsWith('canon:IcosahedronGeometry')||
           cg.key.startsWith('canon:DodecahedronGeometry'))){
@@ -1369,7 +1370,15 @@ function optimizeEnv(){
         }else if(parts[0]==='canon:Tor'){
           const ratio=+parts[3],outer=2*fmx*(1+ratio),
                 otri=(+parts[1])*(+parts[2])*2;
-          if(outer<0.9&&otri>36)low=lowGeo('Tor|3|6|'+ratio,
+          // perf85: اندازه‌گیری محلی بعد از perf84 نشان داد حلقه‌های
+          // خیلی ریز (قطر بیرونی زیر ۰٫۵، حدود ۷۷۰ نمونه دیده‌شده)
+          // هنوز هرکدام ۳۶ مثلث دارند و سوراخ وسطشان روی گوشی دیده
+          // نمی‌شود؛ حالا روی هشت‌وجهی ۸ مثلثی با همان جعبه مرزی
+          // ادغام می‌شوند. جای، اندازه و رنگ همان قبلی است.
+          if(outer<0.5&&otri>8)low=lowGeo('TorOct|'+ratio, // perf85
+            ()=>{const g2=new THREE.OctahedronGeometry(1,0);
+              g2.scale(1+ratio,1+ratio,ratio);return g2;});
+          else if(outer<0.9&&otri>36)low=lowGeo('Tor|3|6|'+ratio,
             ()=>new THREE.TorusGeometry(1,ratio,3,6));
           else if(outer<1.8&&otri>64)low=lowGeo('Tor|4|8|'+ratio,
             ()=>new THREE.TorusGeometry(1,ratio,4,8));
@@ -1417,6 +1426,17 @@ function optimizeEnv(){
                  2*fmx<1.8){
           low=lowGeo('IcosahedronGeometry|0',
             ()=>new THREE.IcosahedronGeometry(1,0));
+        }else if(parts[0]==='canon:Cap'){ // perf85
+          // perf85: کپسول‌های خیلی ریز (قطر نهایی زیر ۰٫۳۵؛ اندازه‌گیری
+          // محلی حدود ۹۲ نمونه دیده‌شده با ۱۵۶ مثلث هرکدام) از
+          // کم‌سگمنت شدن جا مانده بودند چون برای کپسول شاخه‌ای نبود؛
+          // روی گوشی چند پیکسل‌اند. حالا روی هشت‌وجهی ۸ مثلثی کشیده
+          // با همان جعبه مرزی (قطر×طول×قطر) ادغام می‌شوند؛ جای،
+          // اندازه و رنگ همان قبلی است. کپسول بزرگ‌تر دست نمی‌خورد.
+          const ratio=+parts[3],dia=2*Math.max(fd2[0],fd2[2]);
+          if(dia<0.35)low=lowGeo('CapOct|'+ratio,
+            ()=>{const g2=new THREE.OctahedronGeometry(1,0);
+              g2.scale(1,ratio/2+1,1);return g2;});
         }else if(parts[0]==='canon:Con'){
           const dia=Math.max(fd2[0],fd2[2]),orad=+parts[1];
           const seg=dia<0.9?6:0;
