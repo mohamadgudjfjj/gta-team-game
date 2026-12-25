@@ -1217,6 +1217,24 @@ function optimizeEnv(){
   // ضخامت ناچیزشان از کنار هم دیده نمی‌شد. فقط ریز/متوسط (بدون سایه)،
   // سازه‌ها دست نمی‌خورند.
   const flatGeo=new THREE.PlaneGeometry(1,1); // perf73
+  // perf83: اندازه‌گیری محلی بعد از perf82 نشان داد سنگین‌ترین بخش
+  // باقی‌مانده میله‌های خیلی باریک است (قطر زیر ۰٫۱۶، حدود ۱۰٫۷ هزار
+  // نمونه دیده‌شده، هرکدام استوانه ۳ سگمنتی ۱۲ مثلثی = حدود ۱۲۸ هزار
+  // مثلث) درحالی‌که روی گوشی چند پیکسل‌اند. حالا همین میله‌ها روی دو
+  // صفحه متقاطع دوسویه (فقط ۴ مثلث، همان جعبه مرزی قطر×ارتفاع×قطر)
+  // ادغام می‌شوند تا از هر زاویه‌ای سیلوئتشان بماند؛ جای، اندازه و
+  // رنگ همان قبلی است. استوانه‌های پهن‌تر و سایه‌اندازها دست نمی‌خورند.
+  const crossGeo=new THREE.BufferGeometry(); // perf83
+  crossGeo.setAttribute('position',new THREE.Float32BufferAttribute([
+    -.5,-.5,0, .5,-.5,0, .5,.5,0, -.5,.5,0,
+    0,-.5,-.5, 0,-.5,.5, 0,.5,.5, 0,.5,-.5],3));
+  crossGeo.setAttribute('normal',new THREE.Float32BufferAttribute([
+    0,0,1, 0,0,1, 0,0,1, 0,0,1,
+    1,0,0, 1,0,0, 1,0,0, 1,0,0],3));
+  crossGeo.setAttribute('uv',new THREE.Float32BufferAttribute([
+    0,0, 1,0, 1,1, 0,1, 0,0, 1,0, 1,1, 0,1],2));
+  crossGeo.setIndex([0,1,2,0,2,3,4,5,6,4,6,7]);
+  let crossBars=0; // perf83
   const dsMatCache=new Map(); let flatBoxes=0,bigFlatBoxes=0; // perf73/perf76
   const perfDsMat=(m,mk,dropFlat)=>{ // perf73
     let out=dsMatCache.get(mk);
@@ -1292,7 +1310,7 @@ function optimizeEnv(){
         bigFlat=flat&&fmx>=2.2;
       }
       // perf74: نسخه کم‌سگمنت برای شکل گرد ریز/متوسط (بدون سایه)
-      let low=null;
+      let low=null,cross=false; // perf83
       // perf81: استوانه باریک بلند (تیر چراغ/دکل) به‌خاطر ارتفاعش tier 2
       // حساب می‌شد و از کم‌سگمنت شدن جا می‌ماند، درحالی‌که دیده‌شدن
       // سگمنت فقط به قطر بستگی دارد؛ اندازه‌گیری محلی حدود ۱٫۴ هزار
@@ -1346,6 +1364,9 @@ function optimizeEnv(){
           // سایه‌اندازها دست نمی‌خورند.
           if(fmx<0.25)low=lowGeo('Oct|0|half', // perf80
             ()=>new THREE.OctahedronGeometry(0.5,0));
+          else if(dia<0.16){ // perf83: میله باریک = دو صفحه متقاطع
+            low={key:'canon:Cross',geo:crossGeo}; cross=true; crossBars++;
+          }
           // perf81: قطر ۱٫۰۵ تا ۱٫۶ هم ۸ سگمنت شود (حدود ۲٫۵ هزار
           // نمونه ۱۲ سگمنتی بود؛ روی گوشی تفاوتش دیده نمی‌شود) و در
           // tier 2 فقط قطر زیر ۰٫۶ (استوانه باریک بلند) کم‌سگمنت شود.
@@ -1390,7 +1411,7 @@ function optimizeEnv(){
         :(low?low.key:gk)+'#'+mk+'#'+tier+'#'+cast+'#'+recv+'#'+cell; // perf74
       let g=groups.get(key);
       if(!g){g={geo:flat?flatGeo:(low?low.geo:(cg?cg.geo:m.geometry)), // perf74
-        mat:flat?perfDsMat(m.material,mk,dropFlat)
+        mat:(flat||cross)?perfDsMat(m.material,mk,dropFlat) // perf83
           :perfMat(m.material,mk,dropFlat),tier,
         cast:flat?false:!!cast,recv:flat?!!flatRecv:!!recv, // perf76
         mats:[],cols:[],hasCol:false};groups.set(key,g);}
@@ -1462,7 +1483,7 @@ function optimizeEnv(){
     culledRoots:perfCulledRoots,lambertMats:lambertCache.size,sceneLambert,
     microMeshes,transpMicroMeshes, // perf23
     flatBoxes,bigFlatBoxes, // perf73/perf76
-    lowSeg, // perf74
+    lowSeg,crossBars, // perf74/perf83
     envChildren:envGroup.children.length};
   console.log('perf optimizeEnv',window.__perfStats);
 }
