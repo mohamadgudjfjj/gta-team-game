@@ -133,6 +133,14 @@ renderer.toneMapping=perfWeakDevice?THREE.NoToneMapping:THREE.ACESFilmicToneMapp
 renderer.toneMappingExposure=1.05;
 
 const scene=new THREE.Scene();
+// perf71: خود صحنه هیچ‌وقت جابه‌جا نمی‌شود، ولی matrixAutoUpdate آن
+// روشن بود و Three هر فریم updateMatrix صحنه را صدا می‌زد؛ همین یک
+// پرچم «force» را به همه بچه‌ها سرایت می‌داد و ماتریس جهانی هزاران
+// مش ثابت شهر — که ماتریس محلی‌شان در perf6/perf59 فریز شده بود —
+// هر فریم از نو ضرب می‌شد. حالا صحنه فریز است: ماتریس جهانی فقط
+// برای چیزی که واقعاً حرکت کرده (ماشین، عابر، کابین، ابر) و بچه‌هایش
+// دوباره حساب می‌شود و بقیه شهر دست نمی‌خورد؛ جای و ظاهر همان قبلی.
+scene.matrixAutoUpdate=false; // perf71
 scene.background=new THREE.Color(0x87bfe8);
 scene.fog=new THREE.Fog(0xa8cfe8,170,560);
 const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,0.1,700) // perf9: دورتر از مه+آسمان چیزی نیست؛ دقت عمق بهتر;
