@@ -1134,8 +1134,18 @@ function optimizeEnv(){
        p.thetaLength>=Math.PI*2-1e-6){
       key='Cir|'+p.segments; s=[p.radius,p.radius,1];
       make=()=>new THREE.CircleGeometry(1,p.segments);
+    // perf120: اندازه‌گیری محلی بعد از perf119 نشان داد مخروط‌های ریز
+    // علف (قطر ۰٫۳۴ و ارتفاع ۰٫۴۲ تا ۰٫۵۲؛ حدود ۳۸۱ نمونه دیده‌شده،
+    // هرکدام ۶ سگمنت بسته و ۱۲ مثلث) از ادغام واحد و کم‌سگمنت شدن
+    // جا مانده‌اند چون نسبت شعاع به ارتفاعشان نزدیک ۰٫۵ نیست،
+    // درحالی‌که مقیاس نمونه قطر و ارتفاع را جدا می‌پزد و شکل نهایی
+    // دقیقاً همان قبلی می‌ماند. حالا مخروط با شعاع زیر ۰٫۴۵ (قطر زیر
+    // ۰٫۹، روی گوشی چند پیکسل) با هر نسبتی هم واحد می‌شود و بعد مثل
+    // perf113 روی ۴ سگمنت باز (۴ مثلث) ادغام می‌شود؛ جای، اندازه و
+    // رنگ همان قبلی است. مخروط پهن‌تر با نسبت غیرمعمول دست نمی‌خورد.
     }else if(g.type==='ConeGeometry'&&!p.thetaStart&&
-       p.thetaLength>=Math.PI*2-1e-6&&Math.abs(p.radius/p.height-0.5)<0.05){
+       p.thetaLength>=Math.PI*2-1e-6&&(Math.abs(p.radius/p.height-0.5)<0.05||
+       p.radius<0.45)){ // perf120
       key='Con|'+p.radialSegments+'|'+p.heightSegments+'|'+(p.openEnded?1:0);
       s=[p.radius/0.5,p.height,p.radius/0.5];
       make=()=>new THREE.ConeGeometry(0.5,1,p.radialSegments,
