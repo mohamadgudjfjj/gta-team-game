@@ -1099,8 +1099,18 @@ function optimizeEnv(){
     const p=g.parameters; if(!p)return null;
     if(!g.boundingBox)g.computeBoundingBox();
     const b=g.boundingBox;
-    if(Math.abs(b.min.x+b.max.x)>1e-4||Math.abs(b.min.y+b.max.y)>1e-4||
-       Math.abs(b.min.z+b.max.z)>1e-4)return null; // جابه‌جاشده جدا بماند
+    // perf82: چندضلعی فردضلعی (استوانه/مخروط/دایره ۵ یا ۷ سگمنتی) با
+    // اینکه محورش دقیقاً وسط است، جعبه مرزی‌اش نامتقارن می‌شود و از
+    // ادغام واحد جا می‌ماند (اندازه‌گیری محلی: حدود ۴٫۷ هزار میله نرده
+    // قطر ۰٫۰۵۶ با ۹۵ هزار مثلث). برای همین سه شکل تلرانس متناسب با
+    // اندازه مجاز است؛ هندسه واقعاً جابه‌جاشده (مثل unitBox) همچنان
+    // جدا می‌ماند و شکل نهایی هر نمونه همان قبلی است.
+    const polyTol=(g.type==='CylinderGeometry'||g.type==='ConeGeometry'||
+      g.type==='CircleGeometry')?0.4:0; // perf82
+    if(Math.abs(b.min.x+b.max.x)>Math.max(1e-4,polyTol*(b.max.x-b.min.x))||
+       Math.abs(b.min.y+b.max.y)>Math.max(1e-4,polyTol*(b.max.y-b.min.y))||
+       Math.abs(b.min.z+b.max.z)>Math.max(1e-4,polyTol*(b.max.z-b.min.z)))
+      return null; // جابه‌جاشده جدا بماند
     let key=null,s=null,make=null;
     if(g.type==='SphereGeometry'&&!p.phiStart&&!p.thetaStart&&
        p.phiLength>=Math.PI*2-1e-6&&p.thetaLength>=Math.PI-1e-6){
@@ -1339,8 +1349,10 @@ function optimizeEnv(){
           // perf81: قطر ۱٫۰۵ تا ۱٫۶ هم ۸ سگمنت شود (حدود ۲٫۵ هزار
           // نمونه ۱۲ سگمنتی بود؛ روی گوشی تفاوتش دیده نمی‌شود) و در
           // tier 2 فقط قطر زیر ۰٫۶ (استوانه باریک بلند) کم‌سگمنت شود.
-          const seg=tier===2?(dia<0.16?5:(dia<0.6?6:0))
-            :(dia<0.16?5:(dia<0.6?6:(dia<1.6?8:0))); // perf75/perf81
+          // perf82: قطر زیر ۰٫۱۶ روی گوشی چند پیکسل است؛ ۳ سگمنت
+          // (۱۲ مثلث) به‌جای ۵ سگمنت (۲۰ مثلث) دیده نمی‌شود.
+          const seg=tier===2?(dia<0.16?3:(dia<0.6?6:0))
+            :(dia<0.16?3:(dia<0.6?6:(dia<1.6?8:0))); // perf75/perf81/perf82
           if(!low&&seg&&orad>seg){
             const open=parts[3]==='1',ratio=parts[0]==='canon:CylT'?+parts[4]:1;
             low=lowGeo(parts[0].slice(6)+'|'+seg+'|1|'+(open?1:0)+
