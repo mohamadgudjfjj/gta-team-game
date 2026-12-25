@@ -14030,6 +14030,7 @@ let shadowCX=NaN,shadowCZ=NaN; // perf24: مرکز نقشه سایه شبکه‌
 let seaT=0,fountainT=0,fountainDt=0; // perf19: آپلود هندسه آب/فواره هر فریم نشود
 let hookT=0,hookDt=0; // perf58: هوک‌های فایل زنده روی گوشی حداکثر ۳۰ بار/ثانیه
 let perfWomen=null; // perf69: گروه شخصیت متحرک فایل زنده، برای حذف از دور
+let lastRenderT=0; // perf70: آخرین رندر واقعی، برای سقف فریم گوشی ۱۲۰ هرتزی
 if(perfLevel>0)renderer.setPixelRatio(perfLevels[perfLevel]);
 let lastSpeedTxt='',lastStarsTxt='';
 const STAR_TXT=['☆☆☆','★☆☆','★★☆','★★★']; // perf51: رشته ستاره هر فریم ساخته نشود
@@ -14140,6 +14141,17 @@ const camPos=new THREE.Vector3(px(car.x)-16,11,pz(car.y)+4);
 const camTarget=new THREE.Vector3(); // perf15: بردار هدف دوربین هر فریم ساخته نشود (GC روی گوشی)
 function frame(now){
   requestAnimationFrame(frame);
+  // perf70: گوشی ۱۲۰ هرتزی هر ثانیه ۱۲۰ بار کل شهر را می‌کشد؛ روی این
+  // صحنه سنگین یعنی دو برابر کار GPU/CPU، گرمای بیشتر و بعد از چند دقیقه
+  // افت فرکانس و همان لگی که محمد گفت، درحالی‌که چشم در رانندگی تفاوت
+  // ۶۰ و ۱۲۰ را تقریباً نمی‌بیند. روی گوشی ضعیف اگر از رندر قبلی کمتر از
+  // ۹٫۵ میلی‌ثانیه گذشته این تیک رد شود (۱۲۰ هرتز: ۸٫۳ رد و ۱۶٫۷ رندر =
+  // ۶۰ فریم؛ ۱۴۴ هرتز: ۷۲ فریم)؛ گوشی ۹۰ هرتزی (۱۱٫۱) و ۶۰ هرتزی (۱۶٫۷)
+  // و دسکتاپ دست نمی‌خورند. dt از last حساب می‌شود و last در تیک ردشده
+  // جلو نمی‌رود، پس فیزیک و سرعت دقیقاً همان قبلی می‌ماند و سنجش FPS
+  // تطبیقی هم فریم واقعی رندرشده را می‌شمارد.
+  if(perfWeakDevice&&now-lastRenderT<9.5)return; // perf70
+  lastRenderT=now; // perf70
   const dt=Math.min((now-last)/1000,0.05);last=now;
   perfAdapt(dt);
   const t=now/1000;
