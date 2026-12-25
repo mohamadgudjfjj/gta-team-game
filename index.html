@@ -1380,8 +1380,20 @@ function optimizeEnv(){
               g2.scale(1+ratio,1+ratio,ratio);return g2;});
           else if(outer<0.9&&otri>36)low=lowGeo('Tor|3|6|'+ratio,
             ()=>new THREE.TorusGeometry(1,ratio,3,6));
+          // perf86: اندازه‌گیری محلی بعد از perf85 نشان داد دو دسته
+          // حلقه دقیقاً روی مرز آستانه‌ها جا مانده‌اند: حلقه قطر
+          // بیرونی حدود ۱٫۱ با ۶۴ مثلث (شرط >64 ردش می‌کرد؛ حدود
+          // ۲۵۰ نمونه دیده‌شده) و حلقه نازک قطر حدود ۲ با ۷۲ مثلث
+          // (شرط >72 ردش می‌کرد؛ حدود ۲۳۰ نمونه). حالا اولی روی
+          // ۳×۶ (۳۶ مثلث) و دومی روی ۳×۸ (۴۸ مثلث) ادغام می‌شود؛
+          // جای، اندازه، رنگ و نسبت لوله همان قبلی است و روی گوشی
+          // تفاوتشان دیده نمی‌شود. حلقه بزرگ‌تر دست نمی‌خورد.
+          else if(outer<1.2&&otri>36)low=lowGeo('Tor|3|6|'+ratio, // perf86
+            ()=>new THREE.TorusGeometry(1,ratio,3,6));
           else if(outer<1.8&&otri>64)low=lowGeo('Tor|4|8|'+ratio,
             ()=>new THREE.TorusGeometry(1,ratio,4,8));
+          else if(outer<2.2&&ratio<0.08&&otri>48)low= // perf86
+            lowGeo('Tor|3|8|'+ratio,()=>new THREE.TorusGeometry(1,ratio,3,8));
           else if(outer<4.5&&ratio<0.08&&otri>72)low=lowGeo('Tor|3|12|'+ratio,
             ()=>new THREE.TorusGeometry(1,ratio,3,12));
         }else if(parts[0]==='canon:Cyl'||parts[0]==='canon:CylT'){
