@@ -1105,8 +1105,13 @@ function optimizeEnv(){
     // قطر ۰٫۰۵۶ با ۹۵ هزار مثلث). برای همین سه شکل تلرانس متناسب با
     // اندازه مجاز است؛ هندسه واقعاً جابه‌جاشده (مثل unitBox) همچنان
     // جدا می‌ماند و شکل نهایی هر نمونه همان قبلی است.
+    // perf84: کره فردسگمنت (۷ سگمنت) هم مثل استوانه فردضلعی جعبه
+    // مرزی نامتقارن دارد و از ادغام واحد و کم‌سگمنت شدن جا می‌ماند
+    // (اندازه‌گیری محلی: حدود ۱٫۷ هزار کره قطر نهایی زیر ۰٫۵ با ۵۶
+    // مثلث = حدود ۹۳ هزار مثلث دیده‌شده)؛ مرکزش دقیقاً وسط است و
+    // پختن مقیاس در ماتریس نمونه شکل نهایی را عوض نمی‌کند.
     const polyTol=(g.type==='CylinderGeometry'||g.type==='ConeGeometry'||
-      g.type==='CircleGeometry')?0.4:0; // perf82
+      g.type==='CircleGeometry'||g.type==='SphereGeometry')?0.4:0; // perf82/perf84
     if(Math.abs(b.min.x+b.max.x)>Math.max(1e-4,polyTol*(b.max.x-b.min.x))||
        Math.abs(b.min.y+b.max.y)>Math.max(1e-4,polyTol*(b.max.y-b.min.y))||
        Math.abs(b.min.z+b.max.z)>Math.max(1e-4,polyTol*(b.max.z-b.min.z)))
@@ -1274,7 +1279,7 @@ function optimizeEnv(){
             sz=Math.hypot(arr[o+8],arr[o+9],arr[o+10]);
       const mx=Math.max(sx,sy,sz);
       const tier=mx<0.9?0:mx<2.2?1:2; // ریز / متوسط / سازه
-      const cast=(m.castShadow&&tier===2&&sy>0.7&&sx>0.5)?1:0;
+      let cast=(m.castShadow&&tier===2&&sy>0.7&&sx>0.5)?1:0; // perf84
       const recv=(m.receiveShadow&&tier===2)?1:0;
       const cell=Math.floor((x+130)/CELL)+':'+Math.floor((z+130)/CELL);
       // perf73: بعدهای نهایی باکس (مقیاس نمونه × اندازه هندسه)
@@ -1317,7 +1322,24 @@ function optimizeEnv(){
       // نمونه tier 2 با قطر زیر ۰٫۶ نشان داد. حالا فقط استوانه‌ها در
       // tier 2 هم وارد می‌شوند و آنجا فقط قطر زیر ۰٫۶ کم‌سگمنت می‌شود؛
       // بقیه شکل‌ها و سایه‌اندازها مثل قبل دست نمی‌خورند.
-      if(cg&&!flat&&!cast&&(tier<2||cg.key.startsWith('canon:Cyl'))){
+      // perf84: اندازه‌گیری محلی بعد از perf83 نشان داد سنگین‌ترین بخش
+      // باقی‌مانده کره‌های خیلی ریز است (قطر نهایی زیر ۰٫۵، حدود ۱٫۷ هزار
+      // نمونه دیده‌شده، هرکدام ۵۶ مثلث = حدود ۹۳ هزار مثلث) چون tier از
+      // مقیاس نمونه حساب می‌شود و هندسه شعاع کوچک با مقیاس بزرگ «سازه»
+      // (tier 2) شمرده می‌شد و از کم‌سگمنت شدن جا می‌ماند، مثل استوانه
+      // باریک بلند در perf81. حالا کره و چندوجهی هم در tier 2 وارد
+      // می‌شوند ولی آستانه‌های داخل فقط بر اساس قطر نهایی‌اند، پس کره
+      // بزرگ دست نمی‌خورد و ریزها روی هشت‌وجهی ۸ مثلثی می‌روند؛ سایه
+      // زیرپیکسلی قطر زیر ۰٫۹ هم خاموش می‌شود (مثل perf61). جای، اندازه
+      // و رنگ همان قبلی است و جزئیات تازه‌ای اضافه نشده.
+      if(cast&&cg&&(cg.key.startsWith('canon:Sph')||
+          cg.key.startsWith('canon:IcosahedronGeometry')||
+          cg.key.startsWith('canon:DodecahedronGeometry'))&&
+          2*Math.max(sx*cg.s[0],sy*cg.s[1],sz*cg.s[2])<0.9)cast=0; // perf84
+      if(cg&&!flat&&!cast&&(tier<2||cg.key.startsWith('canon:Cyl')||
+          cg.key.startsWith('canon:Sph')|| // perf84
+          cg.key.startsWith('canon:IcosahedronGeometry')||
+          cg.key.startsWith('canon:DodecahedronGeometry'))){
         const fd2=[sx*cg.s[0],sy*cg.s[1],sz*cg.s[2]];
         const fmx=Math.max(fd2[0],fd2[1],fd2[2]);
         const parts=cg.key.split('|');
