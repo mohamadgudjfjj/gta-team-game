@@ -1283,7 +1283,13 @@ function optimizeEnv(){
       }
       // perf74: نسخه کم‌سگمنت برای شکل گرد ریز/متوسط (بدون سایه)
       let low=null;
-      if(cg&&tier<2&&!flat&&!cast){
+      // perf81: استوانه باریک بلند (تیر چراغ/دکل) به‌خاطر ارتفاعش tier 2
+      // حساب می‌شد و از کم‌سگمنت شدن جا می‌ماند، درحالی‌که دیده‌شدن
+      // سگمنت فقط به قطر بستگی دارد؛ اندازه‌گیری محلی حدود ۱٫۴ هزار
+      // نمونه tier 2 با قطر زیر ۰٫۶ نشان داد. حالا فقط استوانه‌ها در
+      // tier 2 هم وارد می‌شوند و آنجا فقط قطر زیر ۰٫۶ کم‌سگمنت می‌شود؛
+      // بقیه شکل‌ها و سایه‌اندازها مثل قبل دست نمی‌خورند.
+      if(cg&&!flat&&!cast&&(tier<2||cg.key.startsWith('canon:Cyl'))){
         const fd2=[sx*cg.s[0],sy*cg.s[1],sz*cg.s[2]];
         const fmx=Math.max(fd2[0],fd2[1],fd2[2]);
         const parts=cg.key.split('|');
@@ -1330,7 +1336,11 @@ function optimizeEnv(){
           // سایه‌اندازها دست نمی‌خورند.
           if(fmx<0.25)low=lowGeo('Oct|0|half', // perf80
             ()=>new THREE.OctahedronGeometry(0.5,0));
-          const seg=dia<0.16?5:(dia<0.6?6:(dia<1.05?8:0)); // perf75: گونه ۷ حذف شد تا گروه ادغام تازه کمتر شود
+          // perf81: قطر ۱٫۰۵ تا ۱٫۶ هم ۸ سگمنت شود (حدود ۲٫۵ هزار
+          // نمونه ۱۲ سگمنتی بود؛ روی گوشی تفاوتش دیده نمی‌شود) و در
+          // tier 2 فقط قطر زیر ۰٫۶ (استوانه باریک بلند) کم‌سگمنت شود.
+          const seg=tier===2?(dia<0.16?5:(dia<0.6?6:0))
+            :(dia<0.16?5:(dia<0.6?6:(dia<1.6?8:0))); // perf75/perf81
           if(!low&&seg&&orad>seg){
             const open=parts[3]==='1',ratio=parts[0]==='canon:CylT'?+parts[4]:1;
             low=lowGeo(parts[0].slice(6)+'|'+seg+'|1|'+(open?1:0)+
