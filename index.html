@@ -1207,7 +1207,7 @@ function optimizeEnv(){
   // ضخامت ناچیزشان از کنار هم دیده نمی‌شد. فقط ریز/متوسط (بدون سایه)،
   // سازه‌ها دست نمی‌خورند.
   const flatGeo=new THREE.PlaneGeometry(1,1); // perf73
-  const dsMatCache=new Map(); let flatBoxes=0; // perf73
+  const dsMatCache=new Map(); let flatBoxes=0,bigFlatBoxes=0; // perf73/perf76
   const perfDsMat=(m,mk,dropFlat)=>{ // perf73
     let out=dsMatCache.get(mk);
     if(!out){out=perfMat(m,mk,dropFlat).clone();
@@ -1250,11 +1250,22 @@ function optimizeEnv(){
       const recv=(m.receiveShadow&&tier===2)?1:0;
       const cell=Math.floor((x+130)/CELL)+':'+Math.floor((z+130)/CELL);
       // perf73: بعدهای نهایی باکس (مقیاس نمونه × اندازه هندسه)
-      let flat=false,fd=null;
-      if(cg&&cg.key==='canon:Box'&&tier<2){
+      // perf76: اندازه‌گیری محلی بعد از perf75 نشان داد سنگین‌ترین
+      // بخش باقی‌مانده صفحه‌های تخت بزرگ است (بام، پیاده‌رو، دال
+      // زمین؛ حدود ۱۹ هزار نمونه کشیده‌شده با ضخامت زیر ۰٫۵ و عرض
+      // بالای ۲٫۲، هرکدام مکعب ۱۲ مثلثی) چون perf73 فقط ریز/متوسط
+      // را صفحه می‌کرد. حالا باکس خیلی تخت (ضخامت زیر ۱۲٪ بزرگ‌ترین
+      // بعد و زیر ۰٫۶) در هر اندازه‌ای صفحه ۲ مثلثی می‌شود؛ صفحه
+      // افقی روی سطح بالای دال می‌نشیند تا جای سطح دیده‌شده همان
+      // قبلی بماند و سایه‌پذیری دال‌های بزرگ حفظ می‌شود. فقط لبه
+      // باریک و زیر دال حذف می‌شود که از بالا/کنار دیده نمی‌شد.
+      let flat=false,fd=null,bigFlat=false;
+      if(cg&&cg.key==='canon:Box'){
         fd=[sx*cg.s[0],sy*cg.s[1],sz*cg.s[2]];
-        const fmx=Math.max(fd[0],fd[1],fd[2]);
-        flat=fmx<2.2&&Math.min(fd[0],fd[1],fd[2])<0.18*fmx;
+        const fmx=Math.max(fd[0],fd[1],fd[2]),
+              fmn=Math.min(fd[0],fd[1],fd[2]);
+        flat=(tier<2&&fmx<2.2&&fmn<0.18*fmx)||(fmn<0.12*fmx&&fmn<0.6);
+        bigFlat=flat&&fmx>=2.2;
       }
       // perf74: نسخه کم‌سگمنت برای شکل گرد ریز/متوسط (بدون سایه)
       let low=null;
@@ -1315,13 +1326,14 @@ function optimizeEnv(){
         }
         if(low)lowSeg++;
       }
-      const key=flat?'canon:Pln|1|1#'+mk+'|ds#'+tier+'#0#0#'+cell // perf73
+      const flatRecv=(bigFlat&&m.receiveShadow)?1:0; // perf76
+      const key=flat?'canon:Pln|1|1#'+mk+'|ds#'+tier+'#0#'+flatRecv+'#'+cell // perf73/perf76
         :(low?low.key:gk)+'#'+mk+'#'+tier+'#'+cast+'#'+recv+'#'+cell; // perf74
       let g=groups.get(key);
       if(!g){g={geo:flat?flatGeo:(low?low.geo:(cg?cg.geo:m.geometry)), // perf74
         mat:flat?perfDsMat(m.material,mk,dropFlat)
           :perfMat(m.material,mk,dropFlat),tier,
-        cast:flat?false:!!cast,recv:flat?false:!!recv,
+        cast:flat?false:!!cast,recv:flat?!!flatRecv:!!recv, // perf76
         mats:[],cols:[],hasCol:false};groups.set(key,g);}
       const mtx=arr.slice(o,o+16);
       if(cg){ // perf39: اندازه هندسه در ستون‌های ماتریس نمونه پخته شود
@@ -1330,18 +1342,24 @@ function optimizeEnv(){
         mtx[8]*=cg.s[2];mtx[9]*=cg.s[2];mtx[10]*=cg.s[2];
       }
       if(flat){ // perf73: دو محور بزرگ صفحه شوند، محور نازک نرمال صفحه
-        flatBoxes++;
+        flatBoxes++; if(bigFlat)bigFlatBoxes++; // perf76
         const ni=fd[0]<=fd[1]&&fd[0]<=fd[2]?0:(fd[1]<=fd[2]?1:2);
         const xi=(ni+1)%3, yi=(ni+2)%3;
         const colA=[mtx[xi*4],mtx[xi*4+1],mtx[xi*4+2]];
         const colB=[mtx[yi*4],mtx[yi*4+1],mtx[yi*4+2]];
         const nd=Math.max(fd[ni],1e-6);
         const colN=[mtx[ni*4]/nd,mtx[ni*4+1]/nd,mtx[ni*4+2]/nd];
+        // perf76: دال افقی بزرگ روی سطح بالایش بنشیند، نه وسط ضخامت
+        let px2=mtx[12],py2=mtx[13],pz2=mtx[14];
+        if(bigFlat&&Math.abs(colN[1])>0.9){
+          const sgn=colN[1]>0?1:-1,half=fd[ni]/2;
+          px2+=sgn*colN[0]*half; py2+=sgn*colN[1]*half; pz2+=sgn*colN[2]*half;
+        }
         g.mats.push(new Float32Array([
           colA[0],colA[1],colA[2],0,
           colB[0],colB[1],colB[2],0,
           colN[0],colN[1],colN[2],0,
-          mtx[12],mtx[13],mtx[14],1]));
+          px2,py2,pz2,1])); // perf76
       }else g.mats.push(mtx);
       if(bc){g.hasCol=true; // perf33: رنگ نهایی همان قبلی، بدون متریال جدا برای هر رنگ
         g.cols.push((col?col[i*3]:1)*bc.r,(col?col[i*3+1]:1)*bc.g,
@@ -1384,7 +1402,7 @@ function optimizeEnv(){
     cloudMeshesBefore,cloudMeshesAfter,sceneStaticCulled,
     culledRoots:perfCulledRoots,lambertMats:lambertCache.size,sceneLambert,
     microMeshes,transpMicroMeshes, // perf23
-    flatBoxes, // perf73
+    flatBoxes,bigFlatBoxes, // perf73/perf76
     lowSeg, // perf74
     envChildren:envGroup.children.length};
   console.log('perf optimizeEnv',window.__perfStats);
