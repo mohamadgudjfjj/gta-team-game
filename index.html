@@ -1389,6 +1389,15 @@ function optimizeEnv(){
           if(outer<0.5&&otri>8)low=lowGeo('TorOct|'+ratio, // perf85
             ()=>{const g2=new THREE.OctahedronGeometry(1,0);
               g2.scale(1+ratio,1+ratio,ratio);return g2;});
+          // perf93: اندازه‌گیری محلی بعد از perf92 نشان داد حلقه‌های
+          // کوچک قطر بیرونی ۰٫۵ تا ۱ هنوز هرکدام ۳×۶ و ۳۶ مثلث دارند
+          // (حدود ۷۴۰ نمونه دیده‌شده، سنگین‌ترین دسته‌های باقی‌مانده)؛
+          // روی گوشی این قطر چند پیکسل است و چهارگوش شدن مسیر حلقه
+          // دیده نمی‌شود، ولی سوراخ وسطش می‌ماند. حالا همین‌ها روی
+          // ۳×۴ (۲۴ مثلث) ادغام می‌شوند؛ جای، اندازه، رنگ و نسبت لوله
+          // همان قبلی است. حلقه بزرگ‌تر دست نمی‌خورد.
+          else if(outer<1.0&&otri>24)low=lowGeo('Tor|3|4|'+ratio, // perf93
+            ()=>new THREE.TorusGeometry(1,ratio,3,4));
           else if(outer<0.9&&otri>36)low=lowGeo('Tor|3|6|'+ratio,
             ()=>new THREE.TorusGeometry(1,ratio,3,6));
           // perf86: اندازه‌گیری محلی بعد از perf85 نشان داد دو دسته
