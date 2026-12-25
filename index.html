@@ -1421,8 +1421,13 @@ function optimizeEnv(){
             ()=>new THREE.TorusGeometry(1,ratio,3,6));
           else if(outer<1.8&&otri>64)low=lowGeo('Tor|4|8|'+ratio,
             ()=>new THREE.TorusGeometry(1,ratio,4,8));
-          else if(outer<2.2&&ratio<0.08&&otri>48)low= // perf86
-            lowGeo('Tor|3|8|'+ratio,()=>new THREE.TorusGeometry(1,ratio,3,8));
+          // perf104: حلقه‌های نازک قطر بیرونی ۱٫۸ تا ۲٫۲ (حدود ۲۲۸
+          // نمونه دیده‌شده) هنوز ۳×۸ و ۴۸ مثلثی بودند؛ حالا روی ۳×۶
+          // (۳۶ مثلث) ادغام می‌شوند؛ جای، اندازه، رنگ و نسبت لوله
+          // همان قبلی است و شش‌گوش شدن مسیر حلقه نازک روی گوشی
+          // دیده نمی‌شود. حلقه بزرگ‌تر دست نمی‌خورد.
+          else if(outer<2.2&&ratio<0.08&&otri>36)low= // perf104
+            lowGeo('Tor|3|6|'+ratio,()=>new THREE.TorusGeometry(1,ratio,3,6));
           else if(outer<4.5&&ratio<0.08&&otri>72)low=lowGeo('Tor|3|12|'+ratio,
             ()=>new THREE.TorusGeometry(1,ratio,3,12));
         }else if(parts[0]==='canon:Cyl'||parts[0]==='canon:CylT'){
