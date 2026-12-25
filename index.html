@@ -1352,7 +1352,11 @@ function optimizeEnv(){
           cg.key.startsWith('canon:IcosahedronGeometry')||
           cg.key.startsWith('canon:DodecahedronGeometry'))&&
           2*Math.max(sx*cg.s[0],sy*cg.s[1],sz*cg.s[2])<0.9)cast=0; // perf84
-      if(cg&&!flat&&!cast&&(tier<2||cg.key.startsWith('canon:Cyl')||
+      // perf103: تاج سایه‌انداز بیست‌وجهی detail1 هم وارد کم‌سگمنت
+      // شود (سایه‌اش می‌ماند، فقط هندسه‌اش detail0 می‌شود).
+      if(cg&&!flat&&(!cast||(cg.key==='canon:IcosahedronGeometry|1'&&
+          2*Math.max(sx*cg.s[0],sy*cg.s[1],sz*cg.s[2])<5.5))&&
+          (tier<2||cg.key.startsWith('canon:Cyl')||
           cg.key.startsWith('canon:Cap')|| // perf85
           cg.key.startsWith('canon:Sph')|| // perf84
           cg.key.startsWith('canon:IcosahedronGeometry')||
@@ -1518,7 +1522,7 @@ function optimizeEnv(){
           low=lowGeo('Oct|0', // perf77
             ()=>new THREE.OctahedronGeometry(1,0));
         }else if(parts[0]==='canon:IcosahedronGeometry'&&parts[1]==='1'&&
-                 2*fmx<4.4){
+                 2*fmx<5.5){
           // perf102: اندازه‌گیری محلی بعد از perf101 نشان داد سنگین‌ترین
           // دسته‌های بی‌سایه باقی‌مانده تاج‌های بیست‌وجهی detail1
           // (۸۰ مثلث) با قطر نهایی ۳٫۲ تا ۴٫۴ است (حدود ۱۶۶ نمونه
@@ -1527,7 +1531,15 @@ function optimizeEnv(){
           // همان سیلوئت و جعبه مرزی) روی گوشی تفاوتشان دیده نمی‌شود.
           // حالا آستانه تا ۴٫۴ بالا می‌رود؛ جای، اندازه و رنگ همان
           // قبلی است. تاج بزرگ‌تر و سایه‌اندازها دست نمی‌خورند.
-          low=lowGeo('IcosahedronGeometry|0', // perf102
+          // perf103: اندازه‌گیری محلی بعد از perf102 نشان داد سنگین‌ترین
+          // دسته باقی‌مانده تاج‌های سایه‌انداز detail1 با قطر نهایی
+          // ۴٫۴ تا ۵٫۵ است (حدود ۱۹۵ نمونه دیده‌شده، ۸۰ مثلث هرکدام،
+          // و در گذر سایه هم دوباره کشیده می‌شوند) که چون سایه‌انداز
+          // بودند از کم‌سگمنت شدن جا مانده بودند. حالا همین تاج‌ها با
+          // حفظ سایه روی detail0 (۲۰ مثلث، همان سیلوئت و جعبه مرزی)
+          // ادغام می‌شوند؛ جای، اندازه، رنگ و سایه همان قبلی است.
+          // تاج بزرگ‌تر از ۵٫۵ دست نمی‌خورد.
+          low=lowGeo('IcosahedronGeometry|0', // perf102/perf103
             ()=>new THREE.IcosahedronGeometry(1,0));
         }else if(parts[0]==='canon:DodecahedronGeometry'&&parts[1]==='0'&&
                  2*fmx<1.1){
