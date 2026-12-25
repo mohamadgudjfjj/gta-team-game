@@ -1518,8 +1518,16 @@ function optimizeEnv(){
           low=lowGeo('Oct|0', // perf77
             ()=>new THREE.OctahedronGeometry(1,0));
         }else if(parts[0]==='canon:IcosahedronGeometry'&&parts[1]==='1'&&
-                 2*fmx<2.4){
-          low=lowGeo('IcosahedronGeometry|0',
+                 2*fmx<3.2){
+          // perf101: اندازه‌گیری محلی بعد از perf100 نشان داد سنگین‌ترین
+          // دسته باقی‌مانده تاج‌های بیست‌وجهی detail1 (۸۰ مثلث) با قطر
+          // نهایی ۲٫۴ تا حدود ۳٫۲ است (حدود ۱۳۲ نمونه دیده‌شده بدون
+          // سایه) که از آستانه قبلی جا مانده بودند؛ روی گوشی این تاج‌ها
+          // چند ده پیکسل‌اند و وجه‌های درشت‌تر detail0 (۲۰ مثلث، همان
+          // سیلوئت و جعبه مرزی) تفاوتشان دیده نمی‌شود. حالا آستانه تا
+          // ۳٫۲ بالا می‌رود؛ جای، اندازه و رنگ همان قبلی است. تاج
+          // بزرگ‌تر و سایه‌اندازها دست نمی‌خورند.
+          low=lowGeo('IcosahedronGeometry|0', // perf101
             ()=>new THREE.IcosahedronGeometry(1,0));
         }else if(parts[0]==='canon:DodecahedronGeometry'&&parts[1]==='0'&&
                  2*fmx<1.1){
