@@ -9425,13 +9425,19 @@ function buildEnvDetail99(){
     g.position.set(px(bx),1.05,pz(by));
     g.rotation.z=Math.PI/2; g.rotation.y=ry;
     [-0.52,0,0.52].forEach(off=>{
-      const band=new THREE.Mesh(new THREE.TorusGeometry(1.06,0.035,6,24),twine);
+      // perf136: اندازه‌گیری محلی نشان داد بند و حلقه‌های سر همین
+      // ۸ بسته علوفه سنگین‌ترین دسته‌های دیده‌شده‌اند (بند ۶×۲۴ =
+      // ۲۸۸ مثلث و سایه‌انداز، حلقه ۶×۲۰ = ۲۴۰ مثلث)؛ لوله‌شان
+      // فقط ۰٫۰۳۵ تا ۰٫۰۴۵ ضخامت دارد و روی گوشی ۴×۱۲ (۹۶ مثلث)
+      // با همان شعاع و ضخامت تفاوتش دیده نمی‌شود. جای، اندازه،
+      // رنگ و سایه همان قبلی است؛ چیز تازه‌ای اضافه نشده.
+      const band=new THREE.Mesh(new THREE.TorusGeometry(1.06,0.035,4,12),twine); // perf136
       band.rotation.x=Math.PI/2; band.position.y=off;
       band.castShadow=true; g.add(band);
     });
     [-0.76,0.76].forEach(off=>{
       [0.68,0.4].forEach(r=>{
-        const ring=new THREE.Mesh(new THREE.TorusGeometry(r,0.045,6,20),strawDark);
+        const ring=new THREE.Mesh(new THREE.TorusGeometry(r,0.045,4,12),strawDark); // perf136
         ring.rotation.x=Math.PI/2; ring.position.y=off; g.add(ring);
       });
       const hub=new THREE.Mesh(new THREE.CylinderGeometry(0.14,0.14,0.05,10),twine);
