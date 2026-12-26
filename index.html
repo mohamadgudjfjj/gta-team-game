@@ -9491,13 +9491,20 @@ function buildEnvDetail99(){
       // دارد و روی گوشی ۴×۱۰ (۸۰ مثلث) با همان شعاع و ضخامت
       // تفاوتش دیده نمی‌شود. جای، اندازه، رنگ و سایه همان قبلی
       // است؛ چیز تازه‌ای اضافه نشده.
-      const band=new THREE.Mesh(new THREE.TorusGeometry(1.06,0.035,4,10),twine); // perf136/perf140
+      // perf145: اندازه‌گیری محلی بعد از perf144 نشان داد همین بند و
+      // حلقه‌های سر بسته (۵۶ نمونه دیده‌شده، ۴×۱۰ و ۸۰ مثلث هرکدام،
+      // بندها سایه‌انداز هم هستند) هنوز از سنگین‌ترین دسته‌های
+      // مستقیم باقی‌مانده‌اند؛ لوله‌شان فقط ۰٫۰۳۵ تا ۰٫۰۴۵ ضخامت
+      // دارد و روی گوشی ۴×۸ (۶۴ مثلث) با همان شعاع و ضخامت
+      // تفاوتش دیده نمی‌شود. جای، اندازه، رنگ و سایه همان قبلی
+      // است؛ چیز تازه‌ای اضافه نشده.
+      const band=new THREE.Mesh(new THREE.TorusGeometry(1.06,0.035,4,8),twine); // perf136/perf140/perf145
       band.rotation.x=Math.PI/2; band.position.y=off;
       band.castShadow=true; g.add(band);
     });
     [-0.76,0.76].forEach(off=>{
       [0.68,0.4].forEach(r=>{
-        const ring=new THREE.Mesh(new THREE.TorusGeometry(r,0.045,4,10),strawDark); // perf136/perf140
+        const ring=new THREE.Mesh(new THREE.TorusGeometry(r,0.045,4,8),strawDark); // perf136/perf140/perf145
         ring.rotation.x=Math.PI/2; ring.position.y=off; g.add(ring);
       });
       const hub=new THREE.Mesh(new THREE.CylinderGeometry(0.14,0.14,0.05,10),twine);
