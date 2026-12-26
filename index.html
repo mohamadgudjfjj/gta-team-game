@@ -13977,7 +13977,13 @@ function buildCableCar(){
       g.add(box(0.55,st.h,0.55,steel,x,st.h/2,z));});
     const roof=new THREE.Mesh(new THREE.ConeGeometry(7.6,2.6,4),red);
     roof.position.y=st.h+2.6;roof.rotation.y=Math.PI/4;roof.castShadow=true;g.add(roof);
-    const wheel=new THREE.Mesh(new THREE.TorusGeometry(2.5,0.28,8,24),steel);
+    // perf150: اندازه‌گیری محلی بعد از perf149 نشان داد چرخ بزرگ دو
+    // ایستگاه تله‌کابین (قطر ۵٫۵۶، سایه‌انداز) هرکدام حلقه ۸×۲۴ و
+    // ۳۸۴ مثلث‌اند و در گذر سایه هم دوباره کشیده می‌شوند. حالا
+    // حلقه ۶×۱۸ (۲۱۶ مثلث) با همان شعاع، ضخامت لوله، جای و رنگ
+    // است؛ روی گوشی گردی‌اش همان دیده می‌شود و جزئیات تازه‌ای
+    // اضافه نشده.
+    const wheel=new THREE.Mesh(new THREE.TorusGeometry(2.5,0.28,6,18),steel); // perf150
     wheel.rotation.x=Math.PI/2;wheel.position.y=st.h;wheel.castShadow=true;g.add(wheel);
     const sign=box(6.4,1.1,0.3,new THREE.MeshBasicMaterial({color:0xffd23f}),0,st.h+0.9,i?5.2:-5.2);
     g.add(sign);
