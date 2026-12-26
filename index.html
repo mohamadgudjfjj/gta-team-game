@@ -1450,6 +1450,7 @@ function optimizeEnv(){
           cg.key.startsWith('canon:Cap')|| // perf85
           cg.key.startsWith('canon:Sph')|| // perf84
           cg.key.startsWith('canon:IcosahedronGeometry')||
+          cg.key.startsWith('canon:Cir')|| // perf177
           cg.key.startsWith('canon:DodecahedronGeometry'))){
         const fd2=[sx*cg.s[0],sy*cg.s[1],sz*cg.s[2]];
         const fmx=Math.max(fd2[0],fd2[1],fd2[2]);
@@ -2040,6 +2041,20 @@ function optimizeEnv(){
             low=lowGeo('Con|'+segEff+'|1|1',
               ()=>new THREE.ConeGeometry(0.5,1,segEff,1,true));
           }
+        }else if(parts[0]==='canon:Cir'&&+parts[1]>6&&
+                 2*Math.max(fd2[0],fd2[1])<5.5){ // perf177
+          // perf177: اندازه‌گیری محلی بعد از perf176 نشان داد دایره‌های
+          // تخت محیطی (چاله آب و هاله چراغ perf169/perf171، سایه نرم و
+          // شن perf172؛ حدود ۳۶۷ نمونه دیده‌شده فقط در دسته ۱۰ مثلثی و
+          // قطر نهایی تا ۵٫۵) هنوز ۷ تا ۱۶ مثلث دارند چون برای دایره
+          // شاخه کم‌سگمنت نبود؛ این‌ها لکه تخت روی زمین‌اند و شش‌ضلعی
+          // شدن لبه‌شان روی گوشی دیده نمی‌شود، مثل دیسک‌های تخت زمین
+          // قطر زیر ۵٫۵ در perf168. حالا همین‌ها روی دایره ۶ مثلثی با
+          // همان شعاع واحد ادغام می‌شوند؛ جای، اندازه، رنگ و شفافیت
+          // همان قبلی است. دایره پهن‌تر و سایه‌اندازها دست نمی‌خورند و
+          // جزئیات تازه‌ای اضافه نشده.
+          low=lowGeo('Cir|6', // perf177
+            ()=>new THREE.CircleGeometry(1,6));
         }
         // perf94: اندازه‌گیری محلی بعد از perf93 نشان داد هزاران نقطه
         // خیلی ریز (چراغ و جزئیات زیر ۰٫۱۸ واحد؛ چند دسته بالای ۵۰۰
