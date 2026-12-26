@@ -9543,7 +9543,13 @@ function buildEnvDetail99(){
         const ring=new THREE.Mesh(new THREE.TorusGeometry(r,0.045,4,6),strawDark); // perf136/perf140/perf145/perf152
         ring.rotation.x=Math.PI/2; ring.position.y=off; g.add(ring);
       });
-      const hub=new THREE.Mesh(new THREE.CylinderGeometry(0.14,0.14,0.05,10),twine);
+      // perf154: اندازه‌گیری محلی بعد از perf153 نشان داد توپی وسط
+      // سر بسته‌ها (۱۶ نمونه مرئی، قطر ۰٫۲۸ و ضخامت ۰٫۰۵) هرکدام
+      // ۴۰ مثلث دارند؛ سگمنت دورشان ۱۰ به ۶ می‌رسد (۲۴ مثلث).
+      // شعاع، ضخامت، جای و رنگ دقیقاً همان قبلی است و روی صفحه
+      // گوشی فرق گردی این توپی ریز دیده نمی‌شود؛ چیز تازه‌ای
+      // اضافه نشده.
+      const hub=new THREE.Mesh(new THREE.CylinderGeometry(0.14,0.14,0.05,6),twine); // perf154
       hub.position.y=off; g.add(hub);
     });
     envGroup.add(g);
