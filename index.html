@@ -612,8 +612,13 @@ function procPerson(color){
     // دارند؛ سگمنت کلاهک ۳ به ۲ می‌رسد (۸۴ ← ۶۰ مثلث). شعاع،
     // طول، جای و رنگ و جعبه مرزی دقیقاً همان قبلی است و روی
     // صفحه گوشی فرق گردی نوک دست‌وپا دیده نمی‌شود.
-    perfLegGeo=new THREE.CapsuleGeometry(0.11,0.55,2,6);
-    perfArmGeo=new THREE.CapsuleGeometry(0.09,0.45,2,6);
+    // perf153: اندازه‌گیری محلی بعد از perf152 نشان داد دست‌وپای
+    // عابران (۳۲ نمونه مرئی، با سایه) هنوز هرکدام ۶۰ مثلث دارند؛
+    // سگمنت دور کپسول ۶ به ۵ می‌رسد. شعاع، طول، جای، رنگ و جعبه
+    // مرزی دقیقاً همان قبلی است و روی صفحه گوشی فرق گردی دست‌وپا
+    // دیده نمی‌شود.
+    perfLegGeo=new THREE.CapsuleGeometry(0.11,0.55,2,5); // perf153
+    perfArmGeo=new THREE.CapsuleGeometry(0.09,0.45,2,5); // perf153
     perfPantsMat=new THREE.MeshStandardMaterial({color:0x23262e,roughness:0.9});
   }
   let armMat=perfArmMatCache.get(bodyColor);
