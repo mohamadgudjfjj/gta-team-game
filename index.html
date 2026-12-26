@@ -9545,13 +9545,20 @@ function buildEnvDetail99(){
       // روی گوشی ۴×۶ (۴۸ مثلث) با همان شعاع و ضخامت تفاوتش دیده
       // نمی‌شود. جای، اندازه، رنگ و سایه همان قبلی است؛ چیز
       // تازه‌ای اضافه نشده.
-      const band=new THREE.Mesh(new THREE.TorusGeometry(1.06,0.035,4,6),twine); // perf136/perf140/perf145/perf152
+      // perf157: اندازه‌گیری محلی بعد از perf156 نشان داد همین بند و
+      // حلقه‌های سر بسته (۵۶ نمونه دیده‌شده، ۴×۶ و ۴۸ مثلث هرکدام،
+      // بندها سایه‌انداز هم هستند) از سنگین‌ترین دسته‌های مستقیم
+      // باقی‌مانده‌اند؛ مسیر شش‌گوش حلقه می‌ماند و فقط مقطع لوله
+      // باریک ۰٫۰۳۵ تا ۰٫۰۴۵ از ۴ به ۳ سگمنت می‌رسد (۳۶ مثلث) که
+      // روی گوشی دیده نمی‌شود. شعاع، ضخامت، جای، رنگ و سایه همان
+      // قبلی است؛ چیز تازه‌ای اضافه نشده.
+      const band=new THREE.Mesh(new THREE.TorusGeometry(1.06,0.035,3,6),twine); // perf136/perf140/perf145/perf152/perf157
       band.rotation.x=Math.PI/2; band.position.y=off;
       band.castShadow=true; g.add(band);
     });
     [-0.76,0.76].forEach(off=>{
       [0.68,0.4].forEach(r=>{
-        const ring=new THREE.Mesh(new THREE.TorusGeometry(r,0.045,4,6),strawDark); // perf136/perf140/perf145/perf152
+        const ring=new THREE.Mesh(new THREE.TorusGeometry(r,0.045,3,6),strawDark); // perf136/perf140/perf145/perf152/perf157
         ring.rotation.x=Math.PI/2; ring.position.y=off; g.add(ring);
       });
       // perf154: اندازه‌گیری محلی بعد از perf153 نشان داد توپی وسط
