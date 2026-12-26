@@ -157,7 +157,12 @@ scene.add(sun);scene.add(sun.target);
 
 // sky dome (gradient) + sun disc + clouds
 {
-  const skyGeo=new THREE.SphereGeometry(480,24,12);
+  // perf155: اندازه‌گیری محلی بعد از perf154 نشان داد گنبد آسمان
+  // ۵۲۸ مثلث دارد و همیشه روی صفحه است؛ ولی گرادیانش در شیدر
+  // برای هر پیکسل از normalize(vP).y حساب می‌شود، پس نرمی رنگ
+  // به تعداد سگمنت ربطی ندارد و لبه گنبد هم از داخل دیده نمی‌شود.
+  // سگمنت‌ها ۲۴×۱۲ به ۱۲×۶ کم شد؛ شعاع/رنگ/جای آسمان همان قبلی.
+  const skyGeo=new THREE.SphereGeometry(480,12,6); // perf155
   const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,
     vertexShader:'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
     fragmentShader:'varying vec3 vP;void main(){float h=normalize(vP).y;vec3 c=mix(vec3(0.85,0.93,0.98),vec3(0.25,0.55,0.9),smoothstep(0.0,0.55,h));gl_FragColor=vec4(c,1.0);}'});
