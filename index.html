@@ -580,10 +580,15 @@ function procPerson(color){
   const bodyColor=color||'#9b5de5';
   let torsoGeo=perfPersonGeoCache.get(bodyColor);
   if(!torsoGeo){
+    // perf141: اندازه‌گیری محلی نشان داد تنه عابران سنگین‌ترین مش
+    // مرئی است (۳۰ نمونه × ۵۰۸ مثلث، با سایه دو برابر)؛ کپسول تنه و
+    // کره سر و مو سگمنت کمتر می‌گیرند (۵۰۸ ← ۳۰۰ مثلث). شعاع،
+    // ارتفاع، جای و رنگ دقیقاً همان قبلی است و روی صفحه گوشی فرق
+    // گردی سر عابر دیده نمی‌شود.
     torsoGeo=perfMergeParts([
-      {geo:new THREE.CapsuleGeometry(0.3,0.55,3,8),y:1.12,color:bodyColor},
-      {geo:new THREE.SphereGeometry(0.27,12,10),y:1.82,color:0xf2c49b},
-      {geo:new THREE.SphereGeometry(0.285,12,8,0,Math.PI*2,0,Math.PI*0.55),y:1.86,color:0x2b2118},
+      {geo:new THREE.CapsuleGeometry(0.3,0.55,2,7),y:1.12,color:bodyColor},
+      {geo:new THREE.SphereGeometry(0.27,10,7),y:1.82,color:0xf2c49b},
+      {geo:new THREE.SphereGeometry(0.285,10,6,0,Math.PI*2,0,Math.PI*0.55),y:1.86,color:0x2b2118},
     ]);
     perfPersonGeoCache.set(bodyColor,torsoGeo);
   }
