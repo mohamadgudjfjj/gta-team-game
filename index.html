@@ -209,7 +209,7 @@ const clouds=new THREE.Group();scene.add(clouds);
     const parts=[],puffInfo=[]; // perf72: جای/شعاع پف‌ها برای جزئیات ابر نگه داشته شود
     for(let j=0;j<n;j++){
       const r=3+rnd(i*7+j)*4;
-      const geo=new THREE.SphereGeometry(r,5,3); // perf119: پف ابر دور و تخت‌سایه است؛ ۲۰ مثلث به‌جای ۳۶ (perf100)
+      const geo=new THREE.SphereGeometry(r,5,2); // perf142: پف ابر دور و تخت‌سایه است؛ ۱۰ مثلث به‌جای ۳۶ (perf100)
       const px2=j*4.5-n*2,py2=rnd(i+j)*1.6,pz2=rnd(i*2+j)*3;
       geo.applyMatrix4(new THREE.Matrix4().compose(
         new THREE.Vector3(px2,py2,pz2),
@@ -980,7 +980,7 @@ function optimizeSceneStatic(){
 // می‌شود؛ جای، اندازه و رنگ هیچ ابری عوض نشده و چیز تازه‌ای اضافه نشده.
 let cloudMeshesBefore=0, cloudMeshesAfter=0;
 function optimizeClouds(){
-  const geo=new THREE.SphereGeometry(1,5,3); // perf119: جزئیات ابر هم ۵×۳ (۲۰ مثلث) به‌جای ۶×۴ (۳۶ مثلث، perf100)
+  const geo=new THREE.SphereGeometry(1,5,2); // perf142: جزئیات ابر هم ۵×۲ (۱۰ مثلث) به‌جای ۶×۴ (۳۶ مثلث، perf100)
   const mat=new THREE.MeshLambertMaterial({color:0xffffff, // perf10: ابر هم Lambert سبک
     flatShading:true,transparent:true,opacity:0.9});
   const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),
@@ -1421,6 +1421,16 @@ function optimizeEnv(){
           const d=2*fmx,ow=+parts[1],oh=+parts[2];
           if(d<0.8&&ow*oh>15)low=lowGeo('Oct|0', // perf77
             ()=>new THREE.OctahedronGeometry(1,0));
+          // perf142: اندازه‌گیری محلی بعد از perf141 نشان داد سنگین‌ترین
+          // دسته‌های باقی‌مانده کره‌های قطر نهایی ۰٫۸ تا ۲٫۴ است (تاج و
+          // گلوله‌های محیطی؛ صدها نمونه دیده‌شده) که هرکدام کره ۵×۳ و
+          // ۲۰ مثلث دارند، چون آستانه هشت‌وجهی روی قطر ۰٫۸ می‌ایستاد.
+          // حالا همین‌ها روی کره ۵×۲ (فقط ۱۰ مثلث، همان جعبه مرزی و
+          // سیلوئت پنج‌ضلعی جامد) ادغام می‌شوند؛ جای، اندازه و رنگ
+          // همان قبلی است و روی گوشی تفاوتش دیده نمی‌شود. کره بزرگ‌تر
+          // و سایه‌اندازها دست نمی‌خورند.
+          else if(d<2.4&&ow*oh>=15)low=lowGeo('Sph|5|2', // perf142
+            ()=>new THREE.SphereGeometry(1,5,2));
           else if(d<1.1&&ow*oh>24)low=lowGeo('Sph|6|4',
             ()=>new THREE.SphereGeometry(1,6,4));
           // perf119: اندازه‌گیری محلی بعد از perf118 نشان داد کره‌های
@@ -4469,7 +4479,7 @@ function buildEnvDetail25(){
 // در دو سر ابر؛ هر ابر یک InstancedMesh دارد تا روی گوشی سبک بماند و
 // همراه همان گروه ابر حرکت کند
 function buildEnvDetail26(){
-  const geo=new THREE.SphereGeometry(1,5,3); // perf119: جزئیات ابر هم ۵×۳ (۲۰ مثلث) به‌جای ۶×۴ (۳۶ مثلث، perf100)
+  const geo=new THREE.SphereGeometry(1,5,2); // perf142: جزئیات ابر هم ۵×۲ (۱۰ مثلث) به‌جای ۶×۴ (۳۶ مثلث، perf100)
   const mat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,
     flatShading:true,transparent:true,opacity:0.9});
   const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),
@@ -10983,7 +10993,7 @@ function buildEnvDetail118(){
 //    ابر، پفک‌های ریز دور لبه و برق‌های کوچک روی تاج؛ هر ابر یک
 //    InstancedMesh جدا دارد تا همراه همان گروه ابر حرکت کند و سبک بماند
 function buildEnvDetail119(){
-  const geo=new THREE.SphereGeometry(1,5,3); // perf119: جزئیات ابر هم ۵×۳ (۲۰ مثلث) به‌جای ۶×۴ (۳۶ مثلث، perf100)
+  const geo=new THREE.SphereGeometry(1,5,2); // perf142: جزئیات ابر هم ۵×۲ (۱۰ مثلث) به‌جای ۶×۴ (۳۶ مثلث، perf100)
   const mat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,
     flatShading:true,transparent:true,opacity:0.88});
   const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),
