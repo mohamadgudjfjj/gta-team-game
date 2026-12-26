@@ -382,7 +382,13 @@ function placeModel(parent,name,x,y,targetH,rotY=0){
 // ================= procedural fallbacks =================
 function procTree(h=5,dark=false){
   const g=new THREE.Group();
-  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(0.14,0.2,h*0.42,6),MAT.trunk);
+  // perf183: local measure after perf182: procedural pine trunks
+  // (69 visible casters, 6 seg closed, 24 tri each plus shadow
+  // pass) still draw both caps; bottom cap sits on the ground and
+  // top cap is inside the cone, so open-ended (12 tri) reads the
+  // same on phone. Same radius/height/position/color/shadow,
+  // no new detail.
+  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(0.14,0.2,h*0.42,6,1,true),MAT.trunk); // perf183
   trunk.position.y=h*0.21;trunk.castShadow=true;g.add(trunk);
   // perf182: local measure after perf181: procedural pine cones
   // (69+69 visible casters, 8 seg closed, 16 tri each plus shadow
