@@ -14703,8 +14703,15 @@ const fakeCtx=new Proxy({canvas:null},{
 // را از نو می‌ساخت؛ مثل perf59 برای ماشین و عابر، اینجا هم ماتریس
 // یک بار ساخته و فریز می‌شود. زیرگروه‌های متحرک و خود گروه دست
 // نمی‌خورند تا انیمیشن فایل زنده همان قبلی بماند.
+// perf159: اندازه‌گیری محلی بعد از perf158 نشان داد دو حلقه بزرگ
+// چرخ‌وفلک فایل زنده (شعاع حدود ۱۱، لوله باریک ۰٫۲۲) هرکدام چنبره
+// ۱۰×۴۸ و ۹۶۰ مثلث دارند و سایه هم می‌اندازند؛ لوله نسبت به حلقه
+// خیلی باریک است و روی گوشی گردی مقطع و مسیرش با ۶×۳۲ (۳۸۴ مثلث)
+// همان دیده می‌شود. حالا فقط چنبره بزرگ با لوله خیلی باریک در همین
+// گروه‌ها روی ۶×۳۲ می‌نشیند؛ شعاع، ضخامت، جای، رنگ، سایه و چرخش
+// چرخ‌وفلک همان قبلی است. چنبره کوچک یا لوله‌ضخیم دست نمی‌خورد.
 function perfPadEnvGroups(){
-  let groups=0,culled=0,groupCulled=0,smallCastersOff=0,frozen=0; // perf55+perf61+perf62
+  let groups=0,culled=0,groupCulled=0,smallCastersOff=0,frozen=0,torusLow=0; // perf55+perf61+perf62+perf159
   for(const g of scene.children){
     if(!g.isGroup||!/^env-.+-v\d+$/.test(g.name||'')||
        g.name==='env-castle-v1')continue; // perf47
@@ -14719,6 +14726,16 @@ function perfPadEnvGroups(){
       if(!o.isMesh)return;
       const mats=Array.isArray(o.material)?o.material:[o.material];
       if(mats.every(m=>!m||matUse.get(m.uuid)===1))perfLambertify(o); // perf47
+    });
+    g.traverse(o=>{ // perf159: حلقه بزرگ لوله‌باریک سبک شود
+      if(!o.isMesh||o.isInstancedMesh||!o.geometry||
+         o.geometry.type!=='TorusGeometry')return;
+      const p=o.geometry.parameters;
+      if(p&&p.radius>=5&&p.tube/p.radius<=0.04&&
+         (p.radialSegments>6||p.tubularSegments>32)){
+        o.geometry=new THREE.TorusGeometry(p.radius,p.tube,6,32); // perf159
+        torusLow++;
+      }
     });
     g.updateMatrixWorld(true); // perf61: مقیاس جهانی برای اندازه مش کوچک
     const perfWs=new THREE.Vector3(); // perf61
@@ -14761,6 +14778,7 @@ function perfPadEnvGroups(){
     window.__perfStats.padEnvGroupCulled=groupCulled; // perf55
     window.__perfStats.padEnvSmallCastersOff=smallCastersOff; // perf61
     window.__perfStats.padEnvFrozen=frozen; // perf62
+    window.__perfStats.padEnvTorusLow=torusLow; // perf159
   }
   return culled;
 }
