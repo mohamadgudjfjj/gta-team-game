@@ -2569,7 +2569,13 @@ function scatterTrees(){
     const x=inForest?80+rnd(i*12)*580:120+rnd(i*12)*2300;
     const y=inForest?80+rnd(i*17)*580:1500+rnd(i*17)*950;
     if(x%BLOCK<58||x%BLOCK>BLOCK-58||y%BLOCK<58||y%BLOCK>BLOCK-58)continue;
-    const r=new THREE.Mesh(new THREE.DodecahedronGeometry(0.7+rnd(i)*1.3,0),MAT.rock);
+    // perf187: local measure after perf186: scattered rocks
+    // (14 visible casters, dodecahedron 36 tri each plus shadow
+    // pass) still kept full geometry; icosahedron detail0
+    // (20 tri, same radius) reads as the same irregular rock
+    // on phone. Same radius/position/rotation/color/shadow,
+    // no new detail.
+    const r=new THREE.Mesh(new THREE.IcosahedronGeometry(0.7+rnd(i)*1.3,0),MAT.rock); // perf187
     r.position.set(px(x),0.45,pz(y));r.rotation.set(rnd(i)*3,rnd(i*2)*3,0);
     r.castShadow=true;r.receiveShadow=true;envGroup.add(r);
   }
