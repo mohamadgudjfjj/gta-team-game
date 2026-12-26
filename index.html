@@ -384,9 +384,14 @@ function procTree(h=5,dark=false){
   const g=new THREE.Group();
   const trunk=new THREE.Mesh(new THREE.CylinderGeometry(0.14,0.2,h*0.42,6),MAT.trunk);
   trunk.position.y=h*0.21;trunk.castShadow=true;g.add(trunk);
-  const c1=new THREE.Mesh(new THREE.ConeGeometry(h*0.3,h*0.62,8),dark?MAT.leafDark:MAT.leaf);
+  // perf182: local measure after perf181: procedural pine cones
+  // (69+69 visible casters, 8 seg closed, 16 tri each plus shadow
+  // pass) still heavy; 6 seg closed (12 tri) reads the same pine
+  // silhouette on phone. Same radius/height/position/color/shadow,
+  // no new detail.
+  const c1=new THREE.Mesh(new THREE.ConeGeometry(h*0.3,h*0.62,6),dark?MAT.leafDark:MAT.leaf); // perf182
   c1.position.y=h*0.68;c1.castShadow=true;g.add(c1);
-  const c2=new THREE.Mesh(new THREE.ConeGeometry(h*0.21,h*0.45,8),dark?MAT.leaf:MAT.leafDark);
+  const c2=new THREE.Mesh(new THREE.ConeGeometry(h*0.21,h*0.45,6),dark?MAT.leaf:MAT.leafDark); // perf182
   c2.position.y=h*0.92;c2.castShadow=true;g.add(c2);
   return g;
 }
