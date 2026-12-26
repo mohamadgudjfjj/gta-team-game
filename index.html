@@ -14754,13 +14754,24 @@ function perfPadEnvGroups(){
     // دست‌کم ۰٫۹ در گروه‌های محیطی فایل زنده روی ۱۲×۸ (۱۶۸ مثلث)
     // می‌نشیند؛ شعاع، جای، رنگ، سایه و برش کره همان قبلی است و
     // روی گوشی گردی‌اش دیده نمی‌شود. کره کوچک‌تر دست نمی‌خورد.
-    g.traverse(o=>{ // perf160: کره بزرگ فایل زنده سبک شود
+    // perf162: اندازه‌گیری محلی بعد از perf161 نشان داد کره‌های
+    // کوچک فایل زنده (شعاع ۰٫۳ تا ۰٫۴۲، چراغ و بیکن، ۱۰×۸ و
+    // ۱۴۸ تا ۱۴۰ مثلث، دست‌کم ۲۰ نمونه مرئی) هنوز پرجزئیات‌اند؛
+    // کره‌ای با این اندازه روی گوشی با ۶×۵ (۴۸ مثلث) همان گرد
+    // دیده می‌شود. حالا کره شعاع زیر ۰٫۹ هم در همین گروه‌ها روی
+    // ۶×۵ می‌نشیند؛ شعاع، جای، رنگ، سایه و برش کره همان قبلی است.
+    g.traverse(o=>{ // perf160+perf162: کره فایل زنده سبک شود
       if(!o.isMesh||o.isInstancedMesh||!o.geometry||
          o.geometry.type!=='SphereGeometry')return;
       const p=o.geometry.parameters;
       if(p&&p.radius>=0.9&&
          (p.widthSegments>12||p.heightSegments>8)){
         o.geometry=new THREE.SphereGeometry(p.radius,12,8, // perf160
+          p.phiStart,p.phiLength,p.thetaStart,p.thetaLength);
+        sphereLow++;
+      }else if(p&&p.radius<0.9&& // perf162: کره کوچک روی ۶×۵
+         (p.widthSegments>6||p.heightSegments>5)){
+        o.geometry=new THREE.SphereGeometry(p.radius,6,5, // perf162
           p.phiStart,p.phiLength,p.thetaStart,p.thetaLength);
         sphereLow++;
       }
