@@ -591,10 +591,16 @@ function procPerson(color){
     // ۱۰×۶ به ۸×۵ می‌رسد (۳۰۰ ← ۲۱۲ مثلث). شعاع، ارتفاع، جای،
     // رنگ و جعبه مرزی دقیقاً همان قبلی است و روی صفحه گوشی فرق
     // گردی تنه و سر عابر دیده نمی‌شود.
+    // perf151: اندازه‌گیری محلی بعد از perf150 نشان داد تنه عابران
+    // هنوز سنگین‌ترین مش مرئی است (۲۹ نمونه × ۲۱۲ مثلث، با سایه دو
+    // برابر)؛ سگمنت دور کپسول ۶ به ۵ و کره سر ۸×۶ به ۷×۵ و مو
+    // ۸×۵ به ۷×۴ می‌رسد. شعاع، ارتفاع، جای، رنگ و جعبه مرزی
+    // دقیقاً همان قبلی است و روی صفحه گوشی فرق گردی تنه و سر
+    // عابر دیده نمی‌شود.
     torsoGeo=perfMergeParts([
-      {geo:new THREE.CapsuleGeometry(0.3,0.55,2,6),y:1.12,color:bodyColor},
-      {geo:new THREE.SphereGeometry(0.27,8,6),y:1.82,color:0xf2c49b},
-      {geo:new THREE.SphereGeometry(0.285,8,5,0,Math.PI*2,0,Math.PI*0.55),y:1.86,color:0x2b2118},
+      {geo:new THREE.CapsuleGeometry(0.3,0.55,2,5),y:1.12,color:bodyColor},
+      {geo:new THREE.SphereGeometry(0.27,7,5),y:1.82,color:0xf2c49b},
+      {geo:new THREE.SphereGeometry(0.285,7,4,0,Math.PI*2,0,Math.PI*0.55),y:1.86,color:0x2b2118},
     ]);
     perfPersonGeoCache.set(bodyColor,torsoGeo);
   }
