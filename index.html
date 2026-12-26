@@ -1440,8 +1440,12 @@ function optimizeEnv(){
           2*Math.max(sx*cg.s[0],sy*cg.s[1],sz*cg.s[2])<0.9)cast=0; // perf84
       // perf103: تاج سایه‌انداز بیست‌وجهی detail1 هم وارد کم‌سگمنت
       // شود (سایه‌اش می‌ماند، فقط هندسه‌اش detail0 می‌شود).
+      // perf175: تاج سایه‌انداز detail0 قطر زیر ۴٫۵ هم وارد شود
+      // (سایه می‌ماند، هندسه هشت‌وجهی ۸ مثلثی می‌شود؛ پایین‌تر).
       if(cg&&!flat&&(!cast||(cg.key==='canon:IcosahedronGeometry|1'&&
-          2*Math.max(sx*cg.s[0],sy*cg.s[1],sz*cg.s[2])<5.5))&&
+          2*Math.max(sx*cg.s[0],sy*cg.s[1],sz*cg.s[2])<5.5)||
+          (cg.key==='canon:IcosahedronGeometry|0'&&
+          2*Math.max(sx*cg.s[0],sy*cg.s[1],sz*cg.s[2])<4.5))&&
           (tier<2||cg.key.startsWith('canon:Cyl')||
           cg.key.startsWith('canon:Cap')|| // perf85
           cg.key.startsWith('canon:Sph')|| // perf84
@@ -1869,7 +1873,16 @@ function optimizeEnv(){
               ()=>new THREE.CylinderGeometry(ratio*0.5,0.5,1,seg,1,open));
           }
         }else if(parts[0]==='canon:IcosahedronGeometry'&&
-                 2*fmx<4.5){ // perf135/perf163/perf173/perf174
+                 2*fmx<4.5){ // perf135/perf163/perf173/perf174/perf175
+          // perf175: اندازه‌گیری محلی بعد از perf174 نشان داد هنوز
+          // تاج‌های سایه‌انداز detail0 قطر نهایی ۳٫۲ تا ۴٫۵ (۱۶۶
+          // نمونه دیده‌شده، ۲۰ مثلث هرکدام و در گذر سایه هم دوباره)
+          // بیست‌وجهی می‌مانند، چون نگهبان بالا فقط سایه‌انداز
+          // detail1 را وارد کم‌سگمنت شدن می‌کرد و perf173/perf174
+          // به این‌ها نمی‌رسید. حالا همین‌ها هم با حفظ سایه روی
+          // هشت‌وجهی ۸ مثلثی با همان جعبه مرزی ادغام می‌شوند؛ جای،
+          // اندازه، رنگ و سایه همان قبلی است. تاج بزرگ‌تر دست
+          // نمی‌خورد و جزئیات تازه‌ای اضافه نشده.
           // perf174: اندازه‌گیری محلی بعد از perf173 نشان داد تاج‌های
           // بیست‌وجهی سایه‌انداز قطر نهایی ۴ تا ۴٫۵ (۱۱۰ نمونه
           // دیده‌شده، ۲۰ مثلث هرکدام و در گذر سایه هم دوباره) هنوز
