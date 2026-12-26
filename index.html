@@ -2048,7 +2048,14 @@ function optimizeEnv(){
           // حالا آستانه تا ۱٫۶ بالا می‌رود و همین‌ها روی ۴ سگمنت باز
           // (۴ مثلث) ادغام می‌شوند؛ جای، اندازه و رنگ همان قبلی است.
           // مخروط پهن‌تر و سایه‌اندازها دست نمی‌خورند.
-          const seg=dia<1.6?4:(dia<2.4?8:0); // perf96/perf111/perf121/perf126/perf127
+          // perf181: local measure after perf180: env cones final
+          // dia 1.6-2.4 (~114 visible, 7-8 seg open, 7-8 tri each)
+          // still kept 8 seg because perf126 threshold stopped at
+          // 1.6; on phone a small cone silhouette at 4 seg open
+          // (4 tri) reads the same, like dia<1.6 in perf126. Now
+          // threshold rises to 2.4; same position/size/color.
+          // Wider cones and casters untouched, no new detail.
+          const seg=dia<2.4?4:0; // perf96/perf111/perf121/perf126/perf181
           if(seg&&(orad>seg||parts[3]!=='1')){
             const segEff=Math.min(seg,orad); // perf113
             low=lowGeo('Con|'+segEff+'|1|1',
