@@ -2780,7 +2780,13 @@ function buildEnvDetail(){
   instanced(new THREE.CylinderGeometry(0.58,0.58,0.05,14),std(0x2c3138,0.55),manholes,false);
   instanced(cBox,std(0x22262c,0.7),grates,false);
   instanced(cBox,new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}),patches,false);
-  instanced(new THREE.CircleGeometry(1,18),
+  // perf171: اندازه‌گیری محلی بعد از perf170 نشان داد چاله‌های آب
+  // خیابان (قطر نهایی حدود ۲٫۲ تا ۵٫۶، حدود ۱۷۵ نمونه دیده‌شده)
+  // هنوز هرکدام دایره ۱۸ مثلثی‌اند؛ چاله تخت و نیمه‌شفاف روی
+  // آسفالت است و ده‌ضلعی شدن لبه‌اش روی گوشی دیده نمی‌شود، مثل
+  // هاله نور چراغ‌ها در perf169. حالا چاله روی دایره ۱۰ مثلثی با
+  // همان شعاع ساخته می‌شود؛ جای، اندازه، رنگ و شفافیت همان قبلی است.
+  instanced(new THREE.CircleGeometry(1,10), // perf171
     new THREE.MeshStandardMaterial({color:0x9fd4ee,roughness:0.05,metalness:0.15,
       transparent:true,opacity:0.72}),puddles,false);
   instanced(new THREE.CylinderGeometry(0.17,0.2,0.85,9),std(0x2c3138,0.5),bollards,false);
