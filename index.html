@@ -2777,7 +2777,14 @@ function buildEnvDetail(){
   instanced(new THREE.CylinderGeometry(0.17,0.2,0.85,9),std(0x2c3138,0.5),bollards,false);
   instanced(new THREE.CylinderGeometry(0.185,0.185,0.16,9),std(0xf4f4f4,0.6),bollardBands,false);
   instanced(new THREE.CylinderGeometry(1.15,1.25,0.09,14),std(0x4a3524,1),soilDiscs,false);
-  instanced(new THREE.CircleGeometry(1,20),
+  // perf169: اندازه‌گیری محلی بعد از perf168 نشان داد هاله نور
+  // چراغ‌های خیابان (قطر نهایی ۵٫۲، حدود ۲۰۴ نمونه دیده‌شده) هنوز
+  // هرکدام دایره ۲۰ مثلثی‌اند؛ هاله تخت و کم‌رنگ (شفافیت ۰٫۱۶)
+  // روی زمین است و ده‌ضلعی شدن لبه‌اش روی گوشی دیده نمی‌شود، مثل
+  // دیسک‌های تخت زمین تا قطر ۵٫۵ در perf164 تا perf168 که
+  // شش‌ضلعی شدند. حالا هاله روی دایره ۱۰ مثلثی با همان شعاع
+  // ساخته می‌شود؛ جای، اندازه، رنگ و شفافیت همان قبلی است.
+  instanced(new THREE.CircleGeometry(1,10), // perf169
     new THREE.MeshBasicMaterial({color:0xffe9a8,transparent:true,opacity:0.16,
       depthWrite:false}),lampGlow,false);
   instanced(cBox,std(0xe8c832,0.9),tactile,false);
