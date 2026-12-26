@@ -1844,7 +1844,13 @@ function optimizeEnv(){
           // discs (~28 visible) still 10 seg/40 tri; on phone 8
           // seg/32 tri still looks round. Same position/size/color/
           // taper; tall cylinders and casters untouched.
-            :(fd2[1]<0.6&&dia>=1.6)?8 // perf137/perf139/perf148/perf158
+          // perf180: local measure after perf179: same wide short
+          // discs (dia>=1.6, height<0.6, ~45 visible) still 8
+          // seg/32 tri; on phone 6 seg/24 tri still looks round
+          // for a low disc edge, like perf158. Same position/
+          // size/color/taper; tall cylinders and casters
+          // untouched, no new detail.
+            :(fd2[1]<0.6&&dia>=1.6)?6 // perf137/perf139/perf148/perf158/perf180
             :(fd2[1]<2.4&&dia>=1.6&&dia<2.4)?6 // perf138/perf147
             :tier===2?(dia<0.16?3:(dia<0.6?4:0)) // perf97
             :(dia<0.16?3:(dia<1.0?4:(dia<1.6?8:0))); // perf75/perf81/perf82/perf92/perf97
