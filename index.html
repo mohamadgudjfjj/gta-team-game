@@ -7215,7 +7215,9 @@ function buildEnvDetail63(){
   instanced(cBox,new THREE.MeshStandardMaterial({color:0xf2f4f6,roughness:0.5}),plates,false);
   instanced(new THREE.CylinderGeometry(0.3,0.36,0.32,10),
     new THREE.MeshStandardMaterial({color:0xa8adb5,roughness:0.95}),collars,false);
-  instanced(new THREE.CircleGeometry(1,18),new THREE.MeshStandardMaterial({
+  // perf172: شن تخت پای تیرها (قطر نهایی حدود ۱٫۲۴) هنوز دایره
+  // ۱۸ مثلثی بود؛ ده‌ضلعی شدن لبه‌اش روی گوشی دیده نمی‌شود.
+  instanced(new THREE.CircleGeometry(1,10),new THREE.MeshStandardMaterial({ // perf172
     color:0x8d8578,roughness:1}),gravel,false);
   return {parts:arms.length+braces.length+insul.length+insulCaps.length+
     wires.length+cans.length+canLids.length+bushings.length+brackets.length+
@@ -7334,7 +7336,9 @@ function buildEnvDetail64(){
   instanced(new THREE.CylinderGeometry(0.44,0.47,0.08,12),steel,binFlanges,false);
   instanced(new THREE.CylinderGeometry(0.04,0.04,0.06,6),dark,binBolts,false);
   instanced(new THREE.CylinderGeometry(0.335,0.325,0.09,12),dark,binScuffs,false);
-  instanced(new THREE.CircleGeometry(1,18),shadowMat,binShadows,false);
+  // perf172: سایه نرم تخت پای سطل‌ها (قطر نهایی حدود ۱٫۱۶) هنوز
+  // دایره ۱۸ مثلثی بود؛ ده‌ضلعی شدن لبه‌اش روی گوشی دیده نمی‌شود.
+  instanced(new THREE.CircleGeometry(1,10),shadowMat,binShadows,false); // perf172
   instanced(cBox,stone,rimLong,false);
   instanced(cBox,stone,rimEnd,false);
   instanced(cBox,new THREE.MeshStandardMaterial({color:0x5f4630,roughness:0.95}),
@@ -7628,7 +7632,9 @@ function buildEnvDetail68(){
   instanced(new THREE.ConeGeometry(0.5,1,6),std(0xffffff,1),tufts,false);
   instanced(cBox,std(0xffffff,1),mow,false);
   instanced(new THREE.ConeGeometry(0.45,1,5),std(0xffffff,1),grass,false);
-  instanced(new THREE.CircleGeometry(0.5,18),
+  // perf172: سایه نرم تخت عدل‌های کاه هنوز دایره ۱۸ مثلثی بود؛
+  // ده‌ضلعی شدن لبه‌اش روی گوشی دیده نمی‌شود.
+  instanced(new THREE.CircleGeometry(0.5,10), // perf172
     new THREE.MeshBasicMaterial({color:0x2c2416,transparent:true,opacity:0.32}),
     shadows,false);
   instanced(cBox,std(0xffffff,1),straw,false);
@@ -7761,7 +7767,9 @@ function buildEnvDetail69(){
   instanced(new THREE.CylinderGeometry(0.5,0.5,1,12),std(0xffffff,0.7),warn,false);
   instanced(cBox,std(0xc23a2e,0.6),caps,false);
   instanced(new THREE.CircleGeometry(0.5,16),std(0xb8a888,1),gravel,false);
-  instanced(new THREE.CircleGeometry(0.5,18),
+  // perf172: سایه نرم تخت ایستگاه و دکل تله‌کابین هنوز دایره
+  // ۱۸ مثلثی بود؛ ده‌ضلعی شدن لبه‌اش روی گوشی دیده نمی‌شود.
+  instanced(new THREE.CircleGeometry(0.5,10), // perf172
     new THREE.MeshBasicMaterial({color:0x1c2420,transparent:true,opacity:0.3}),
     shadows,false);
   return {parts:stripes.length+joints.length+collars.length+bolts.length+
