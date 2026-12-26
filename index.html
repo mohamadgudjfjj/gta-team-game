@@ -1617,8 +1617,17 @@ function optimizeEnv(){
           const discRatio=parts[0]==='canon:CylT'?+parts[4]:1; // perf91
           if(parts[3]!=='1'&&dia>=0.5&&discRatio>=0.7&&discRatio<=1.3&&
               fd2[1]<0.2&&fd2[1]<0.15*dia){ // perf90/perf91
-            low=lowGeo('Disc|8|'+discRatio,()=>{
-              const g2=new THREE.CircleGeometry(0.5*discRatio,8);
+            // perf164: اندازه‌گیری محلی بعد از perf163 نشان داد
+            // دیسک‌های تخت زمین perf90/perf91 (حدود ۴۰۰۱ نمونه
+            // دیده‌شده، هرکدام دایره ۸ مثلثی) از سنگین‌ترین دسته‌های
+            // باقی‌مانده‌اند و حدود ۲۵۰۶ نمونه‌شان قطر نهایی زیر ۱٫۶
+            // دارند؛ روی گوشی شش‌ضلعی شدن لکه تخت زمین در این قطر
+            // دیده نمی‌شود. حالا همین‌ها روی دایره ۶ مثلثی دوسویه با
+            // همان شعاع سطح بالا ادغام می‌شوند؛ جای، اندازه و رنگ
+            // همان قبلی است. دیسک پهن‌تر دست نمی‌خورد.
+            const discSeg=dia<1.6?6:8; // perf164
+            low=lowGeo('Disc|'+discSeg+'|'+discRatio,()=>{
+              const g2=new THREE.CircleGeometry(0.5*discRatio,discSeg);
               g2.rotateX(-Math.PI/2);g2.translate(0,0.5,0);return g2;});
             cross=true; // متریال دوسویه مثل perf83
           }
