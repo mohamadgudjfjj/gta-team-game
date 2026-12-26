@@ -14711,7 +14711,7 @@ const fakeCtx=new Proxy({canvas:null},{
 // گروه‌ها روی ۶×۳۲ می‌نشیند؛ شعاع، ضخامت، جای، رنگ، سایه و چرخش
 // چرخ‌وفلک همان قبلی است. چنبره کوچک یا لوله‌ضخیم دست نمی‌خورد.
 function perfPadEnvGroups(){
-  let groups=0,culled=0,groupCulled=0,smallCastersOff=0,frozen=0,torusLow=0; // perf55+perf61+perf62+perf159
+  let groups=0,culled=0,groupCulled=0,smallCastersOff=0,frozen=0,torusLow=0,sphereLow=0; // perf55+perf61+perf62+perf159+perf160
   for(const g of scene.children){
     if(!g.isGroup||!/^env-.+-v\d+$/.test(g.name||'')||
        g.name==='env-castle-v1')continue; // perf47
@@ -14735,6 +14735,24 @@ function perfPadEnvGroups(){
          (p.radialSegments>6||p.tubularSegments>32)){
         o.geometry=new THREE.TorusGeometry(p.radius,p.tube,6,32); // perf159
         torusLow++;
+      }
+    });
+    // perf160: اندازه‌گیری محلی بعد از perf159 نشان داد کره‌های بزرگ
+    // فایل زنده (بالون شعاع ۳٫۶ با ۱۸×۱۴ و ۴۶۸ مثلث، سه نمونه
+    // سایه‌انداز؛ کره‌های شعاع ۰٫۹۵ تا ۱٫۱۵ هم ۲۵۲ تا ۳۵۲ مثلث)
+    // از سنگین‌ترین مش‌های تکی باقی‌مانده‌اند. حالا کره شعاع
+    // دست‌کم ۰٫۹ در گروه‌های محیطی فایل زنده روی ۱۲×۸ (۱۶۸ مثلث)
+    // می‌نشیند؛ شعاع، جای، رنگ، سایه و برش کره همان قبلی است و
+    // روی گوشی گردی‌اش دیده نمی‌شود. کره کوچک‌تر دست نمی‌خورد.
+    g.traverse(o=>{ // perf160: کره بزرگ فایل زنده سبک شود
+      if(!o.isMesh||o.isInstancedMesh||!o.geometry||
+         o.geometry.type!=='SphereGeometry')return;
+      const p=o.geometry.parameters;
+      if(p&&p.radius>=0.9&&
+         (p.widthSegments>12||p.heightSegments>8)){
+        o.geometry=new THREE.SphereGeometry(p.radius,12,8, // perf160
+          p.phiStart,p.phiLength,p.thetaStart,p.thetaLength);
+        sphereLow++;
       }
     });
     g.updateMatrixWorld(true); // perf61: مقیاس جهانی برای اندازه مش کوچک
@@ -14779,6 +14797,7 @@ function perfPadEnvGroups(){
     window.__perfStats.padEnvSmallCastersOff=smallCastersOff; // perf61
     window.__perfStats.padEnvFrozen=frozen; // perf62
     window.__perfStats.padEnvTorusLow=torusLow; // perf159
+    window.__perfStats.padEnvSphereLow=sphereLow; // perf160
   }
   return culled;
 }
