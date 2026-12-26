@@ -595,8 +595,13 @@ function procPerson(color){
   const torso=new THREE.Mesh(torsoGeo,perfVCBodyMat);
   torso.castShadow=true;torso.userData.sharedGeo=true;g.add(torso); // perf48
   if(!perfLegGeo){
-    perfLegGeo=new THREE.CapsuleGeometry(0.11,0.55,3,6);
-    perfArmGeo=new THREE.CapsuleGeometry(0.09,0.45,3,6);
+    // perf143: اندازه‌گیری محلی بعد از perf142 نشان داد دست‌وپای
+    // عابران (۳۲ نمونه مرئی، قطر ۰٫۱۸ تا ۰٫۲۲) هرکدام ۸۴ مثلث
+    // دارند؛ سگمنت کلاهک ۳ به ۲ می‌رسد (۸۴ ← ۶۰ مثلث). شعاع،
+    // طول، جای و رنگ و جعبه مرزی دقیقاً همان قبلی است و روی
+    // صفحه گوشی فرق گردی نوک دست‌وپا دیده نمی‌شود.
+    perfLegGeo=new THREE.CapsuleGeometry(0.11,0.55,2,6);
+    perfArmGeo=new THREE.CapsuleGeometry(0.09,0.45,2,6);
     perfPantsMat=new THREE.MeshStandardMaterial({color:0x23262e,roughness:0.9});
   }
   let armMat=perfArmMatCache.get(bodyColor);
