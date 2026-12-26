@@ -403,7 +403,12 @@ function procTree(h=5,dark=false){
 }
 function procPalm(h=6){
   const g=new THREE.Group();
-  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(0.13,0.2,h,6),MAT.trunk);
+  // perf184: procedural palm trunks (about 20 visible casters,
+  // 6 seg closed, 24 tri each plus shadow pass) still draw both
+  // caps; bottom cap sits on the ground and top cap is among the
+  // leaves, so open-ended (12 tri) reads the same on phone.
+  // Same radius/height/position/color/shadow, no new detail.
+  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(0.13,0.2,h,6,1,true),MAT.trunk); // perf184
   trunk.position.y=h/2;trunk.rotation.z=0.14;trunk.castShadow=true;g.add(trunk);
   for(let i=0;i<7;i++){
     const leaf=new THREE.Mesh(new THREE.ConeGeometry(0.32,h*0.52,4),MAT.leaf);
