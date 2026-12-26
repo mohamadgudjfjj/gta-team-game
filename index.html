@@ -729,15 +729,25 @@ function buildGroundAndRoads(){
   groundInstanced(roadRects,MAT.asphalt); // perf43
   groundInstanced(walkRects,MAT.sidewalk); // perf43
   // lane dashes (instanced thin boxes)
-  const dashGeo=new THREE.BoxGeometry(0.28,0.03,2.2);
+  // perf161: اندازه‌گیری محلی بعد از perf160 نشان داد خط‌کشی‌های
+  // وسط خیابان (۶۳۰ نمونه) هنوز هرکدام مکعب ۱۲ مثلثی‌اند
+  // (۰٫۲۸×۰٫۰۳×۲٫۲) چون مستقیم روی صحنه‌اند و از تخت‌سازی
+  // perf73 جا مانده‌اند؛ فقط سطح بالایشان دیده می‌شود. حالا
+  // همان‌ها صفحه تخت ۲ مثلثی روی سطح بالای قبلی (y=۰٫۰۸۵)
+  // می‌نشینند؛ جای، اندازه، رنگ، جهت و سایه‌پذیری همان قبلی
+  // است و جزئیات تازه‌ای اضافه نشده.
+  const dashGeo=new THREE.PlaneGeometry(0.28,2.2); // perf161
   const dashes=[];
   for(let i=0;i<=WORLD/BLOCK;i++)for(let s=20;s<WORLD;s+=46){
     if(s%BLOCK>ROAD/2+10&&s%BLOCK<BLOCK-ROAD/2-10){dashes.push([i*BLOCK,s,0]);dashes.push([s,i*BLOCK,1]);}
   }
   const inst=new THREE.InstancedMesh(dashGeo,MAT.yellow,dashes.length);
   const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),v=new THREE.Vector3(),sc=new THREE.Vector3(1,1,1);
+  const dashFlat=new THREE.Quaternion() // perf161: صفحه افقی شود
+    .setFromEuler(new THREE.Euler(-Math.PI/2,0,0));
   dashes.forEach(([x,y,rot],idx)=>{
-    e.set(0,rot?Math.PI/2:0,0);q.setFromEuler(e);v.set(px(x),0.07,pz(y));
+    e.set(0,rot?Math.PI/2:0,0);q.setFromEuler(e);q.multiply(dashFlat);
+    v.set(px(x),0.085,pz(y)); // perf161: سطح بالای مکعب قبلی
     m4.compose(v,q,sc);inst.setMatrixAt(idx,m4);
   });
   inst.receiveShadow=true;scene.add(inst);
