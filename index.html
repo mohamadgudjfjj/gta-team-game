@@ -15018,8 +15018,15 @@ function perfPadEnvGroups(){
          o.geometry.type!=='SphereGeometry')return;
       const p=o.geometry.parameters;
       if(p&&p.radius>=0.9&&
-         (p.widthSegments>12||p.heightSegments>8)){
-        o.geometry=new THREE.SphereGeometry(p.radius,12,8, // perf160
+         (p.widthSegments>10||p.heightSegments>7)){ // perf199
+        // perf199: اندازه‌گیری محلی بعد از perf198 نشان داد کره‌های
+        // بزرگ فایل زنده (بالون شعاع ۳٫۶ سایه‌انداز و کره‌های شعاع
+        // حدود ۰٫۹۵، دست‌کم ۷ نمونه مرئی) هنوز روی ۱۲×۸ perf160 و
+        // هرکدام ۱۶۸ مثلث دارند؛ روی گوشی گردی‌شان با ۱۰×۷ (۱۲۰
+        // مثلث) همان دیده می‌شود و پاس سایه بالون هم سبک‌تر می‌شود.
+        // شعاع، جای، رنگ، سایه و برش کره همان قبلی است و جزئیات
+        // تازه‌ای اضافه نشده. کره کوچک‌تر دست نمی‌خورد.
+        o.geometry=new THREE.SphereGeometry(p.radius,10,7, // perf160/perf199
           p.phiStart,p.phiLength,p.thetaStart,p.thetaLength);
         sphereLow++;
       }else if(p&&p.radius<0.9&& // perf162/perf188: کره کوچک روی ۵×۴
