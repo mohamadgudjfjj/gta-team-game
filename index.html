@@ -15071,6 +15071,21 @@ function perfPadEnvGroups(){
         o.geometry=new THREE.CylinderGeometry(p.radiusTop,p.radiusBottom, // perf194
           p.height,8,p.heightSegments,p.openEnded,p.thetaStart,p.thetaLength);
         cylLow++;
+      }else if(p&&p.height<=0.6&& // perf200: دیسک تخت پهن روی ۱۶ وجه
+         Math.max(p.radiusTop,p.radiusBottom)>1.8&&
+         Math.max(p.radiusTop,p.radiusBottom)<=9&&p.radialSegments>16){
+        // perf200: اندازه‌گیری محلی بعد از perf199 نشان داد دیسک‌های
+        // تخت پهن فایل زنده (پایه توربین‌های بادی شعاع حدود ۵٫۴ با
+        // ۲۲ وجه و ۸۸ مثلث، پایه چرخ‌وفلک شعاع حدود ۸٫۵ و ۶٫۸ با
+        // ۲۴ وجه و ۹۶ مثلث، و دیسک‌های برج شعاع حدود ۶٫۹ و ۵٫۶ با
+        // ۲۸ وجه و ۱۱۲ مثلث، بیشترشان سایه‌انداز) هنوز پر‌وجه‌اند؛
+        // دیسک تختی با این پهنا روی گوشی با ۱۶ وجه (۶۴ مثلث) همان
+        // گرد دیده می‌شود و پاس سایه‌اش هم سبک‌تر می‌شود. شعاع بالا
+        // و پایین، ارتفاع، جای، رنگ و سایه همان قبلی است و جزئیات
+        // تازه‌ای اضافه نشده. دیسک خیلی پهن‌تر دست نمی‌خورد.
+        o.geometry=new THREE.CylinderGeometry(p.radiusTop,p.radiusBottom, // perf200
+          p.height,16,p.heightSegments,p.openEnded,p.thetaStart,p.thetaLength);
+        cylLow++;
       }
     });
     // perf195: اندازه‌گیری محلی بعد از perf194 نشان داد آدمک‌های
