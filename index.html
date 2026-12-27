@@ -14209,7 +14209,14 @@ function buildFarm(){
     padRect(105,462+i*19,385,474+i*19,i%2?cropA:cropB,0.075);
   padRect(405,455,610,650,new THREE.MeshStandardMaterial({color:0x8a9a4a,roughness:1}),0.06);
   for(let i=0;i<8;i++){ // hay bales
-    const bale=new THREE.Mesh(new THREE.CylinderGeometry(1.05,1.05,1.5,12),
+    // perf196: اندازه‌گیری محلی بعد از perf195 نشان داد عدل‌های
+    // یونجه (۸ نمونه سایه‌انداز، شعاع ۱٫۰۵) و قرقره‌های دکل
+    // تله‌کابین (۱۰ نمونه سایه‌انداز، شعاع ۰٫۵۵) هنوز استوانه
+    // ۱۲وجهی و ۴۸ مثلث دارند؛ استوانه‌ای با این اندازه روی
+    // گوشی با ۸ وجه (۳۲ مثلث) همان گرد دیده می‌شود و پاس
+    // سایه‌اش هم سبک‌تر می‌شود. شعاع، ارتفاع، جای، رنگ و سایه
+    // همان قبلی است و جزئیات تازه‌ای اضافه نشده.
+    const bale=new THREE.Mesh(new THREE.CylinderGeometry(1.05,1.05,1.5,8), // perf196
       new THREE.MeshStandardMaterial({color:0xe0c268,roughness:1}));
     bale.rotation.z=Math.PI/2;bale.rotation.y=rnd(i*3)*3;
     bale.position.set(px(440+rnd(i*7)*140),1.05,pz(480+rnd(i*11)*140));
@@ -14258,7 +14265,7 @@ function buildCableCar(){
     pole.position.set(base.x,top/2,base.z);pole.castShadow=true;envGroup.add(pole);
     const arm=box(5.6,0.45,0.45,steel,base.x,top+0.25,base.z);envGroup.add(arm);
     [-2.3,2.3].forEach(side=>{
-      const sheave=new THREE.Mesh(new THREE.CylinderGeometry(0.55,0.55,0.3,12),red);
+      const sheave=new THREE.Mesh(new THREE.CylinderGeometry(0.55,0.55,0.3,8),red); // perf196
       sheave.rotation.z=Math.PI/2;sheave.position.set(base.x+side,top,base.z);
       sheave.castShadow=true;envGroup.add(sheave);
     });
