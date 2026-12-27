@@ -14927,7 +14927,7 @@ const fakeCtx=new Proxy({canvas:null},{
 // گروه‌ها روی ۶×۳۲ می‌نشیند؛ شعاع، ضخامت، جای، رنگ، سایه و چرخش
 // چرخ‌وفلک همان قبلی است. چنبره کوچک یا لوله‌ضخیم دست نمی‌خورد.
 function perfPadEnvGroups(){
-  let groups=0,culled=0,groupCulled=0,smallCastersOff=0,frozen=0,torusLow=0,sphereLow=0,cylLow=0; // perf55+perf61+perf62+perf159+perf160+perf193
+  let groups=0,culled=0,groupCulled=0,smallCastersOff=0,frozen=0,torusLow=0,sphereLow=0,cylLow=0,capsuleLow=0; // perf55+perf61+perf62+perf159+perf160+perf193+perf195
   for(const g of scene.children){
     if(!g.isGroup||!/^env-.+-v\d+$/.test(g.name||'')||
        g.name==='env-castle-v1')continue; // perf47
@@ -15044,6 +15044,23 @@ function perfPadEnvGroups(){
         cylLow++;
       }
     });
+    // perf195: اندازه‌گیری محلی بعد از perf194 نشان داد آدمک‌های
+    // استادیوم فایل زنده (۱۰ نمونه مرئی، کپسول شعاع ۰٫۳۴ با
+    // ۳×۸ و ۱۱۲ مثلث) هنوز پرجزئیات‌اند؛ کپسول کوچکی با این
+    // اندازه روی گوشی با ۲×۵ (۵۰ مثلث) همان گرد دیده می‌شود.
+    // حالا کپسول کوچک همین گروه‌ها روی ۲×۵ می‌نشیند؛ شعاع،
+    // ارتفاع، جای، رنگ و سایه همان قبلی است و جزئیات تازه‌ای
+    // اضافه نشده. کپسول بزرگ‌تر دست نمی‌خورد.
+    g.traverse(o=>{ // perf195: کپسول کوچک فایل زنده سبک شود
+      if(!o.isMesh||o.isInstancedMesh||!o.geometry||
+         o.geometry.type!=='CapsuleGeometry')return;
+      const p=o.geometry.parameters;
+      if(p&&p.radius<=0.4&&
+         (p.capSegments>2||p.radialSegments>5)){
+        o.geometry=new THREE.CapsuleGeometry(p.radius,p.height,2,5); // perf195
+        capsuleLow++;
+      }
+    });
     g.updateMatrixWorld(true); // perf61: مقیاس جهانی برای اندازه مش کوچک
     const perfWs=new THREE.Vector3(); // perf61
     g.traverse(o=>{ // perf61: مش کوچک سایه نیندازد (سایه‌اش زیرپیکسلی است)
@@ -15088,6 +15105,7 @@ function perfPadEnvGroups(){
     window.__perfStats.padEnvTorusLow=torusLow; // perf159
     window.__perfStats.padEnvSphereLow=sphereLow; // perf160
     window.__perfStats.padEnvCylLow=cylLow; // perf193/perf194
+    window.__perfStats.padEnvCapsuleLow=capsuleLow; // perf195
   }
   return culled;
 }
