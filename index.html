@@ -14927,7 +14927,7 @@ const fakeCtx=new Proxy({canvas:null},{
 // گروه‌ها روی ۶×۳۲ می‌نشیند؛ شعاع، ضخامت، جای، رنگ، سایه و چرخش
 // چرخ‌وفلک همان قبلی است. چنبره کوچک یا لوله‌ضخیم دست نمی‌خورد.
 function perfPadEnvGroups(){
-  let groups=0,culled=0,groupCulled=0,smallCastersOff=0,frozen=0,torusLow=0,sphereLow=0; // perf55+perf61+perf62+perf159+perf160
+  let groups=0,culled=0,groupCulled=0,smallCastersOff=0,frozen=0,torusLow=0,sphereLow=0,cylLow=0; // perf55+perf61+perf62+perf159+perf160+perf193
   for(const g of scene.children){
     if(!g.isGroup||!/^env-.+-v\d+$/.test(g.name||'')||
        g.name==='env-castle-v1')continue; // perf47
@@ -15013,6 +15013,25 @@ function perfPadEnvGroups(){
         sphereLow++;
       }
     });
+    // perf193: اندازه‌گیری محلی بعد از perf192 نشان داد ستون‌های بلند
+    // مونوریل فایل زنده (۲۴ نمونه سایه‌انداز، شعاع ۰٫۵۵ تا ۱٫۱۵،
+    // ارتفاع ۹٫۵ تا ۱۰٫۵) و پایه چرخ‌وفلک هنوز استوانه ۱۲وجهی و
+    // ۴۸ مثلث دارند؛ ستون باریک بلند روی گوشی با ۸ وجه (۳۲ مثلث)
+    // همان گرد دیده می‌شود و پاس سایه‌اش هم سبک‌تر می‌شود. حالا
+    // استوانه بلند و باریک همین گروه‌ها روی ۸ وجه می‌نشیند؛ شعاع
+    // بالا و پایین، ارتفاع، جای، رنگ و سایه همان قبلی است و
+    // جزئیات تازه‌ای اضافه نشده. استوانه پهن یا کوتاه دست نمی‌خورد.
+    g.traverse(o=>{ // perf193: ستون بلند باریک فایل زنده سبک شود
+      if(!o.isMesh||o.isInstancedMesh||!o.geometry||
+         o.geometry.type!=='CylinderGeometry')return;
+      const p=o.geometry.parameters;
+      if(p&&p.height>=5&&Math.max(p.radiusTop,p.radiusBottom)<=1.2&&
+         p.radialSegments>8){
+        o.geometry=new THREE.CylinderGeometry(p.radiusTop,p.radiusBottom, // perf193
+          p.height,8,p.heightSegments,p.openEnded,p.thetaStart,p.thetaLength);
+        cylLow++;
+      }
+    });
     g.updateMatrixWorld(true); // perf61: مقیاس جهانی برای اندازه مش کوچک
     const perfWs=new THREE.Vector3(); // perf61
     g.traverse(o=>{ // perf61: مش کوچک سایه نیندازد (سایه‌اش زیرپیکسلی است)
@@ -15056,6 +15075,7 @@ function perfPadEnvGroups(){
     window.__perfStats.padEnvFrozen=frozen; // perf62
     window.__perfStats.padEnvTorusLow=torusLow; // perf159
     window.__perfStats.padEnvSphereLow=sphereLow; // perf160
+    window.__perfStats.padEnvCylLow=cylLow; // perf193
   }
   return culled;
 }
