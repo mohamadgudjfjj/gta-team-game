@@ -15030,6 +15030,18 @@ function perfPadEnvGroups(){
         o.geometry=new THREE.CylinderGeometry(p.radiusTop,p.radiusBottom, // perf193
           p.height,8,p.heightSegments,p.openEnded,p.thetaStart,p.thetaLength);
         cylLow++;
+      }else if(p&&p.height<=0.6&& // perf194: دیسک کوتاه پهن روی ۸ وجه
+         Math.max(p.radiusTop,p.radiusBottom)<=1.8&&p.radialSegments>8){
+        // perf194: اندازه‌گیری محلی بعد از perf193 نشان داد پایه‌های
+        // ایستگاه مونوریل فایل زنده (۲۰ نمونه سایه‌انداز، شعاع ۱٫۵
+        // تا ۱٫۷، ارتفاع ۰٫۵) هنوز استوانه ۱۶وجهی و ۶۴ مثلث دارند؛
+        // دیسک کوتاه روی زمین با ۸ وجه (۳۲ مثلث) روی گوشی همان
+        // دیده می‌شود و پاس سایه‌اش هم سبک‌تر می‌شود. شعاع بالا و
+        // پایین، ارتفاع، جای، رنگ و سایه همان قبلی است و جزئیات
+        // تازه‌ای اضافه نشده. دیسک پهن‌تر یا بلندتر دست نمی‌خورد.
+        o.geometry=new THREE.CylinderGeometry(p.radiusTop,p.radiusBottom, // perf194
+          p.height,8,p.heightSegments,p.openEnded,p.thetaStart,p.thetaLength);
+        cylLow++;
       }
     });
     g.updateMatrixWorld(true); // perf61: مقیاس جهانی برای اندازه مش کوچک
@@ -15075,7 +15087,7 @@ function perfPadEnvGroups(){
     window.__perfStats.padEnvFrozen=frozen; // perf62
     window.__perfStats.padEnvTorusLow=torusLow; // perf159
     window.__perfStats.padEnvSphereLow=sphereLow; // perf160
-    window.__perfStats.padEnvCylLow=cylLow; // perf193
+    window.__perfStats.padEnvCylLow=cylLow; // perf193/perf194
   }
   return culled;
 }
