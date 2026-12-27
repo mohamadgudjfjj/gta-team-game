@@ -585,9 +585,15 @@ function procCar(color,police=false){
   const body=new THREE.Mesh(bodyGeo,perfVCBodyMat);
   body.castShadow=true;body.receiveShadow=true;body.userData.sharedGeo=true;g.add(body); // perf48
   if(!perfWheelGeo){
+    // perf198: اندازه‌گیری محلی بعد از perf197 نشان داد چرخ ماشین‌های
+    // رویه‌ای (۱۱۶ نمونه مرئی، قطر ۰٫۸۴) هرکدام ۹۶ مثلث دارند و
+    // سنگین‌ترین مش تکی باقی‌مانده‌اند؛ تایر ۱۴وجهی به ۱۰ وجه و
+    // توپی ۱۰وجهی به ۸ وجه می‌رسد (۹۶ ← ۷۲ مثلث). شعاع، پهنا،
+    // جای، رنگ و چرخش دقیقاً همان قبلی است و روی صفحه گوشی فرق
+    // گردی چرخ دیده نمی‌شود. جزئیات تازه‌ای اضافه نشده.
     perfWheelGeo=perfMergeParts([
-      {geo:new THREE.CylinderGeometry(0.42,0.42,0.34,14),rx:Math.PI/2,color:0x15181d},
-      {geo:new THREE.CylinderGeometry(0.2,0.2,0.36,10),rx:Math.PI/2,color:0xc9ced6,dark:true},
+      {geo:new THREE.CylinderGeometry(0.42,0.42,0.34,10),rx:Math.PI/2,color:0x15181d}, // perf198
+      {geo:new THREE.CylinderGeometry(0.2,0.2,0.36,8),rx:Math.PI/2,color:0xc9ced6,dark:true}, // perf198
     ]);
   }
   // perf67: چراغ‌ها داخل بدنه‌اند؛ مش جدا ندارند
