@@ -14947,7 +14947,7 @@ function perfPadEnvGroups(){
         o.geometry=new THREE.TorusGeometry(p.radius,p.tube,6,32); // perf159
         torusLow++;
       }else if(p&&p.radius>=1.2&&p.radius<5&& // perf189/perf190
-         p.tube/p.radius<=0.13&& // perf190
+         p.tube/p.radius<=0.15&& // perf191
          (p.radialSegments>5||p.tubularSegments>24)){
         // perf189: اندازه‌گیری محلی بعد از perf188 نشان داد حلقه‌های
         // متوسط فایل زنده (شعاع حدود ۱٫۴ تا ۳٫۴، لوله باریک) هنوز
@@ -14963,7 +14963,13 @@ function perfPadEnvGroups(){
         // هم ۵×۲۴ (۲۴۰ مثلث) شود و
         // روی گوشی گردی مسیرش همان دیده شود. شعاع، ضخامت، جای،
         // رنگ و چرخش همان قبلی است و جزئیات تازه‌ای اضافه نشده.
-        o.geometry=new THREE.TorusGeometry(p.radius,p.tube,5,24); // perf189/perf190
+        // perf191: اندازه‌گیری محلی بعد از perf190 نشان داد سه حلقه
+        // قطر حدود ۸٫۱ (شعاع حدود ۳٫۵۵، لوله ۰٫۵، نسبت ۰٫۱۴۱) چون
+        // بالای نسبت ۰٫۱۳ بودند هنوز ۶×۳۲ و ۳۸۴ مثلث دارند؛ نسبت تا
+        // ۰٫۱۵ آمد تا آن‌ها هم ۵×۲۴ (۲۴۰ مثلث) شوند و روی گوشی
+        // گردی مسیرشان همان دیده شود. شعاع، ضخامت، جای، رنگ، سایه
+        // و چرخش همان قبلی است و جزئیات تازه‌ای اضافه نشده.
+        o.geometry=new THREE.TorusGeometry(p.radius,p.tube,5,24); // perf189/perf190/perf191
         torusLow++;
       }
     });
