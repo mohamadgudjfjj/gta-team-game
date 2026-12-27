@@ -867,7 +867,12 @@ function buildWaterFeatures(){
     m.instanceMatrix.needsUpdate=true;
     m.castShadow=cast;m.receiveShadow=true;scene.add(m);return m;
   };
-  waterInstanced(new THREE.CircleGeometry(3.4,18),riverMat,discs,false); // perf45
+  // perf192: اندازه‌گیری محلی بعد از perf191 نشان داد دیسک‌های آب
+  // رودخانه (شعاع ۳٫۴، ۱۸ بخش و ۱۸ مثلث، ۴۱ نمونه مرئی) هنوز
+  // پرجزئیات‌اند؛ لبه آب روی گوشی با ۱۰ بخش (۱۰ مثلث) همان گرد
+  // دیده می‌شود. شعاع، جای، رنگ و سایه همان قبلی است و جزئیات
+  // تازه‌ای اضافه نشده.
+  waterInstanced(new THREE.CircleGeometry(3.4,10),riverMat,discs,false); // perf45/perf192
   const unitBox45=new THREE.BoxGeometry(1,1,1); // perf45
   waterInstanced(unitBox45,
     new THREE.MeshStandardMaterial({color:0x7a7f88,roughness:0.9}),decks,true);
