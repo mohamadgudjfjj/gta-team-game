@@ -14946,8 +14946,8 @@ function perfPadEnvGroups(){
          (p.radialSegments>6||p.tubularSegments>32)){
         o.geometry=new THREE.TorusGeometry(p.radius,p.tube,6,32); // perf159
         torusLow++;
-      }else if(p&&p.radius>=1.4&&p.radius<5&& // perf189
-         p.tube/p.radius<=0.12&&
+      }else if(p&&p.radius>=1.2&&p.radius<5&& // perf189/perf190
+         p.tube/p.radius<=0.13&& // perf190
          (p.radialSegments>5||p.tubularSegments>24)){
         // perf189: اندازه‌گیری محلی بعد از perf188 نشان داد حلقه‌های
         // متوسط فایل زنده (شعاع حدود ۱٫۴ تا ۳٫۴، لوله باریک) هنوز
@@ -14956,7 +14956,14 @@ function perfPadEnvGroups(){
         // مثلث) همان دیده می‌شود. شعاع، ضخامت، جای، رنگ، سایه و
         // چرخش همان قبلی است و جزئیات تازه‌ای اضافه نشده. حلقه
         // بزرگ چرخ‌وفلک (شعاع دست‌کم ۵) روی ۶×۳۲ perf159 می‌ماند.
-        o.geometry=new THREE.TorusGeometry(p.radius,p.tube,5,24); // perf189
+        // perf190: اندازه‌گیری محلی بعد از perf189 نشان داد حلقه
+        // نورانی بالای برج (شعاع حدود ۱٫۳، لوله باریک ۰٫۱۶) چون
+        // زیر آستانه ۱٫۴ و نسبت لوله‌اش ۰٫۱۲۲ بود هنوز ۸×۳۲ و ۵۱۲
+        // مثلث دارد؛ آستانه تا ۱٫۲ و نسبت تا ۰٫۱۳ آمد تا همان حلقه
+        // هم ۵×۲۴ (۲۴۰ مثلث) شود و
+        // روی گوشی گردی مسیرش همان دیده شود. شعاع، ضخامت، جای،
+        // رنگ و چرخش همان قبلی است و جزئیات تازه‌ای اضافه نشده.
+        o.geometry=new THREE.TorusGeometry(p.radius,p.tube,5,24); // perf189/perf190
         torusLow++;
       }
     });
