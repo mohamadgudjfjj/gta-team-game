@@ -15137,13 +15137,19 @@ function perfPadEnvGroups(){
     // حالا کپسول کوچک همین گروه‌ها روی ۲×۵ می‌نشیند؛ شعاع،
     // ارتفاع، جای، رنگ و سایه همان قبلی است و جزئیات تازه‌ای
     // اضافه نشده. کپسول بزرگ‌تر دست نمی‌خورد.
-    g.traverse(o=>{ // perf195: کپسول کوچک فایل زنده سبک شود
+    // perf205: اندازه‌گیری محلی بعد از perf204 نشان داد همان
+    // آدمک‌های استادیوم هنوز روی ۲×۵ و ۵۰ مثلث‌اند؛ مثل دست‌وپای
+    // عابرها در perf203، سر کپسول کوچکی با این اندازه روی گوشی
+    // با ۱×۵ (۳۰ مثلث) همان دیده می‌شود. حالا کپسول کوچک همین
+    // گروه‌ها روی ۱×۵ می‌نشیند؛ شعاع، ارتفاع، جای، رنگ و سایه
+    // همان قبلی است و جزئیات تازه‌ای اضافه نشده.
+    g.traverse(o=>{ // perf195/perf205: کپسول کوچک فایل زنده سبک شود
       if(!o.isMesh||o.isInstancedMesh||!o.geometry||
          o.geometry.type!=='CapsuleGeometry')return;
       const p=o.geometry.parameters;
       if(p&&p.radius<=0.4&&
-         (p.capSegments>2||p.radialSegments>5)){
-        o.geometry=new THREE.CapsuleGeometry(p.radius,p.height,2,5); // perf195
+         (p.capSegments>1||p.radialSegments>5)){ // perf205
+        o.geometry=new THREE.CapsuleGeometry(p.radius,p.height,1,5); // perf195/perf205
         capsuleLow++;
       }
     });
